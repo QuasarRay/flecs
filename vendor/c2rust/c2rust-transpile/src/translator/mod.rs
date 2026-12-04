@@ -1297,6 +1297,20 @@ fn bool_to_int(val: Box<Expr>) -> Box<Expr> {
     mk().cast_expr(val, mk().abs_path_ty(vec!["core", "ffi", "c_int"]))
 }
 
+/// Cast between distinct Rust integer aliases even if the corresponding C
+/// types share one canonical Clang type. Rust does not implicitly widen ints.
+fn cast_distinct_integer_aliases(
+    val: WithStmts<Box<Expr>>,
+    source_ty: Box<Type>,
+    target_ty: Box<Type>,
+) -> WithStmts<Box<Expr>> {
+    if source_ty == target_ty {
+        val
+    } else {
+        val.map(|expr| mk().cast_expr(expr, target_ty))
+    }
+}
+
 /// Add a src_loc = "line:col" attribute to an item/foreign_item
 fn add_src_loc_attr(attrs: &mut Vec<syn::Attribute>, src_loc: &Option<SrcLoc>) {
     if let Some(src_loc) = src_loc.as_ref() {
@@ -4357,6 +4371,13 @@ impl<'c> Translation<'c> {
         let target_ty_kind = &self.ast_context.resolve_type(target_cty.ctype).kind;
 
         if source_ty_kind == target_ty_kind {
+            // Different C typedefs may share one canonical C integer type while
+            // becoming distinct Rust types (for example uintptr_t/uint64_t).
+            if source_ty_kind.is_integral_type() {
+                let source_ty = self.convert_type(source_cty.ctype)?;
+                let target_ty = self.convert_type(target_cty.ctype)?;
+                return Ok(cast_distinct_integer_aliases(val, source_ty, target_ty));
+            }
             return Ok(val);
         }
 
@@ -5303,5 +5324,36 @@ impl<'c> Translation<'c> {
             } if has_static_duration || has_thread_duration => {}
             ref e => unimplemented!("{:?}", e),
         }
+    }
+}
+
+#[cfg(test)]
+mod integer_alias_regression_tests {
+    use super::*;
+
+    #[test]
+    fn c_uintptr_t_must_cast_to_distinct_uint64_t_rust_alias() {
+        let source = mk().path_ty(vec!["usize"]);
+        let target = mk().path_ty(vec!["u64"]);
+        let expression = WithStmts::new_val(mk().ident_expr("value"));
+        let converted = cast_distinct_integer_aliases(expression, source, target);
+        match *converted.to_expr() {
+            Expr::Cast(cast) => match *cast.ty {
+                Type::Path(path) => {
+                    assert_eq!(path.path.segments.last().unwrap().ident, "u64");
+                }
+                ty => panic!("expected numeric target alias, got {:?}", ty),
+            },
+            expr => panic!("expected an explicit Rust numeric cast, got {:?}", expr),
+        }
+    }
+
+    #[test]
+    fn identical_rust_integer_aliases_need_no_extra_cast() {
+        let source = mk().path_ty(vec!["u64"]);
+        let target = mk().path_ty(vec!["u64"]);
+        let expression = WithStmts::new_val(mk().ident_expr("value"));
+        let converted = cast_distinct_integer_aliases(expression, source, target);
+        assert!(matches!(*converted.to_expr(), Expr::Path(_)));
     }
 }
