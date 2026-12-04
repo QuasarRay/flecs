@@ -10,6 +10,16 @@ fn wrapping_neg_expr(arg: Box<Expr>) -> Box<Expr> {
     mk().method_call_expr(arg, "wrapping_neg", vec![])
 }
 
+/// C converts a promoted integer expression back to _Bool by comparing with zero.
+/// Rust does not support casting an integer directly with as bool.
+fn integral_to_bool_expr(val: Box<Expr>) -> Box<Expr> {
+    mk().binary_expr(
+        BinOp::Ne(Default::default()),
+        val,
+        mk().lit_expr(mk().int_lit(0, "")),
+    )
+}
+
 impl From<c_ast::BinOp> for BinOp {
     fn from(op: c_ast::BinOp) -> Self {
         match op {
@@ -259,6 +269,8 @@ impl<'c> Translation<'c> {
                     let resolved_lhs_kind = &self.ast_context.resolve_type(lhs_type_id.ctype).kind;
 
                     self.f128_cast_to(val, resolved_lhs_kind)?
+                } else if self.ast_context.resolve_type(lhs_type_id.ctype).kind.is_bool() {
+                    val.map(integral_to_bool_expr)
                 } else {
                     val.map(|val| mk().cast_expr(val, result_type))
                 }
@@ -493,6 +505,8 @@ impl<'c> Translation<'c> {
                                 let val = if is_enum_result {
                                     val.set_unsafe();
                                     val.map(|val| transmute_expr(lhs_type, expr_type, val))
+                                } else if expr_resolved_ty.kind.is_bool() {
+                                    val.map(integral_to_bool_expr)
                                 } else {
                                     val.map(|val| mk().cast_expr(val, expr_type))
                                 };
@@ -949,5 +963,19 @@ impl<'c> Translation<'c> {
             )?;
         }
         Ok(unary)
+    }
+}
+
+#[cfg(test)]
+mod integral_to_bool_regression_tests {
+    use super::*;
+
+    #[test]
+    fn promoted_c_integer_bool_assignment_must_compare_with_zero() {
+        let expr = integral_to_bool_expr(mk().lit_expr(mk().int_lit(2, "i32")));
+        match *expr {
+            Expr::Binary(binary) => assert!(matches!(binary.op, BinOp::Ne(_))),
+            other => panic!("expected comparison to zero, got {:?}", other),
+        }
     }
 }
