@@ -3739,7 +3739,29 @@ impl<'c> Translation<'c> {
             }
 
             Unary(type_id, op, arg, lrvalue) => {
-                self.convert_unary_operator(ctx, op, override_ty.unwrap_or(type_id), arg, lrvalue)
+                let translated =
+                    self.convert_unary_operator(ctx, op, override_ty.unwrap_or(type_id), arg, lrvalue)?;
+                // C allows typedef aliases of the same integer width to flow across
+                // expression contexts without conversion. Rust may represent them
+                // differently (uintptr_t -> usize, uint64_t -> u64).
+                // Unary pointer dereferences must honor the expected Rust type
+                // even when Clang does not emit a distinct implicit cast.
+                if op == c_ast::UnOp::Deref {
+                    if let Some(target_ty) = override_ty {
+                        let source_kind = &self.ast_context.resolve_type(type_id.ctype).kind;
+                        let target_kind = &self.ast_context.resolve_type(target_ty.ctype).kind;
+                        if source_kind == target_kind && source_kind.is_integral_type() {
+                            let source_rust_ty = self.convert_type(type_id.ctype)?;
+                            let target_rust_ty = self.convert_type(target_ty.ctype)?;
+                            return Ok(cast_distinct_integer_aliases(
+                                translated,
+                                source_rust_ty,
+                                target_rust_ty,
+                            ));
+                        }
+                    }
+                }
+                Ok(translated)
             }
 
             Conditional(ty, cond, lhs, rhs) => {
