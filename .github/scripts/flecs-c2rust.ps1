@@ -92,8 +92,22 @@ try {
         $relative = [IO.Path]::GetRelativePath($rawDir, $file.FullName)
         $sourceHashes[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
     }
+    # C2Rust emits its own rust-toolchain.toml. Cargo's manifest-path argument
+    # does not select that toolchain when the current directory is elsewhere.
+    $toolchainFile = Join-Path $rawDir 'rust-toolchain.toml'
+    if (-not (Test-Path -LiteralPath $toolchainFile)) {
+        throw 'C2Rust did not emit its required Rust toolchain specification'
+    }
+    $toolchainText = Get-Content -LiteralPath $toolchainFile -Raw
+    if ($toolchainText -notmatch '(?m)^\s*channel\s*=\s*"([^"]+)"') {
+        throw 'Generated rust-toolchain.toml has no channel declaration'
+    }
+    $toolchain = $Matches[1]
+    & rustup toolchain install $toolchain --profile minimal
+    if ($LASTEXITCODE -ne 0) { throw "Required Rust toolchain $toolchain could not be installed ($LASTEXITCODE)" }
+
     $report.compilation = 'running'
-    & cargo build --manifest-path (Join-Path $compileDir 'Cargo.toml') --target-dir $targetDir
+    & cargo "+$toolchain" build --manifest-path (Join-Path $compileDir 'Cargo.toml') --target-dir $targetDir
     $compileExitCode = $LASTEXITCODE
 
     $altered = @()
