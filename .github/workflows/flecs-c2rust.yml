@@ -8,6 +8,10 @@ on:
       - .github/workflows/flecs-c2rust.yml
       - .github/scripts/flecs-c2rust.ps1
       - .github/scripts/publish-c2rust.ps1
+      - .github/scripts/vendor-c2rust.ps1
+      - .github/scripts/test-flecs-rust.ps1
+      - .github/cmake/flecs-rust-validation/**
+      - vendor/c2rust/**
       - CMakeLists.txt
       - src/**
       - include/**
@@ -40,6 +44,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
+      - name: Vendor pinned C2Rust sources without editing generated output
+        run: |
+          & ./.github/scripts/vendor-c2rust.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Install native build prerequisites (PowerShell)
         run: |
           $ErrorActionPreference = 'Stop'
@@ -50,27 +59,47 @@ jobs:
           & clang-18 --version
           & llvm-config-18 --version
 
-      - name: Cache pinned C2Rust transpiler
+      - name: Cache Rust dependencies and the vendored translator build
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cargo/bin/c2rust
-            ~/.cargo/bin/c2rust-transpile
-          key: c2rust-0.22.1-ubuntu-24.04-llvm-18
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/c2rust-vendor-target
+          key: flecs-c2rust-vendor-v0.22.1-${{ runner.os }}-${{ hashFiles('vendor/c2rust/Cargo.lock', 'vendor/c2rust/c2rust-transpile/src/**/*.rs') }}
+          restore-keys: |
+            flecs-c2rust-vendor-v0.22.1-${{ runner.os }}-
 
-      - name: Install C2Rust v0.22.1 (PowerShell)
+      - name: Compile the locally vendored C2Rust translator (PowerShell)
         run: |
           $ErrorActionPreference = 'Stop'
-          if ((-not (Test-Path (Join-Path $HOME '.cargo/bin/c2rust'))) -or (-not (Test-Path (Join-Path $HOME '.cargo/bin/c2rust-transpile')))) {
-            & cargo install --locked --version 0.22.1 c2rust
-            if ($LASTEXITCODE -ne 0) { throw "cargo install c2rust failed ($LASTEXITCODE)" }
-          }
-          & c2rust --version
-          if ($LASTEXITCODE -ne 0) { throw "c2rust --version failed ($LASTEXITCODE)" }
+          $vendorManifest = Join-Path $PWD 'vendor/c2rust/Cargo.toml'
+          $cargoTarget = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target'
+          & cargo build --locked --manifest-path $vendorManifest -p c2rust --release --target-dir $cargoTarget
+          if ($LASTEXITCODE -ne 0) { throw "Vendored C2Rust build failed ($LASTEXITCODE)" }
+          $exeDir = Join-Path $cargoTarget 'release'
+          $env:PATH = $exeDir + [IO.Path]::PathSeparator + $env:PATH
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value $exeDir
+          & (Join-Path $exeDir 'c2rust') --version
+          if ($LASTEXITCODE -ne 0) { throw "Vendored C2Rust execution failed ($LASTEXITCODE)" }
 
       - name: Transpile all Flecs source files and compile untouched Rust
         run: |
           & ./.github/scripts/flecs-c2rust.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run original Flecs C/C++ tests against the translated Rust library
+        if: ${{ success() }}
+        run: |
+          & ./.github/scripts/test-flecs-rust.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run C2Rust translator regression tests
+        if: ${{ always() }}
+        run: |
+          $manifest = Join-Path $PWD 'vendor/c2rust/Cargo.toml'
+          $target = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target'
+          & cargo test --locked --manifest-path $manifest -p c2rust-transpile --lib --target-dir $target
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Commit exactly the translator's output to flecs-rs-dev
