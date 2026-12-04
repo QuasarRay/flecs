@@ -3746,7 +3746,7 @@ impl<'c> Translation<'c> {
                 // differently (uintptr_t -> usize, uint64_t -> u64).
                 // Unary pointer dereferences must honor the expected Rust type
                 // even when Clang does not emit a distinct implicit cast.
-                if op == c_ast::UnOp::Deref {
+                if matches!(op, c_ast::UnOp::Deref) {
                     if let Some(target_ty) = override_ty {
                         let source_kind = &self.ast_context.resolve_type(type_id.ctype).kind;
                         let target_kind = &self.ast_context.resolve_type(target_ty.ctype).kind;
