@@ -6371,7 +6371,8 @@ unsafe extern "C" fn flecs_table_swap(
         0,
         temp_buffer_size as size_t as usize,
     ));
-    let mut tmp: *mut ::core::ffi::c_void = alloca_allocations.last_mut().unwrap().as_mut_ptr();
+    let mut tmp: *mut ::core::ffi::c_void =
+        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void;
     ecs_table_lock(world, table);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < column_count {

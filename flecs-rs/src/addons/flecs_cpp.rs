@@ -2355,7 +2355,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
                 as size_t as usize,
         ));
         let mut symbol_name: *mut ::core::ffi::c_char =
-            alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_char;
+            alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
+                as *mut ::core::ffi::c_char;
         cpp_symbol = ecs_cpp_get_symbol_name(
             symbol_name,
             (*desc).cpp_name,

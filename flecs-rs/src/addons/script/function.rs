@@ -4133,7 +4133,8 @@ unsafe extern "C" fn flecs_script_function_call(
                     * (argc as ecs_size_t + 1 as ecs_size_t)) as size_t as usize,
             ));
             let mut method_argv: *mut ecs_value_t =
-                alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ecs_value_t;
+                alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
+                    as *mut ecs_value_t;
             *method_argv.offset(0 as ::core::ffi::c_int as isize) = *instance;
             if argc != 0 {
                 memcpy(

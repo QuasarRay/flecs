@@ -3991,7 +3991,8 @@ unsafe extern "C" fn flecs_expr_function_visit_eval(
             (::core::mem::size_of::<ecs_value_t>() as ecs_size_t
                 * (argc as ecs_size_t + method as ecs_size_t)) as size_t as usize,
         ));
-        argv = alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ecs_value_t;
+        argv = alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
+            as *mut ecs_value_t;
         if method {
             *argv.offset(0 as ::core::ffi::c_int as isize) = receiver;
         }

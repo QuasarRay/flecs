@@ -2139,7 +2139,8 @@ unsafe extern "C" fn flecs_script_constants_visit(
                 alloca_allocations.push(::std::vec::from_elem(0, (*ti).size as size_t as usize));
                 let mut value_0: ecs_value_t = ecs_value_t {
                     type_0: underlying,
-                    ptr: alloca_allocations.last_mut().unwrap().as_mut_ptr(),
+                    ptr: alloca_allocations.last_mut().unwrap().as_mut_ptr()
+                        as *mut ::core::ffi::c_void,
                 };
                 memset(value_0.ptr, 0 as ::core::ffi::c_int, (*ti).size as size_t);
                 if flecs_script_eval_expr(v, &raw mut (*elem_0).value, &raw mut value_0) != 0 {

@@ -5121,7 +5121,8 @@ unsafe extern "C" fn flecs_script_set_template_ref(
         return -(1 as ::core::ffi::c_int);
     }
     alloca_allocations.push(::std::vec::from_elem(0, (*ti).size as size_t as usize));
-    let mut value: *mut ::core::ffi::c_void = alloca_allocations.last_mut().unwrap().as_mut_ptr();
+    let mut value: *mut ::core::ffi::c_void =
+        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void;
     if !flecs_type_info_ctor(value, 1 as int32_t, ti) {
         memset(value, 0 as ::core::ffi::c_int, (*ti).size as size_t);
     }
@@ -5545,7 +5546,7 @@ unsafe extern "C" fn flecs_script_eval_component(
         alloca_allocations.push(::std::vec::from_elem(0, (*ti).size as size_t as usize));
         let mut value: ecs_value_t = ecs_value_t {
             type_0: (*ti).component,
-            ptr: alloca_allocations.last_mut().unwrap().as_mut_ptr(),
+            ptr: alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void,
         };
         if (*ti).hooks.ctor.is_none() {
             memset(value.ptr, 0 as ::core::ffi::c_int, (*ti).size as size_t);

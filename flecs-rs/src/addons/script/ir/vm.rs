@@ -7243,7 +7243,8 @@ unsafe extern "C" fn flecs_ir_await_launch(
             (::core::mem::size_of::<ecs_value_t>() as ecs_size_t * count as ecs_size_t) as size_t
                 as usize,
         ));
-        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ecs_value_t
+        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
+            as *mut ecs_value_t
     } else {
         ::core::ptr::null_mut::<ecs_value_t>()
     };

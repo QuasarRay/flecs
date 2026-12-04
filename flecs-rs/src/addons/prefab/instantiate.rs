@@ -2017,15 +2017,16 @@ unsafe extern "C" fn flecs_instantiate_children(
         (::core::mem::size_of::<ecs_entity_t>() as ecs_size_t
             * (type_count as ecs_size_t + 1 as ecs_size_t)) as size_t as usize,
     ));
-    diff.added.array =
-        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ecs_entity_t as *mut ecs_id_t;
+    diff.added.array = alloca_allocations.last_mut().unwrap().as_mut_ptr()
+        as *mut ::core::ffi::c_void as *mut ecs_entity_t as *mut ecs_id_t;
     alloca_allocations.push(::std::vec::from_elem(
         0,
         (::core::mem::size_of::<*mut ::core::ffi::c_void>() as ecs_size_t
             * (type_count as ecs_size_t + 1 as ecs_size_t)) as size_t as usize,
     ));
     let mut component_data: *mut *mut ::core::ffi::c_void =
-        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut *mut ::core::ffi::c_void;
+        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
+            as *mut *mut ::core::ffi::c_void;
     let mut j: ::core::ffi::c_int = 0;
     let mut i: ::core::ffi::c_int = 0;
     let mut childof_base_index: ::core::ffi::c_int = -(1 as ::core::ffi::c_int);

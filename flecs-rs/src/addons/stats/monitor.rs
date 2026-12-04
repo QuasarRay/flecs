@@ -1663,7 +1663,7 @@ unsafe extern "C" fn MonitorStats(mut it: *mut ecs_iter_t) {
         (*ctx).api.stats_size as size_t as usize,
     ));
     let mut stats_storage: *mut ::core::ffi::c_void =
-        alloca_allocations.last_mut().unwrap().as_mut_ptr();
+        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void;
     let mut last: *mut ::core::ffi::c_void = NULL;
     if dif == 0 {
         (*hdr).reduce_count += 1;
@@ -1846,7 +1846,7 @@ unsafe extern "C" fn ReduceStats(mut it: *mut ecs_iter_t) {
         (*ctx).api.stats_size as size_t as usize,
     ));
     let mut stats_storage: *mut ::core::ffi::c_void =
-        alloca_allocations.last_mut().unwrap().as_mut_ptr();
+        alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void;
     let mut last: *mut ::core::ffi::c_void = NULL;
     let mut mit: ecs_map_iter_t = ecs_map_iter_t {
         map: ::core::ptr::null::<ecs_map_t>(),
