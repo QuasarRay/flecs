@@ -5,6 +5,15 @@ use crate::format_translation_err;
 
 use super::*;
 
+/// The C alloca builtin returns void*, but Vec<u8>::as_mut_ptr returns u8*.
+/// Preserve the C pointer type in the translated Rust expression.
+fn cast_alloca_to_void_ptr(expr: Box<Expr>) -> Box<Expr> {
+    mk().cast_expr(
+        expr,
+        mk().mutbl().ptr_ty(mk().abs_path_ty(vec!["core", "ffi", "c_void"])),
+    )
+}
+
 /// The argument type for a libc builtin function
 #[derive(Copy, Clone, PartialEq)]
 enum LibcFnArgType {
@@ -395,7 +404,7 @@ impl<'c> Translation<'c> {
                     let unwrap_expr = mk().method_call_expr(last_mut_expr, "unwrap", vec![]);
                     let as_mut_ptr_expr = mk().method_call_expr(unwrap_expr, "as_mut_ptr", vec![]);
 
-                    Ok(WithStmts::new(vec![push_stmt], as_mut_ptr_expr))
+                    Ok(WithStmts::new(vec![push_stmt], cast_alloca_to_void_ptr(as_mut_ptr_expr)))
                 })
             }
 
@@ -805,5 +814,25 @@ impl<'c> Translation<'c> {
                 ))
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod alloca_pointer_regression_tests {
+    use super::*;
+
+    #[test]
+    fn builtin_alloca_pointer_is_mut_void_pointer() {
+        let expr = cast_alloca_to_void_ptr(mk().ident_expr("allocation"));
+        let Expr::Cast(cast) = *expr else {
+            panic!("expected an explicit pointer cast");
+        };
+        let Type::Ptr(ptr_ty) = *cast.ty else {
+            panic!("expected pointer target type");
+        };
+        let Type::Path(path_ty) = *ptr_ty.elem else {
+            panic!("expected C void pointer target");
+        };
+        assert_eq!(path_ty.path.segments.last().unwrap().ident, "c_void");
     }
 }
