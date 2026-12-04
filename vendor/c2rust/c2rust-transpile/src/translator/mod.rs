@@ -3750,7 +3750,7 @@ impl<'c> Translation<'c> {
                     if let Some(target_ty) = override_ty {
                         let source_kind = &self.ast_context.resolve_type(type_id.ctype).kind;
                         let target_kind = &self.ast_context.resolve_type(target_ty.ctype).kind;
-                        if source_kind == target_kind && source_kind.is_integral_type() {
+                        if source_kind.is_integral_type() && target_kind.is_integral_type() {
                             let source_rust_ty = self.convert_type(type_id.ctype)?;
                             let target_rust_ty = self.convert_type(target_ty.ctype)?;
                             return Ok(cast_distinct_integer_aliases(
