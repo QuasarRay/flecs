@@ -1,0 +1,35 @@
+name: Vendored C2Rust identifier regressions (PowerShell)
+
+on:
+  push:
+    branches:
+      - c2rust-identifier-fixes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  translator-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      LLVM_CONFIG_PATH: /usr/bin/llvm-config-18
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      CC: clang-18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build prerequisites
+        run: |
+          & sudo apt-get update
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & sudo apt-get install -y --no-install-recommends build-essential pkg-config clang-18 llvm-18-dev libclang-18-dev libclang-cpp18-dev
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test vendored C2Rust translator
+        run: |
+          & cargo test --locked --manifest-path vendor/c2rust/Cargo.toml -p c2rust-transpile --lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
