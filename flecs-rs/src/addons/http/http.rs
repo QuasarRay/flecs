@@ -1233,8 +1233,11 @@ unsafe extern "C" fn http_close(mut sock: *mut ecs_http_socket_t) {
         b"http: closing socket %u\0" as *const u8 as *const ::core::ffi::c_char,
         *sock,
     );
-    shutdown(*sock as ::core::ffi::c_int, SHUT_RDWR as ::core::ffi::c_int);
-    close(*sock as ::core::ffi::c_int);
+    shutdown(
+        *sock as ::core::ffi::c_int as ::core::ffi::c_int,
+        SHUT_RDWR as ::core::ffi::c_int,
+    );
+    close(*sock as ::core::ffi::c_int as ::core::ffi::c_int);
     *sock = HTTP_SOCKET_INVALID as ecs_http_socket_t;
 }
 unsafe extern "C" fn http_accept(

@@ -72924,8 +72924,12 @@ pub unsafe extern "C" fn ecs_meta_set_value(
             13 => {
                 return ecs_meta_set_float(cursor, *((*value).ptr as *mut ::core::ffi::c_double));
             }
-            14 => return ecs_meta_set_uint(cursor, *((*value).ptr as *mut uintptr_t)),
-            15 => return ecs_meta_set_int(cursor, *((*value).ptr as *mut intptr_t)),
+            14 => {
+                return ecs_meta_set_uint(cursor, *((*value).ptr as *mut uintptr_t) as uint64_t);
+            }
+            15 => {
+                return ecs_meta_set_int(cursor, *((*value).ptr as *mut intptr_t) as int64_t);
+            }
             16 => {
                 let mut str: *mut ::core::ffi::c_char =
                     *((*value).ptr as *mut *mut ::core::ffi::c_char);
@@ -72938,7 +72942,10 @@ pub unsafe extern "C" fn ecs_meta_set_value(
                 return ecs_meta_set_entity(cursor, *((*value).ptr as *mut ecs_entity_t));
             }
             18 => {
-                return ecs_meta_set_id(cursor, *((*value).ptr as *mut ecs_id_t) as ecs_entity_t);
+                return ecs_meta_set_id(
+                    cursor,
+                    *((*value).ptr as *mut ecs_id_t) as ecs_entity_t as ecs_entity_t,
+                );
             }
             _ => {
                 ecs_abort_(
