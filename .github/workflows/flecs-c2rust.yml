@@ -1,0 +1,88 @@
+name: Flecs v4.2.0 C2Rust (unmodified output)
+
+on:
+  push:
+    branches:
+      - flecs-rs-dev
+    paths:
+      - .github/workflows/flecs-c2rust.yml
+      - .github/scripts/flecs-c2rust.ps1
+      - .github/scripts/publish-c2rust.ps1
+      - CMakeLists.txt
+      - src/**
+      - include/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: pwsh
+
+concurrency:
+  group: flecs-c2rust-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  translate-and-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LLVM_CONFIG_PATH: /usr/bin/llvm-config-18
+      LIBCLANG_PATH: /usr/lib/llvm-18/lib
+      CC: clang-18
+
+    steps:
+      - name: Check out the v4.2.0-derived branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Install native build prerequisites (PowerShell)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & sudo apt-get update
+          if ($LASTEXITCODE -ne 0) { throw "apt-get update failed ($LASTEXITCODE)" }
+          & sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config libssl-dev clang-18 llvm-18-dev libclang-18-dev libclang-cpp18-dev
+          if ($LASTEXITCODE -ne 0) { throw "apt-get install failed ($LASTEXITCODE)" }
+          & clang-18 --version
+          & llvm-config-18 --version
+
+      - name: Cache pinned C2Rust transpiler
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/c2rust
+          key: c2rust-0.22.1-ubuntu-24.04-llvm-18
+
+      - name: Install C2Rust v0.22.1 (PowerShell)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path (Join-Path $HOME '.cargo/bin/c2rust'))) {
+            & cargo install --locked --version 0.22.1 c2rust
+            if ($LASTEXITCODE -ne 0) { throw "cargo install c2rust failed ($LASTEXITCODE)" }
+          }
+          & c2rust --version
+          if ($LASTEXITCODE -ne 0) { throw "c2rust --version failed ($LASTEXITCODE)" }
+
+      - name: Transpile all Flecs source files and compile untouched Rust
+        run: |
+          & ./.github/scripts/flecs-c2rust.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Commit exactly the translator's output to flecs-rs-dev
+        if: ${{ always() }}
+        run: |
+          & ./.github/scripts/publish-c2rust.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Preserve raw Rust and diagnostic report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: flecs-c2rust-${{ github.run_id }}
+          path: |
+            flecs-rs/
+            .c2rust-run/
+          if-no-files-found: warn
+          retention-days: 30
