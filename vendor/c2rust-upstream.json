@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/immunant/c2rust",
+  "tag": "v0.22.1",
+  "commit": "e9ccd715597f7d63e8635629f4450e040a230118",
+  "source": "git archive HEAD; no submodule checkouts"
+}
