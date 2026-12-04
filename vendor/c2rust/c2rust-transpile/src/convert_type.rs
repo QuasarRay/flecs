@@ -519,3 +519,31 @@ impl TypeConverter {
         }
     }
 }
+
+
+#[cfg(test)]
+mod c_identifier_regression_tests {
+    use super::*;
+
+    #[test]
+    fn struct_field_named_underscore_is_a_valid_rust_identifier() {
+        let mut converter = TypeConverter::new();
+        let name = converter.declare_field_name(CDeclId(100), CDeclId(101), "_");
+        assert_eq!(name, "__0");
+        assert_eq!(
+            converter.resolve_field_name(Some(CDeclId(100)), CDeclId(101)),
+            Some("__0".to_owned())
+        );
+    }
+
+    #[test]
+    fn rust_2021_keyword_await_is_mangled() {
+        let mut converter = TypeConverter::new();
+        let name = converter.declare_field_name(CDeclId(200), CDeclId(201), "await");
+        assert_eq!(name, "await_0");
+        assert_eq!(
+            converter.resolve_field_name(Some(CDeclId(200)), CDeclId(201)),
+            Some("await_0".to_owned())
+        );
+    }
+}
