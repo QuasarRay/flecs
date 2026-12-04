@@ -25,7 +25,7 @@ pub struct TypeConverter {
     extern_crates: CrateSet,
 }
 
-pub const RESERVED_NAMES: [&str; 103] = [
+pub const RESERVED_NAMES: [&str; 105] = [
     // Keywords currently in use
     "as",
     "break",
@@ -83,6 +83,9 @@ pub const RESERVED_NAMES: [&str; 103] = [
     "yield",
     "async",
     "try",
+    // Rust 2021 keyword and wildcard-only identifier are invalid as names.
+    "await",
+    "_",
     // Types exported in prelude
     "Copy",
     "Send",
