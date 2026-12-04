@@ -538,7 +538,7 @@ pub unsafe extern "C" fn flecs_vasprintf(
     let mut tmpa: ::core::ffi::VaListImpl;
     tmpa = args.clone();
     size = vsnprintf(result, 0 as size_t, fmt, tmpa.as_va_list()) as ecs_size_t;
-    if size < 0 as int32_t {
+    if (size as int32_t) < 0 as int32_t {
         return ::core::ptr::null_mut::<::core::ffi::c_char>();
     }
     result = ecs_os_api.malloc_.expect("non-null function pointer")(size + 1 as ecs_size_t)
@@ -617,7 +617,9 @@ pub unsafe extern "C" fn flecs_to_snake_case(
     }
     out_ptr = ecs_os_api.malloc_.expect("non-null function pointer")(
         ::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t
-            * (len as ecs_size_t + upper_count as ecs_size_t + 1 as ecs_size_t),
+            * (len as ecs_size_t as ecs_size_t
+                + upper_count as ecs_size_t as ecs_size_t
+                + 1 as ecs_size_t),
     ) as *mut ::core::ffi::c_char;
     out = out_ptr;
     ptr = str;
@@ -673,8 +675,9 @@ pub unsafe extern "C" fn flecs_load_from_file(
     let mut size: int32_t = 0 as int32_t;
     let mut cap: int32_t = 4096 as int32_t;
     let mut content: *mut ::core::ffi::c_char =
-        ecs_os_api.malloc_.expect("non-null function pointer")(cap as ecs_size_t + 1 as ecs_size_t)
-            as *mut ::core::ffi::c_char;
+        ecs_os_api.malloc_.expect("non-null function pointer")(
+            cap as ecs_size_t as ecs_size_t + 1 as ecs_size_t,
+        ) as *mut ::core::ffi::c_char;
     let mut read: size_t = 0;
     loop {
         read = ecs_os_api.fread_.expect("non-null function pointer")(
@@ -705,7 +708,7 @@ pub unsafe extern "C" fn flecs_load_from_file(
             cap = (cap as ::core::ffi::c_int * 2 as ::core::ffi::c_int) as int32_t;
             content = ecs_os_api.realloc_.expect("non-null function pointer")(
                 content as *mut ::core::ffi::c_void,
-                cap as ecs_size_t + 1 as ecs_size_t,
+                cap as ecs_size_t as ecs_size_t + 1 as ecs_size_t,
             ) as *mut ::core::ffi::c_char;
         }
     }

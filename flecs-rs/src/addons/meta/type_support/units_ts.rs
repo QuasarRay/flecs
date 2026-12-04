@@ -1839,7 +1839,7 @@ unsafe extern "C" fn flecs_unit_validate(
     let mut prefix: ecs_entity_t = (*data).prefix;
     let mut translation: ecs_unit_translation_t = (*data).translation;
     if base != 0 {
-        if !ecs_has_id(world, base, FLECS_IDEcsUnitID_ as ecs_id_t) {
+        if !ecs_has_id(world, base, FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t) {
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/units_ts.c\0"
@@ -1871,7 +1871,7 @@ unsafe extern "C" fn flecs_unit_validate(
                         ecs_get_name(world, t),
                     );
                     current_block = 14505614327735973569;
-                } else if !ecs_has_id(world, over, FLECS_IDEcsUnitID_ as ecs_id_t) {
+                } else if !ecs_has_id(world, over, FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t) {
                     ecs_log_(
                         -(3 as int32_t),
                         b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/units_ts.c\0"
@@ -1905,9 +1905,12 @@ unsafe extern "C" fn flecs_unit_validate(
                             );
                             current_block = 14505614327735973569;
                         } else {
-                            let mut prefix_ptr: *const EcsUnitPrefix =
-                                ecs_get_id(world, prefix, FLECS_IDEcsUnitPrefixID_ as ecs_id_t)
-                                    as *const EcsUnitPrefix;
+                            let mut prefix_ptr: *const EcsUnitPrefix = ecs_get_id(
+                                world,
+                                prefix,
+                                FLECS_IDEcsUnitPrefixID_ as ecs_id_t as ecs_id_t,
+                            )
+                                as *const EcsUnitPrefix;
                             if prefix_ptr.is_null() {
                                 ecs_log_(
                                     -(3 as int32_t),
@@ -1956,7 +1959,7 @@ unsafe extern "C" fn flecs_unit_validate(
                                     let mut ptr: *const EcsUnitPrefix = ecs_get_id(
                                         world,
                                         prefix,
-                                        FLECS_IDEcsUnitPrefixID_ as ecs_id_t,
+                                        FLECS_IDEcsUnitPrefixID_ as ecs_id_t as ecs_id_t,
                                     )
                                         as *const EcsUnitPrefix;
                                     if ptr.is_null() {
@@ -1988,9 +1991,12 @@ unsafe extern "C" fn flecs_unit_validate(
                                         must_match = true_0 != 0;
                                     }
                                 }
-                                let mut uptr: *const EcsUnit =
-                                    ecs_get_id(world, base, FLECS_IDEcsUnitID_ as ecs_id_t)
-                                        as *const EcsUnit;
+                                let mut uptr: *const EcsUnit = ecs_get_id(
+                                    world,
+                                    base,
+                                    FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t,
+                                )
+                                    as *const EcsUnit;
                                 if uptr.is_null() {
                                     ecs_assert_log_(
                                         7 as int32_t,
@@ -2020,8 +2026,11 @@ unsafe extern "C" fn flecs_unit_validate(
                                     ecs_strbuf_appendstr(&raw mut sbuf, (*uptr).symbol);
                                 }
                                 if over != 0 {
-                                    uptr = ecs_get_id(world, over, FLECS_IDEcsUnitID_ as ecs_id_t)
-                                        as *const EcsUnit;
+                                    uptr = ecs_get_id(
+                                        world,
+                                        over,
+                                        FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t,
+                                    ) as *const EcsUnit;
                                     if uptr.is_null() {
                                         ecs_assert_log_(
                                             7 as int32_t,
@@ -2157,7 +2166,7 @@ unsafe extern "C" fn flecs_unit_quantity_monitor(mut it: *mut ecs_iter_t) {
                 (*it).stage,
                 e,
                 ECS_PAIR
-                    | (EcsQuantity << 32 as ::core::ffi::c_int)
+                    | ((EcsQuantity as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(e as uint32_t as ecs_id_t),
             );
             i += 1;
@@ -2170,7 +2179,7 @@ unsafe extern "C" fn flecs_unit_quantity_monitor(mut it: *mut ecs_iter_t) {
                 (*it).stage,
                 e_0,
                 ECS_PAIR
-                    | (EcsQuantity << 32 as ::core::ffi::c_int)
+                    | ((EcsQuantity as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(e_0 as uint32_t as ecs_id_t),
             );
             i += 1;
@@ -2195,7 +2204,7 @@ pub unsafe extern "C" fn ecs_unit_init(
     }
     let mut quantity: ecs_entity_t = (*desc).quantity;
     if quantity != 0 {
-        if !ecs_has_id(world, quantity, EcsQuantity as ecs_id_t) {
+        if !ecs_has_id(world, quantity, EcsQuantity as ecs_id_t as ecs_id_t) {
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/units_ts.c\0"
@@ -2212,7 +2221,7 @@ pub unsafe extern "C" fn ecs_unit_init(
                 world,
                 t,
                 ECS_PAIR
-                    | (EcsQuantity << 32 as ::core::ffi::c_int)
+                    | ((EcsQuantity as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add((*desc).quantity as uint32_t as ecs_id_t),
             );
             current_block = 1394248824506584008;
@@ -2222,7 +2231,7 @@ pub unsafe extern "C" fn ecs_unit_init(
             world,
             t,
             ECS_PAIR
-                | (EcsQuantity << 32 as ::core::ffi::c_int)
+                | ((EcsQuantity as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         );
         current_block = 1394248824506584008;
@@ -2232,7 +2241,7 @@ pub unsafe extern "C" fn ecs_unit_init(
             value = ecs_ensure_id(
                 world,
                 t,
-                FLECS_IDEcsUnitID_ as ecs_id_t,
+                FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t,
                 ::core::mem::size_of::<EcsUnit>() as size_t,
             ) as *mut EcsUnit;
             (*value).base = (*desc).base;
@@ -2241,7 +2250,7 @@ pub unsafe extern "C" fn ecs_unit_init(
             (*value).prefix = (*desc).prefix;
             ecs_os_strset(&raw mut (*value).symbol, (*desc).symbol);
             if flecs_unit_validate(world, t, value) {
-                ecs_modified_id(world, t, FLECS_IDEcsUnitID_ as ecs_id_t);
+                ecs_modified_id(world, t, FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t);
                 flecs_resume_readonly(world, &raw mut rs);
                 return t;
             }
@@ -2275,7 +2284,7 @@ pub unsafe extern "C" fn ecs_unit_prefix_init(
     ecs_set_id(
         world,
         t,
-        FLECS_IDEcsUnitPrefixID_ as ecs_id_t,
+        FLECS_IDEcsUnitPrefixID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsUnitPrefix>() as size_t,
         &raw mut fresh0 as *const ::core::ffi::c_void,
     );
@@ -2296,7 +2305,7 @@ pub unsafe extern "C" fn ecs_quantity_init(
     if t == 0 {
         return 0 as ecs_entity_t;
     }
-    ecs_add_id(world, t, EcsQuantity as ecs_id_t);
+    ecs_add_id(world, t, EcsQuantity as ecs_id_t as ecs_id_t);
     flecs_resume_readonly(world, &raw mut rs);
     return t;
 }
@@ -2317,7 +2326,7 @@ pub unsafe extern "C" fn flecs_meta_units_init(mut world: *mut ecs_world_t) {
         world,
         unit,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsInherit as uint32_t as ecs_id_t),
     );
     let mut fresh2: ecs_component_desc_t = ecs_component_desc_t {
@@ -2371,7 +2380,7 @@ pub unsafe extern "C" fn flecs_meta_units_init(mut world: *mut ecs_world_t) {
         world,
         unit_prefix,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsInherit as uint32_t as ecs_id_t),
     );
     let mut fresh4: ecs_component_desc_t = ecs_component_desc_t {
@@ -2425,7 +2434,7 @@ pub unsafe extern "C" fn flecs_meta_units_init(mut world: *mut ecs_world_t) {
         world,
         quantity,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsInherit as uint32_t as ecs_id_t),
     );
     let mut fresh6: ecs_component_desc_t = ecs_component_desc_t {
@@ -2574,8 +2583,8 @@ pub unsafe extern "C" fn flecs_meta_units_init(mut world: *mut ecs_world_t) {
         lifecycle_ctx_free: None,
     };
     ecs_set_hooks_id(world, FLECS_IDEcsUnitPrefixID_, &raw mut fresh8);
-    ecs_add_id(world, EcsQuantity, EcsExclusive as ecs_id_t);
-    ecs_add_id(world, EcsQuantity, EcsPairIsTag as ecs_id_t);
+    ecs_add_id(world, EcsQuantity, EcsExclusive as ecs_id_t as ecs_id_t);
+    ecs_add_id(world, EcsQuantity, EcsPairIsTag as ecs_id_t as ecs_id_t);
     let mut fresh9: ecs_observer_desc_t = ecs_observer_desc_t {
         _canary: 0,
         entity: 0,
@@ -2583,7 +2592,7 @@ pub unsafe extern "C" fn flecs_meta_units_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsUnitID_ as ecs_id_t,
+                    id: FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3264,7 +3273,7 @@ pub unsafe extern "C" fn flecs_meta_units_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsUnitID_ as ecs_id_t,
+                    id: FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3284,7 +3293,7 @@ pub unsafe extern "C" fn flecs_meta_units_init(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: EcsQuantity as ecs_id_t,
+                    id: EcsQuantity as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),

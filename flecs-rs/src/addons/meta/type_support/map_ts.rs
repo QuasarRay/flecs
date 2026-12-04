@@ -1497,7 +1497,7 @@ unsafe extern "C" fn flecs_map_valid_key_type(
     mut key_type: ecs_entity_t,
 ) -> bool {
     let mut kt: *const EcsType =
-        ecs_get_id(world, key_type, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, key_type, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if !kt.is_null()
         && ((*kt).kind as ::core::ffi::c_uint
             == EcsEnumType as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -1506,8 +1506,11 @@ unsafe extern "C" fn flecs_map_valid_key_type(
     {
         return true_0 != 0;
     }
-    let mut p: *const EcsPrimitive =
-        ecs_get_id(world, key_type, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut p: *const EcsPrimitive = ecs_get_id(
+        world,
+        key_type,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     if p.is_null() {
         return false_0 != 0;
     }
@@ -1577,7 +1580,7 @@ unsafe extern "C" fn flecs_set_map(mut it: *mut ecs_iter_t) {
                 b"map '%s' has invalid value type\0" as *const u8 as *const ::core::ffi::c_char,
                 ecs_get_name(world, e),
             );
-        } else if ecs_get_type_info(world, value_type as ecs_id_t).is_null() {
+        } else if ecs_get_type_info(world, value_type as ecs_id_t as ecs_id_t).is_null() {
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/map_ts.c\0"
@@ -1620,7 +1623,7 @@ pub unsafe extern "C" fn ecs_map_type_init(
     ecs_set_id(
         world,
         t,
-        FLECS_IDEcsMapID_ as ecs_id_t,
+        FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMap>() as size_t,
         &raw mut fresh0 as *const ::core::ffi::c_void,
     );
@@ -1644,7 +1647,7 @@ pub unsafe extern "C" fn flecs_meta_map_init(mut world: *mut ecs_world_t) {
         world,
         map_component,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh2: ecs_component_desc_t = ecs_component_desc_t {
@@ -1690,7 +1693,7 @@ pub unsafe extern "C" fn flecs_meta_map_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsMapID_ as ecs_id_t,
+                    id: FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),

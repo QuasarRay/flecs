@@ -2030,7 +2030,11 @@ unsafe extern "C" fn flecs_expr_value_to_str(
     flecs_expr_color_to_str(v, ECS_YELLOW.as_ptr());
     let mut ret: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
     let mut type_0: ecs_entity_t = (*node).node.type_0;
-    if ecs_has_id((*v).world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t) {
+    if ecs_has_id(
+        (*v).world,
+        type_0,
+        FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+    ) {
         ret = ecs_ptr_to_str_buf((*v).world, type_0, (*node).ptr, (*v).buf);
     } else {
         ecs_strbuf_appendstr((*v).buf, b"{}\0" as *const u8 as *const ::core::ffi::c_char);

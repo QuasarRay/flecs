@@ -1566,9 +1566,11 @@ unsafe extern "C" fn flecs_ptr_to_buf(
     mut buf_out: *mut ecs_strbuf_t,
     mut format: flecs_meta_format_t,
 ) -> ::core::ffi::c_int {
-    let mut ser: *const EcsTypeSerializer =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer;
+    let mut ser: *const EcsTypeSerializer = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsTypeSerializer;
     if ser.is_null() {
         let mut path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,

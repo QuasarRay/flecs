@@ -562,7 +562,7 @@ unsafe extern "C" fn flecs_strbuf_vappend(
     if str.is_null() {
         return;
     }
-    let mut mem_left: int32_t = (*b).size as int32_t - (*b).length as int32_t;
+    let mut mem_left: int32_t = (*b).size as int32_t as int32_t - (*b).length as int32_t as int32_t;
     let mut mem_required: int32_t = 0;
     arg_cpy = args.clone();
     if !(*b).content.is_null() {
@@ -638,7 +638,7 @@ unsafe extern "C" fn flecs_strbuf_appendstr(
     mut str: *const ::core::ffi::c_char,
     mut n: ::core::ffi::c_int,
 ) {
-    let mut mem_left: int32_t = (*b).size as int32_t - (*b).length as int32_t;
+    let mut mem_left: int32_t = (*b).size as int32_t as int32_t - (*b).length as int32_t as int32_t;
     while n as int32_t >= mem_left {
         flecs_strbuf_grow(b);
         mem_left = ((*b).size - (*b).length) as int32_t;
@@ -1652,5 +1652,5 @@ pub unsafe extern "C" fn ecs_strbuf_written(mut b: *const ecs_strbuf_t) -> int32
             );
         }
     };
-    return (*b).length as int32_t;
+    return (*b).length as int32_t as int32_t;
 }

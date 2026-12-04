@@ -1877,14 +1877,16 @@ unsafe extern "C" fn flecs_query_pred_match(
                 (*ctx).world,
                 l.table,
                 ECS_PAIR
-                    | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                    | ((FLECS_IDEcsIdentifierID_ as ecs_id_t)
+                        << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsName as uint32_t as ecs_id_t),
             ) < 0 as int32_t,
             ecs_table_get_type_index(
                 (*ctx).world,
                 l.table,
                 ECS_PAIR
-                    | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                    | ((FLECS_IDEcsIdentifierID_ as ecs_id_t)
+                        << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsName as uint32_t as ecs_id_t),
             ) as uint64_t,
             b"illegal conversion from value (ecs_table_get_type_index(ctx->world, l.table, (ECS_PAIR | ((((uint64_t)(FLECS_IDEcsIdentifierID_)) << 32) + ((uint32_t)(EcsName)))))) to type int16_t\0"

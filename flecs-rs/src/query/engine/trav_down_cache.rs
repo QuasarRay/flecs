@@ -1741,7 +1741,7 @@ unsafe extern "C" fn flecs_trav_table_down(
                 let mut cr_trav: *mut ecs_component_record_t = flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (trav << 32 as ::core::ffi::c_int)
+                        | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(entity as uint32_t as ecs_id_t),
                 );
                 if !cr_trav.is_null() {
@@ -1772,7 +1772,8 @@ unsafe extern "C" fn flecs_trav_entity_down_isa(
     let mut cr_isa: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(entity as uint32_t as ecs_id_t),
+            | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(entity as uint32_t as ecs_id_t),
     );
     if cr_isa.is_null() {
         return;
@@ -1814,7 +1815,7 @@ unsafe extern "C" fn flecs_trav_entity_down_isa(
                         let mut cr_trav: *mut ecs_component_record_t = flecs_components_get(
                             world,
                             ECS_PAIR
-                                | (trav << 32 as ::core::ffi::c_int)
+                                | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                                     .wrapping_add(e as uint32_t as ecs_id_t),
                         );
                         if !cr_trav.is_null() {
@@ -2206,7 +2207,9 @@ pub unsafe extern "C" fn flecs_query_get_down_cache(
     ecs_vec_clear(&raw mut (*result).elems);
     let mut cr_trav: *mut ecs_component_record_t = flecs_components_get(
         world,
-        ECS_PAIR | (trav << 32 as ::core::ffi::c_int).wrapping_add(e as uint32_t as ecs_id_t),
+        ECS_PAIR
+            | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(e as uint32_t as ecs_id_t),
     );
     if cr_trav.is_null() {
         if trav != EcsIsA {

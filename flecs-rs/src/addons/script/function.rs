@@ -2493,7 +2493,7 @@ unsafe extern "C" fn flecs_script_var_init(
         );
         return 0 as ecs_entity_t;
     }
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2537,7 +2537,7 @@ unsafe extern "C" fn flecs_script_var_init(
         v = ecs_ensure_id(
             world,
             result,
-            component as ecs_id_t,
+            component as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsScriptConstVar>() as ecs_size_t as size_t,
         ) as *mut EcsScriptConstVar;
         (*v).value.ptr = ecs_os_api.malloc_.expect("non-null function pointer")((*ti).size);
@@ -2545,7 +2545,7 @@ unsafe extern "C" fn flecs_script_var_init(
         (*v).type_info = ti;
         ecs_ptr_init(world, type_0, (*v).value.ptr);
         ecs_ptr_copy(world, type_0, (*v).value.ptr, value);
-        ecs_modified_id(world, result, component as ecs_id_t);
+        ecs_modified_id(world, result, component as ecs_id_t as ecs_id_t);
         return result;
     };
 }
@@ -2579,7 +2579,7 @@ unsafe extern "C" fn flecs_script_var_get(
         }
     };
     let mut v: *const EcsScriptConstVar =
-        ecs_get_id(world, entity, component as ecs_id_t) as *const EcsScriptConstVar;
+        ecs_get_id(world, entity, component as ecs_id_t as ecs_id_t) as *const EcsScriptConstVar;
     if v.is_null() {
         return ecs_value_t {
             type_0: 0 as ecs_entity_t,
@@ -2724,7 +2724,7 @@ unsafe extern "C" fn flecs_script_var_get_w_type(
     let mut var: ecs_entity_t = ecs_lookup(world, name);
     let mut v: *const EcsScriptConstVar = ::core::ptr::null::<EcsScriptConstVar>();
     if var != 0 {
-        v = ecs_get_id(world, var, component as ecs_id_t) as *const EcsScriptConstVar;
+        v = ecs_get_id(world, var, component as ecs_id_t as ecs_id_t) as *const EcsScriptConstVar;
     }
     if v.is_null() {
         ecs_log_(
@@ -2737,7 +2737,7 @@ unsafe extern "C" fn flecs_script_var_get_w_type(
             name,
         );
     } else {
-        ti = ecs_get_type_info(world, type_0 as ecs_id_t);
+        ti = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
         if ti.is_null() {
             ecs_log_(
                 -(3 as int32_t),
@@ -2848,9 +2848,11 @@ pub unsafe extern "C" fn flecs_script_global_var_get(
     mut entity: ecs_entity_t,
     mut component: *mut ecs_id_t,
 ) -> ecs_value_t {
-    let mut cv: *const EcsScriptConstVar =
-        ecs_get_id(world, entity, FLECS_IDEcsScriptConstVarID_ as ecs_id_t)
-            as *const EcsScriptConstVar;
+    let mut cv: *const EcsScriptConstVar = ecs_get_id(
+        world,
+        entity,
+        FLECS_IDEcsScriptConstVarID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsScriptConstVar;
     if !cv.is_null() {
         if !component.is_null() {
             *component.offset(0 as ::core::ffi::c_int as isize) =
@@ -2858,8 +2860,11 @@ pub unsafe extern "C" fn flecs_script_global_var_get(
         }
         return (*cv).value;
     }
-    let mut mv: *const EcsScriptMutVar =
-        ecs_get_id(world, entity, FLECS_IDEcsScriptMutVarID_ as ecs_id_t) as *const EcsScriptMutVar;
+    let mut mv: *const EcsScriptMutVar = ecs_get_id(
+        world,
+        entity,
+        FLECS_IDEcsScriptMutVarID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsScriptMutVar;
     if !mv.is_null() {
         if !component.is_null() {
             *component.offset(0 as ::core::ffi::c_int as isize) =
@@ -3076,8 +3081,11 @@ pub unsafe extern "C" fn ecs_mut_var_set_w_type(
     let mut var: ecs_entity_t = ecs_lookup(world, name);
     let mut v: *mut EcsScriptMutVar = ::core::ptr::null_mut::<EcsScriptMutVar>();
     if var != 0 {
-        v = ecs_get_mut_id(world, var, FLECS_IDEcsScriptMutVarID_ as ecs_id_t)
-            as *mut EcsScriptMutVar;
+        v = ecs_get_mut_id(
+            world,
+            var,
+            FLECS_IDEcsScriptMutVarID_ as ecs_id_t as ecs_id_t,
+        ) as *mut EcsScriptMutVar;
     }
     if v.is_null() {
         ecs_log_(
@@ -3089,7 +3097,7 @@ pub unsafe extern "C" fn ecs_mut_var_set_w_type(
             name,
         );
     } else {
-        ti = ecs_get_type_info(world, type_0 as ecs_id_t);
+        ti = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
         if ti.is_null() {
             ecs_log_(
                 -(3 as int32_t),
@@ -3131,7 +3139,11 @@ pub unsafe extern "C" fn ecs_mut_var_set_w_type(
                     name,
                 );
             } else {
-                ecs_modified_id(world, var, FLECS_IDEcsScriptMutVarID_ as ecs_id_t);
+                ecs_modified_id(
+                    world,
+                    var,
+                    FLECS_IDEcsScriptMutVarID_ as ecs_id_t as ecs_id_t,
+                );
                 return 0 as ::core::ffi::c_int;
             }
         }
@@ -3143,7 +3155,11 @@ pub unsafe extern "C" fn ecs_mut_var_modified(
     mut world: *mut ecs_world_t,
     mut entity: ecs_entity_t,
 ) {
-    ecs_modified_id(world, entity, FLECS_IDEcsScriptMutVarID_ as ecs_id_t);
+    ecs_modified_id(
+        world,
+        entity,
+        FLECS_IDEcsScriptMutVarID_ as ecs_id_t as ecs_id_t,
+    );
 }
 unsafe extern "C" fn flecs_script_function_has_vector_args(
     mut desc: *const ecs_function_desc_t,
@@ -3517,7 +3533,7 @@ unsafe extern "C" fn flecs_script_function_init(
         f = ecs_ensure_id(
             world,
             result,
-            component as ecs_id_t,
+            component as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsScriptFunction>() as size_t,
         ) as *mut EcsScriptFunction;
         ecs_script_params_free(&raw mut (*f).params);
@@ -3546,7 +3562,11 @@ pub unsafe extern "C" fn ecs_function_init(
     let mut result: ecs_entity_t =
         flecs_script_function_init(world, desc, FLECS_IDEcsScriptFunctionID_, false_0 != 0);
     if result != 0 {
-        ecs_modified_id(world, result, FLECS_IDEcsScriptFunctionID_ as ecs_id_t);
+        ecs_modified_id(
+            world,
+            result,
+            FLECS_IDEcsScriptFunctionID_ as ecs_id_t as ecs_id_t,
+        );
     }
     return result;
 }
@@ -3633,12 +3653,12 @@ unsafe extern "C" fn flecs_script_async_function_init(
         f = ecs_ensure_id(
             world,
             result,
-            component as ecs_id_t,
+            component as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsScriptFunction>() as size_t,
         ) as *mut EcsScriptFunction;
         (*f).async_callback = (*desc).callback;
         (*f).async_cancel = (*desc).cancel;
-        ecs_modified_id(world, result, component as ecs_id_t);
+        ecs_modified_id(world, result, component as ecs_id_t as ecs_id_t);
         return result;
     };
 }
@@ -3664,7 +3684,11 @@ pub unsafe extern "C" fn ecs_method_init(
     let mut result: ecs_entity_t =
         flecs_script_function_init(world, desc, FLECS_IDEcsScriptMethodID_, false_0 != 0);
     if result != 0 {
-        ecs_modified_id(world, result, FLECS_IDEcsScriptMethodID_ as ecs_id_t);
+        ecs_modified_id(
+            world,
+            result,
+            FLECS_IDEcsScriptMethodID_ as ecs_id_t as ecs_id_t,
+        );
     }
     return result;
 }
@@ -3983,9 +4007,11 @@ unsafe extern "C" fn flecs_script_function_call(
         if !instance.is_null() {
             let mut method_type: ecs_entity_t = ecs_get_parent(world, function);
             if (*instance).type_0 != method_type {
-                let mut type_0: *const EcsType =
-                    ecs_get_id(world, (*instance).type_0, FLECS_IDEcsTypeID_ as ecs_id_t)
-                        as *const EcsType;
+                let mut type_0: *const EcsType = ecs_get_id(
+                    world,
+                    (*instance).type_0,
+                    FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+                ) as *const EcsType;
                 if !(!type_0.is_null()
                     && ((*type_0).kind as ::core::ffi::c_uint
                         == EcsArrayType as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -4130,7 +4156,8 @@ unsafe extern "C" fn flecs_script_function_call(
             alloca_allocations.push(::std::vec::from_elem(
                 0,
                 (::core::mem::size_of::<ecs_value_t>() as ecs_size_t
-                    * (argc as ecs_size_t + 1 as ecs_size_t)) as size_t as usize,
+                    * (argc as ecs_size_t as ecs_size_t + 1 as ecs_size_t))
+                    as size_t as usize,
             ));
             let mut method_argv: *mut ecs_value_t =
                 alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
@@ -4206,7 +4233,7 @@ pub unsafe extern "C" fn ecs_function_call(
     let mut f: *const EcsScriptFunction = ecs_get_id(
         real_world,
         function,
-        FLECS_IDEcsScriptFunctionID_ as ecs_id_t,
+        FLECS_IDEcsScriptFunctionID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsScriptFunction;
     return flecs_script_function_call(
         world,
@@ -4277,9 +4304,11 @@ pub unsafe extern "C" fn ecs_method_call(
             );
         }
     };
-    let mut f: *const EcsScriptMethod =
-        ecs_get_id(real_world, method, FLECS_IDEcsScriptMethodID_ as ecs_id_t)
-            as *const EcsScriptMethod;
+    let mut f: *const EcsScriptMethod = ecs_get_id(
+        real_world,
+        method,
+        FLECS_IDEcsScriptMethodID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsScriptMethod;
     return flecs_script_function_call(
         world,
         method,
@@ -4337,7 +4366,7 @@ pub unsafe extern "C" fn ecs_async_function_call(
     let mut f: *const EcsScriptFunction = ecs_get_id(
         real_world,
         function,
-        FLECS_IDEcsScriptFunctionID_ as ecs_id_t,
+        FLECS_IDEcsScriptFunctionID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsScriptFunction;
     if f.is_null() {
         ecs_assert_log_(

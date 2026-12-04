@@ -1791,9 +1791,11 @@ unsafe extern "C" fn ProgressRateFilters(mut it: *mut ecs_iter_t) {
         let mut inc: bool = false_0 != 0;
         (*filter.offset(i as isize)).time_elapsed += (*it).delta_time;
         if src != 0 {
-            let mut tick_src: *const EcsTickSource =
-                ecs_get_id((*it).stage, src, FLECS_IDEcsTickSourceID_ as ecs_id_t)
-                    as *const EcsTickSource;
+            let mut tick_src: *const EcsTickSource = ecs_get_id(
+                (*it).stage,
+                src,
+                FLECS_IDEcsTickSourceID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsTickSource;
             if !tick_src.is_null() {
                 inc = (*tick_src).tick;
             } else {
@@ -1887,7 +1889,7 @@ pub unsafe extern "C" fn ecs_set_timeout(
     ecs_set_id(
         world,
         timer,
-        FLECS_IDEcsTimerID_ as ecs_id_t,
+        FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsTimer>() as size_t,
         &raw mut fresh1 as *const ::core::ffi::c_void,
     );
@@ -1952,7 +1954,7 @@ pub unsafe extern "C" fn ecs_get_timeout(
         }
     };
     let mut value: *const EcsTimer =
-        ecs_get_id(world, timer, FLECS_IDEcsTimerID_ as ecs_id_t) as *const EcsTimer;
+        ecs_get_id(world, timer, FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t) as *const EcsTimer;
     if !value.is_null() {
         return (*value).timeout;
     }
@@ -1989,12 +1991,12 @@ pub unsafe extern "C" fn ecs_set_interval(
         }
     };
     if timer == 0 {
-        timer = ecs_new_w_id(world, FLECS_IDEcsTimerID_ as ecs_id_t);
+        timer = ecs_new_w_id(world, FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t);
     }
     let mut t: *mut EcsTimer = ecs_ensure_id(
         world,
         timer,
-        FLECS_IDEcsTimerID_ as ecs_id_t,
+        FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsTimer>() as size_t,
     ) as *mut EcsTimer;
     if t.is_null() {
@@ -2023,7 +2025,7 @@ pub unsafe extern "C" fn ecs_set_interval(
     };
     (*t).timeout = interval;
     (*t).active = true_0 != 0;
-    ecs_modified_id(world, timer, FLECS_IDEcsTimerID_ as ecs_id_t);
+    ecs_modified_id(world, timer, FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t);
     let mut system_data: *mut ecs_system_t =
         flecs_poly_get_(world, timer, EcsSystem) as *mut ecs_system_t;
     if !system_data.is_null() {
@@ -2064,7 +2066,7 @@ pub unsafe extern "C" fn ecs_get_interval(
         return 0 as ::core::ffi::c_int as ::core::ffi::c_float;
     }
     let mut value: *const EcsTimer =
-        ecs_get_id(world, timer, FLECS_IDEcsTimerID_ as ecs_id_t) as *const EcsTimer;
+        ecs_get_id(world, timer, FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t) as *const EcsTimer;
     if !value.is_null() {
         return (*value).timeout;
     }
@@ -2075,7 +2077,7 @@ pub unsafe extern "C" fn ecs_start_timer(mut world: *mut ecs_world_t, mut timer:
     let mut ptr: *mut EcsTimer = ecs_ensure_id(
         world,
         timer,
-        FLECS_IDEcsTimerID_ as ecs_id_t,
+        FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsTimer>() as size_t,
     ) as *mut EcsTimer;
     if ptr.is_null() {
@@ -2110,7 +2112,7 @@ pub unsafe extern "C" fn ecs_stop_timer(mut world: *mut ecs_world_t, mut timer: 
     let mut ptr: *mut EcsTimer = ecs_ensure_id(
         world,
         timer,
-        FLECS_IDEcsTimerID_ as ecs_id_t,
+        FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsTimer>() as size_t,
     ) as *mut EcsTimer;
     if ptr.is_null() {
@@ -2144,7 +2146,7 @@ pub unsafe extern "C" fn ecs_reset_timer(mut world: *mut ecs_world_t, mut timer:
     let mut ptr: *mut EcsTimer = ecs_ensure_id(
         world,
         timer,
-        FLECS_IDEcsTimerID_ as ecs_id_t,
+        FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsTimer>() as size_t,
     ) as *mut EcsTimer;
     if ptr.is_null() {
@@ -2226,7 +2228,7 @@ pub unsafe extern "C" fn ecs_set_rate(
     ecs_set_id(
         world,
         filter,
-        FLECS_IDEcsRateFilterID_ as ecs_id_t,
+        FLECS_IDEcsRateFilterID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsRateFilter>() as size_t,
         &raw mut fresh5 as *const ::core::ffi::c_void,
     );
@@ -2381,7 +2383,7 @@ pub unsafe extern "C" fn ecs_randomize_timers(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsTimerID_ as ecs_id_t,
+                    id: FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3243,14 +3245,14 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
         world,
         FLECS_IDEcsTimerID_,
         ECS_PAIR
-            | (EcsWith << 32 as ::core::ffi::c_int)
+            | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(FLECS_IDEcsTickSourceID_ as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         FLECS_IDEcsRateFilterID_,
         ECS_PAIR
-            | (EcsWith << 32 as ::core::ffi::c_int)
+            | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(FLECS_IDEcsTickSourceID_ as uint32_t as ecs_id_t),
     );
     let mut fresh11: ecs_entity_desc_t = ecs_entity_desc_t {
@@ -3274,7 +3276,7 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsTimerID_ as ecs_id_t,
+                    id: FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3294,7 +3296,7 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: FLECS_IDEcsTickSourceID_ as ecs_id_t,
+                    id: FLECS_IDEcsTickSourceID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3969,7 +3971,7 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsRateFilterID_ as ecs_id_t,
+                    id: FLECS_IDEcsRateFilterID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3989,7 +3991,7 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: FLECS_IDEcsTickSourceID_ as ecs_id_t,
+                    id: FLECS_IDEcsTickSourceID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -4664,7 +4666,7 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsTickSourceID_ as ecs_id_t,
+                    id: FLECS_IDEcsTickSourceID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -4684,7 +4686,7 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: FLECS_IDEcsRateFilterID_ as ecs_id_t,
+                    id: FLECS_IDEcsRateFilterID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -4704,7 +4706,7 @@ pub unsafe extern "C" fn FlecsTimerImport(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: FLECS_IDEcsTimerID_ as ecs_id_t,
+                    id: FLECS_IDEcsTimerID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),

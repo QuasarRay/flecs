@@ -1920,8 +1920,11 @@ unsafe extern "C" fn flecs_script_constant_registered(
     mut type_0: ecs_entity_t,
     mut constant: ecs_entity_t,
 ) -> bool {
-    let mut ptr: *const EcsConstants =
-        ecs_get_id(world, type_0, FLECS_IDEcsConstantsID_ as ecs_id_t) as *const EcsConstants;
+    let mut ptr: *const EcsConstants = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsConstants;
     if ptr.is_null() {
         return false_0 != 0;
     }
@@ -2069,18 +2072,24 @@ unsafe extern "C" fn flecs_script_constants_visit(
                         );
                         return -(1 as ::core::ffi::c_int);
                     }
-                    let mut existing: *const EcsEnum =
-                        ecs_get_id(world, (*ctx).entity, FLECS_IDEcsEnumID_ as ecs_id_t)
-                            as *const EcsEnum;
+                    let mut existing: *const EcsEnum = ecs_get_id(
+                        world,
+                        (*ctx).entity,
+                        FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
+                    ) as *const EcsEnum;
                     if existing.is_null() || (*existing).underlying_type != underlying {
                         let mut ptr: *mut EcsEnum = ecs_ensure_id(
                             world,
                             (*ctx).entity,
-                            FLECS_IDEcsEnumID_ as ecs_id_t,
+                            FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
                             ::core::mem::size_of::<EcsEnum>() as size_t,
                         ) as *mut EcsEnum;
                         (*ptr).underlying_type = underlying;
-                        ecs_modified_id(world, (*ctx).entity, FLECS_IDEcsEnumID_ as ecs_id_t);
+                        ecs_modified_id(
+                            world,
+                            (*ctx).entity,
+                            FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
+                        );
                     }
                     c += 1;
                 }
@@ -2126,7 +2135,7 @@ unsafe extern "C" fn flecs_script_constants_visit(
             }
             if !(*elem_0).member.is_null() {
                 let mut ti: *const ecs_type_info_t =
-                    ecs_get_type_info(world, underlying as ecs_id_t);
+                    ecs_get_type_info(world, underlying as ecs_id_t as ecs_id_t);
                 if ti.is_null() {
                     flecs_expr_visit_error_(
                         script,
@@ -2150,7 +2159,7 @@ unsafe extern "C" fn flecs_script_constants_visit(
                     world,
                     c_0,
                     ECS_PAIR
-                        | (EcsConstant << 32 as ::core::ffi::c_int)
+                        | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(underlying as uint32_t as ecs_id_t),
                     flecs_ito_(
                         ::core::mem::size_of::<size_t>() as size_t,
@@ -2163,7 +2172,7 @@ unsafe extern "C" fn flecs_script_constants_visit(
                     value_0.ptr,
                 );
             } else {
-                ecs_add_id(world, c_0, EcsConstant as ecs_id_t);
+                ecs_add_id(world, c_0, EcsConstant as ecs_id_t as ecs_id_t);
             }
             if !ecs_is_stage(world) && !flecs_script_constant_registered(world, (*ctx).entity, c_0)
             {

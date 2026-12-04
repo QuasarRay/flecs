@@ -1571,7 +1571,7 @@ unsafe extern "C" fn flecs_script_typecache_get(mut world: *mut ecs_world_t) -> 
             use_low_id: false,
         };
         result = ecs_entity_init(world, &raw mut fresh3);
-        ecs_add_id(world, result, EcsModule as ecs_id_t);
+        ecs_add_id(world, result, EcsModule as ecs_id_t as ecs_id_t);
         ecs_set_scope(world, prev_scope);
     }
     return result;
@@ -1584,11 +1584,12 @@ unsafe extern "C" fn flecs_script_typecache_match(
 ) -> bool {
     if count != 0 {
         let mut a: *const EcsArray =
-            ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
+            ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t)
+                as *const EcsArray;
         return !a.is_null() && (*a).type_0 == elem_type && (*a).count == count;
     }
     let mut v: *const EcsVector =
-        ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t) as *const EcsVector;
+        ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t) as *const EcsVector;
     return !v.is_null() && (*v).type_0 == elem_type;
 }
 unsafe extern "C" fn flecs_script_typecache_type(

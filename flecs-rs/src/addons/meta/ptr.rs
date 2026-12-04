@@ -1633,7 +1633,7 @@ pub unsafe extern "C" fn ecs_ptr_init(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -1821,7 +1821,7 @@ pub unsafe extern "C" fn ecs_ptr_new(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -1990,7 +1990,7 @@ pub unsafe extern "C" fn ecs_ptr_fini(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2169,7 +2169,7 @@ pub unsafe extern "C" fn ecs_ptr_free(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2340,7 +2340,7 @@ pub unsafe extern "C" fn ecs_ptr_copy(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2511,7 +2511,7 @@ pub unsafe extern "C" fn ecs_ptr_move(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2682,7 +2682,7 @@ pub unsafe extern "C" fn ecs_ptr_move_ctor(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,

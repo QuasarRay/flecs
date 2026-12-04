@@ -2403,7 +2403,7 @@ pub unsafe extern "C" fn flecs_json_string_escape(
     );
     if length == strlen(value) as ecs_size_t {
         ecs_strbuf_appendch(buf, '"' as i32 as ::core::ffi::c_char);
-        ecs_strbuf_appendstrn(buf, value, length as int32_t);
+        ecs_strbuf_appendstrn(buf, value, length as int32_t as int32_t);
         ecs_strbuf_appendch(buf, '"' as i32 as ::core::ffi::c_char);
     } else {
         let mut out: *mut ::core::ffi::c_char =
@@ -2791,7 +2791,12 @@ pub unsafe extern "C" fn flecs_json_should_serialize(
     {
         return true_0 != 0;
     }
-    if !ecs_map_get(&raw const (*ser_ctx).serialized, entity as ecs_map_key_t).is_null() {
+    if !ecs_map_get(
+        &raw const (*ser_ctx).serialized,
+        entity as ecs_map_key_t as ecs_map_key_t,
+    )
+    .is_null()
+    {
         return false_0 != 0;
     }
     if !(*it).query.is_null() {
@@ -2890,7 +2895,10 @@ pub unsafe extern "C" fn flecs_json_mark_serialized(
         false_0
     } != 0
     {
-        ecs_map_ensure(&raw mut (*ser_ctx).serialized, entity as ecs_map_key_t);
+        ecs_map_ensure(
+            &raw mut (*ser_ctx).serialized,
+            entity as ecs_map_key_t as ecs_map_key_t,
+        );
     }
 }
 #[no_mangle]
@@ -2902,10 +2910,18 @@ pub unsafe extern "C" fn flecs_json_accum_type_info(
     if typeid == 0 || ser_ctx.is_null() || (*ser_ctx).type_info_buf.is_null() {
         return;
     }
-    if !ecs_map_get(&raw mut (*ser_ctx).type_info_seen, typeid as ecs_map_key_t).is_null() {
+    if !ecs_map_get(
+        &raw mut (*ser_ctx).type_info_seen,
+        typeid as ecs_map_key_t as ecs_map_key_t,
+    )
+    .is_null()
+    {
         return;
     }
-    ecs_map_ensure(&raw mut (*ser_ctx).type_info_seen, typeid as ecs_map_key_t);
+    ecs_map_ensure(
+        &raw mut (*ser_ctx).type_info_seen,
+        typeid as ecs_map_key_t as ecs_map_key_t,
+    );
     let mut buf: *mut ecs_strbuf_t = (*ser_ctx).type_info_buf;
     flecs_json_next(buf);
     ecs_strbuf_appendch(buf, '"' as i32 as ::core::ffi::c_char);

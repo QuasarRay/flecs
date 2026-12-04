@@ -2386,7 +2386,8 @@ unsafe extern "C" fn flecs_query_discover_vars(
                             &raw mut (*stage).allocator,
                             (::core::mem::size_of::<ecs_query_var_t>() as ecs_size_t
                                 + ::core::mem::size_of::<*mut ::core::ffi::c_char>() as ecs_size_t)
-                                * (var_count as ecs_size_t + anonymous_count as ecs_size_t),
+                                * (var_count as ecs_size_t as ecs_size_t
+                                    + anonymous_count as ecs_size_t as ecs_size_t),
                         )) as *mut ecs_query_var_t;
                     }
                     (*query).vars = query_vars;
@@ -2441,7 +2442,8 @@ unsafe extern "C" fn flecs_query_discover_vars(
                             *fresh2 = ::core::ptr::null::<::core::ffi::c_char>();
                             var_names = (query_vars as uintptr_t).wrapping_add(
                                 (::core::mem::size_of::<ecs_query_var_t>() as ecs_size_t
-                                    * (var_count as ecs_size_t + anonymous_count as ecs_size_t))
+                                    * (var_count as ecs_size_t as ecs_size_t
+                                        + anonymous_count as ecs_size_t as ecs_size_t))
                                     as uintptr_t,
                             ) as *mut ::core::ffi::c_void
                                 as *mut *mut ::core::ffi::c_char;
@@ -3052,8 +3054,8 @@ unsafe extern "C" fn flecs_query_insert_toggle(
                         let mut field_bit: uint64_t = ((1 as ::core::ffi::c_ulonglong)
                             << (*terms.offset(j as isize)).field_index as ::core::ffi::c_int)
                             as uint64_t;
-                        if !(optional_toggles & field_bit as ecs_flags64_t == 0
-                            || optional_done & field_bit as ecs_flags64_t != 0)
+                        if !(optional_toggles & field_bit as ecs_flags64_t as ecs_flags64_t == 0
+                            || optional_done & field_bit as ecs_flags64_t as ecs_flags64_t != 0)
                         {
                             optional_done |= field_bit;
                             let mut op_0: ecs_query_op_t = ecs_query_op_t {
@@ -3576,7 +3578,7 @@ pub unsafe extern "C" fn flecs_query_compile(
             {
                 let mut var_id: ecs_var_id_t =
                     flecs_query_find_var_id(query, (*var).name, EcsVarEntity);
-                if !flecs_query_is_written(var_id, ctx.written as uint64_t) {
+                if !flecs_query_is_written(var_id, ctx.written as uint64_t as uint64_t) {
                     if !flecs_query_var_is_anonymous(query, var_id) {
                         flecs_query_insert_each((*var).id, var_id, &raw mut ctx, false_0 != 0);
                     }
@@ -3767,7 +3769,8 @@ pub unsafe extern "C" fn flecs_query_compile(
         (*query).ops = flecs_balloc_w_dbg_info(
             flecs_allocator_get(
                 &raw mut (*stage).allocator,
-                ::core::mem::size_of::<ecs_query_op_t>() as ecs_size_t * op_count as ecs_size_t,
+                ::core::mem::size_of::<ecs_query_op_t>() as ecs_size_t
+                    * op_count as ecs_size_t as ecs_size_t,
             ),
             b"ecs_query_op_t\0" as *const u8 as *const ::core::ffi::c_char,
         ) as *mut ecs_query_op_t;

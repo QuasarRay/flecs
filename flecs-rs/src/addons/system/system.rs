@@ -1803,9 +1803,11 @@ pub unsafe extern "C" fn flecs_run_system(
         param = (*system_data).ctx;
     }
     if tick_source != 0 {
-        let mut tick: *const EcsTickSource =
-            ecs_get_id(world, tick_source, FLECS_IDEcsTickSourceID_ as ecs_id_t)
-                as *const EcsTickSource;
+        let mut tick: *const EcsTickSource = ecs_get_id(
+            world,
+            tick_source,
+            FLECS_IDEcsTickSourceID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsTickSource;
         if !tick.is_null() {
             time_elapsed = (*tick).time_elapsed;
             if !(*tick).tick {
@@ -2177,14 +2179,14 @@ unsafe extern "C" fn flecs_system_init_timer(
     if !(memcmp(
         &raw const (*desc).interval as *const ::core::ffi::c_void,
         &raw mut fresh1 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int)
         && {
             let mut fresh2: uint64_t = 0 as ::core::ffi::c_int as uint64_t;
             !(memcmp(
                 &raw const (*desc).rate as *const ::core::ffi::c_void,
                 &raw mut fresh2 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<int32_t>(),
+                ::core::mem::size_of::<int32_t>() as size_t,
             ) == 0 as ::core::ffi::c_int)
         }
     {
@@ -2211,14 +2213,14 @@ unsafe extern "C" fn flecs_system_init_timer(
     if !(memcmp(
         &raw const (*desc).interval as *const ::core::ffi::c_void,
         &raw mut fresh3 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int)
         || {
             let mut fresh4: uint64_t = 0 as ::core::ffi::c_int as uint64_t;
             !(memcmp(
                 &raw const (*desc).rate as *const ::core::ffi::c_void,
                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<int32_t>(),
+                ::core::mem::size_of::<int32_t>() as size_t,
             ) == 0 as ::core::ffi::c_int)
         }
         || {
@@ -2226,7 +2228,7 @@ unsafe extern "C" fn flecs_system_init_timer(
             !(memcmp(
                 &raw const (*desc).tick_source as *const ::core::ffi::c_void,
                 &raw mut fresh5 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<ecs_entity_t>(),
+                ::core::mem::size_of::<ecs_entity_t>() as size_t,
             ) == 0 as ::core::ffi::c_int)
         }
     {
@@ -2234,7 +2236,7 @@ unsafe extern "C" fn flecs_system_init_timer(
         if !(memcmp(
             &raw const (*desc).interval as *const ::core::ffi::c_void,
             &raw mut fresh6 as *const ::core::ffi::c_void,
-            ::core::mem::size_of::<::core::ffi::c_float>(),
+            ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
         ) == 0 as ::core::ffi::c_int)
         {
             ecs_set_interval(world, entity, (*desc).interval);
@@ -2510,12 +2512,12 @@ pub unsafe extern "C" fn ecs_system_init(
         *(*world).stages.offset(0 as ::core::ffi::c_int as isize),
     );
     if (*desc).phase != 0 {
-        ecs_add_id(world, entity, (*desc).phase as ecs_id_t);
+        ecs_add_id(world, entity, (*desc).phase as ecs_id_t as ecs_id_t);
         ecs_add_id(
             world,
             entity,
             ECS_PAIR
-                | (EcsDependsOn << 32 as ::core::ffi::c_int)
+                | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*desc).phase as uint32_t as ecs_id_t),
         );
     }
@@ -2960,8 +2962,11 @@ pub unsafe extern "C" fn FlecsSystemImport(mut world: *mut ecs_world_t) {
         world,
         EcsSystem,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -3058,7 +3063,7 @@ pub unsafe extern "C" fn FlecsSystemImport(mut world: *mut ecs_world_t) {
         world,
         EcsSystem,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
 }

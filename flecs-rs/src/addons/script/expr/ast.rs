@@ -2257,7 +2257,7 @@ pub unsafe extern "C" fn flecs_expr_value_from(
         ::core::ptr::null::<::core::ffi::c_char>()
     };
     (*result).node.type_0 = type_0;
-    (*result).node.type_info = ecs_get_type_info((*script).world, type_0 as ecs_id_t);
+    (*result).node.type_info = ecs_get_type_info((*script).world, type_0 as ecs_id_t as ecs_id_t);
     return result;
 }
 #[no_mangle]
@@ -2645,7 +2645,8 @@ pub unsafe extern "C" fn flecs_expr_explicit_cast_allowed(
         return true_0 != 0;
     }
     if from == FLECS_IDecs_script_template_ref_tID_
-        && ecs_has_id(world, to, FLECS_IDEcsStructID_ as ecs_id_t) as ::core::ffi::c_int != 0
+        && ecs_has_id(world, to, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as ::core::ffi::c_int
+            != 0
     {
         return true_0 != 0;
     }
@@ -2656,9 +2657,9 @@ pub unsafe extern "C" fn flecs_expr_explicit_cast_allowed(
         return from == FLECS_IDecs_entity_tID_ || from == FLECS_IDecs_string_tID_;
     }
     let mut from_type: *const EcsType =
-        ecs_get_id(world, from, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, from, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     let mut to_type: *const EcsType =
-        ecs_get_id(world, to, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, to, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if from_type.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2711,7 +2712,8 @@ pub unsafe extern "C" fn flecs_expr_explicit_cast_allowed(
         == EcsOpaqueType as ::core::ffi::c_int as ::core::ffi::c_uint
     {
         let mut o: *const EcsOpaque =
-            ecs_get_id(world, from, FLECS_IDEcsOpaqueID_ as ecs_id_t) as *const EcsOpaque;
+            ecs_get_id(world, from, FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t)
+                as *const EcsOpaque;
         if o.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -2736,8 +2738,11 @@ pub unsafe extern "C" fn flecs_expr_explicit_cast_allowed(
                 );
             }
         };
-        from_type =
-            ecs_get_id(world, (*o).as_type, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        from_type = ecs_get_id(
+            world,
+            (*o).as_type,
+            FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsType;
         if from_type.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -2768,7 +2773,7 @@ pub unsafe extern "C" fn flecs_expr_explicit_cast_allowed(
         == EcsOpaqueType as ::core::ffi::c_int as ::core::ffi::c_uint
     {
         let mut o_0: *const EcsOpaque =
-            ecs_get_id(world, to, FLECS_IDEcsOpaqueID_ as ecs_id_t) as *const EcsOpaque;
+            ecs_get_id(world, to, FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t) as *const EcsOpaque;
         if o_0.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -2793,8 +2798,11 @@ pub unsafe extern "C" fn flecs_expr_explicit_cast_allowed(
                 );
             }
         };
-        to_type =
-            ecs_get_id(world, (*o_0).as_type, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        to_type = ecs_get_id(
+            world,
+            (*o_0).as_type,
+            FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsType;
         if to_type.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -2868,7 +2876,10 @@ pub unsafe extern "C" fn flecs_expr_cast(
                 expr as *const ::core::ffi::c_void,
                 b"expected template or struct, got value of type %s\0" as *const u8
                     as *const ::core::ffi::c_char,
-                flecs_errstr(ecs_id_str((*script).world, (*expr).type_0 as ecs_id_t)),
+                flecs_errstr(ecs_id_str(
+                    (*script).world,
+                    (*expr).type_0 as ecs_id_t as ecs_id_t,
+                )),
             );
             return ::core::ptr::null_mut::<ecs_expr_cast_t>();
         }
@@ -2876,8 +2887,11 @@ pub unsafe extern "C" fn flecs_expr_cast(
             script,
             expr as *const ::core::ffi::c_void,
             b"invalid cast from %s to %s\0" as *const u8 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str((*script).world, (*expr).type_0 as ecs_id_t)),
-            flecs_errstr_1(ecs_id_str((*script).world, type_0 as ecs_id_t)),
+            flecs_errstr(ecs_id_str(
+                (*script).world,
+                (*expr).type_0 as ecs_id_t as ecs_id_t,
+            )),
+            flecs_errstr_1(ecs_id_str((*script).world, type_0 as ecs_id_t as ecs_id_t)),
         );
         return ::core::ptr::null_mut::<ecs_expr_cast_t>();
     }
@@ -2897,7 +2911,7 @@ pub unsafe extern "C" fn flecs_expr_cast(
     (*result).node.pos = (*expr).pos;
     (*result).node.end = (*expr).end;
     (*result).node.type_0 = type_0;
-    (*result).node.type_info = ecs_get_type_info((*script).world, type_0 as ecs_id_t);
+    (*result).node.type_info = ecs_get_type_info((*script).world, type_0 as ecs_id_t as ecs_id_t);
     if (*result).node.type_info.is_null() {
         ecs_assert_log_(
             7 as int32_t,

@@ -1861,11 +1861,11 @@ pub unsafe extern "C" fn ecs_id_flag_str(mut entity: uint64_t) -> *const ::core:
         == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong
     {
         return b"VALUE_PAIR\0" as *const u8 as *const ::core::ffi::c_char;
-    } else if entity & ECS_PAIR as uint64_t != 0 {
+    } else if entity & ECS_PAIR as uint64_t as uint64_t != 0 {
         return b"PAIR\0" as *const u8 as *const ::core::ffi::c_char;
-    } else if entity & ECS_TOGGLE as uint64_t != 0 {
+    } else if entity & ECS_TOGGLE as uint64_t as uint64_t != 0 {
         return b"TOGGLE\0" as *const u8 as *const ::core::ffi::c_char;
-    } else if entity & ECS_AUTO_OVERRIDE as uint64_t != 0 {
+    } else if entity & ECS_AUTO_OVERRIDE as uint64_t as uint64_t != 0 {
         return b"AUTO_OVERRIDE\0" as *const u8 as *const ::core::ffi::c_char;
     } else {
         return b"UNKNOWN\0" as *const u8 as *const ::core::ffi::c_char;
@@ -1902,11 +1902,14 @@ pub unsafe extern "C" fn ecs_id_str_buf(
     };
     world = ecs_get_world(world as *const ::core::ffi::c_void);
     if id & ECS_TOGGLE != 0 {
-        ecs_strbuf_appendstr(buf, ecs_id_flag_str(ECS_TOGGLE as uint64_t));
+        ecs_strbuf_appendstr(buf, ecs_id_flag_str(ECS_TOGGLE as uint64_t as uint64_t));
         ecs_strbuf_appendch(buf, '|' as i32 as ::core::ffi::c_char);
     }
     if id & ECS_AUTO_OVERRIDE != 0 {
-        ecs_strbuf_appendstr(buf, ecs_id_flag_str(ECS_AUTO_OVERRIDE as uint64_t));
+        ecs_strbuf_appendstr(
+            buf,
+            ecs_id_flag_str(ECS_AUTO_OVERRIDE as uint64_t as uint64_t),
+        );
         ecs_strbuf_appendch(buf, '|' as i32 as ::core::ffi::c_char);
     }
     if id & ECS_PAIR != 0 {
@@ -2035,7 +2038,8 @@ pub unsafe extern "C" fn ecs_make_pair(
         }
     };
     return ECS_PAIR
-        | (relationship << 32 as ::core::ffi::c_int).wrapping_add(target as uint32_t as ecs_id_t);
+        | ((relationship as ecs_id_t) << 32 as ::core::ffi::c_int)
+            .wrapping_add(target as uint32_t as ecs_id_t);
 }
 #[no_mangle]
 pub unsafe extern "C" fn ecs_id_is_tag(mut world: *const ecs_world_t, mut id: ecs_id_t) -> bool {
@@ -2054,7 +2058,7 @@ pub unsafe extern "C" fn ecs_id_is_tag(mut world: *const ecs_world_t, mut id: ec
                         as ecs_entity_t,
                 );
                 if ecs_is_valid(world, rel) {
-                    if ecs_has_id(world, rel, EcsPairIsTag as ecs_id_t) {
+                    if ecs_has_id(world, rel, EcsPairIsTag as ecs_id_t as ecs_id_t) {
                         return true_0 != 0;
                     }
                 } else if ecs_get_typeid(world, id) == 0 as ecs_entity_t {

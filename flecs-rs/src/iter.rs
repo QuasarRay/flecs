@@ -1806,23 +1806,24 @@ pub unsafe extern "C" fn flecs_iter_init(
             .wrapping_add(::core::mem::size_of::<ecs_entity_t>() as usize)
             .wrapping_add(::core::mem::size_of::<*mut ecs_table_record_t>() as usize)
             as ecs_size_t
-            * fc as ecs_size_t;
+            * fc as ecs_size_t as ecs_size_t;
         let mut cols: ecs_size_t =
-            ::core::mem::size_of::<int16_t>() as ecs_size_t * fc as ecs_size_t;
+            ::core::mem::size_of::<int16_t>() as ecs_size_t * fc as ecs_size_t as ecs_size_t;
         let mut buf: *mut ::core::ffi::c_char = flecs_stack_alloc(
             stack,
             wide + cols,
             ::core::mem::align_of::<ecs_id_t>() as int64_t as ecs_size_t,
         ) as *mut ::core::ffi::c_char;
         (*it).ids = buf as *mut ::core::ffi::c_void as *mut ecs_id_t;
-        (*it).sources = buf
-            .offset((::core::mem::size_of::<ecs_id_t>() as ecs_size_t * fc as ecs_size_t) as isize)
-            as *mut ::core::ffi::c_void as *mut ecs_entity_t;
+        (*it).sources = buf.offset(
+            (::core::mem::size_of::<ecs_id_t>() as ecs_size_t * fc as ecs_size_t as ecs_size_t)
+                as isize,
+        ) as *mut ::core::ffi::c_void as *mut ecs_entity_t;
         (*it).trs = buf.offset(
             ((::core::mem::size_of::<ecs_id_t>() as usize)
                 .wrapping_add(::core::mem::size_of::<ecs_entity_t>() as usize)
                 as ecs_size_t
-                * fc as ecs_size_t) as isize,
+                * fc as ecs_size_t as ecs_size_t) as isize,
         ) as *mut ::core::ffi::c_void as *mut *const ecs_table_record_t;
         let mut columns: *mut int16_t =
             buf.offset(wide as isize) as *mut ::core::ffi::c_void as *mut int16_t;
@@ -2157,7 +2158,7 @@ unsafe extern "C" fn flecs_field_ptr(
                 (*(*col).ti).size
             } else {
                 size as ecs_size_t
-            }) * (*it).offset as ecs_size_t) as uintptr_t,
+            }) * (*it).offset as ecs_size_t as ecs_size_t) as uintptr_t,
         ) as *mut ::core::ffi::c_void;
     }
     return flecs_field_shared(it, size, index);
@@ -2274,7 +2275,7 @@ pub unsafe extern "C" fn flecs_field_shared(
         let mut col: *mut ecs_column_t =
             (*table).data.columns.offset((*tr).column as isize) as *mut ecs_column_t;
         return ((*col).data as uintptr_t)
-            .wrapping_add(((*(*col).ti).size * row as ecs_size_t) as uintptr_t)
+            .wrapping_add(((*(*col).ti).size * row as ecs_size_t as ecs_size_t) as uintptr_t)
             as *mut ::core::ffi::c_void;
     }
     let mut id: ecs_id_t = *(*it).ids.offset(index as isize);
@@ -2287,7 +2288,7 @@ pub unsafe extern "C" fn flecs_field_shared(
                 .offset((column_index as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as isize)
                 as *mut ecs_column_t;
             return ((*col_0).data as uintptr_t)
-                .wrapping_add(((*(*col_0).ti).size * row as ecs_size_t) as uintptr_t)
+                .wrapping_add(((*(*col_0).ti).size * row as ecs_size_t as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void;
         }
     }
@@ -2296,7 +2297,7 @@ pub unsafe extern "C" fn flecs_field_shared(
     let mut col_1: *mut ecs_column_t =
         (*table).data.columns.offset((*tr).column as isize) as *mut ecs_column_t;
     return ((*col_1).data as uintptr_t)
-        .wrapping_add(((*(*col_1).ti).size * row as ecs_size_t) as uintptr_t)
+        .wrapping_add(((*(*col_1).ti).size * row as ecs_size_t as ecs_size_t) as uintptr_t)
         as *mut ::core::ffi::c_void;
 }
 #[no_mangle]
@@ -2477,7 +2478,7 @@ pub unsafe extern "C" fn ecs_field_at_w_size(
             b"illegal conversion from value (size) to type int32_t\0" as *const u8
                 as *const ::core::ffi::c_char,
         ) as ecs_size_t,
-        src as uint64_t,
+        src as uint64_t as uint64_t,
     );
 }
 #[no_mangle]

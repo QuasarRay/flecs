@@ -1605,7 +1605,7 @@ unsafe extern "C" fn flecs_doc_set(
             world,
             entity,
             ECS_PAIR
-                | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(kind as uint32_t as ecs_id_t),
             ::core::mem::size_of::<EcsDocDescription>() as size_t,
             &raw mut fresh0 as *const ::core::ffi::c_void,
@@ -1615,7 +1615,7 @@ unsafe extern "C" fn flecs_doc_set(
             world,
             entity,
             ECS_PAIR
-                | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(kind as uint32_t as ecs_id_t),
         );
     };
@@ -1677,7 +1677,7 @@ pub unsafe extern "C" fn ecs_doc_get_uuid(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDocUuid as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
@@ -1695,7 +1695,7 @@ pub unsafe extern "C" fn ecs_doc_get_name(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsName as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
@@ -1713,7 +1713,7 @@ pub unsafe extern "C" fn ecs_doc_get_brief(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDocBrief as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
@@ -1731,7 +1731,7 @@ pub unsafe extern "C" fn ecs_doc_get_detail(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDocDetail as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
@@ -1749,7 +1749,7 @@ pub unsafe extern "C" fn ecs_doc_get_link(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDocLink as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
@@ -1767,7 +1767,7 @@ pub unsafe extern "C" fn ecs_doc_get_color(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDocColor as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
@@ -1880,8 +1880,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
         world,
         EcsDocUuid,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -1897,8 +1900,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
         world,
         EcsDocBrief,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -1914,8 +1920,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
         world,
         EcsDocDetail,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -1932,8 +1941,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
         world,
         EcsDocLink,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -1949,8 +1961,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
         world,
         EcsDocColor,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -2443,12 +2458,12 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
         world,
         FLECS_IDEcsDocDescriptionID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         FLECS_IDEcsDocDescriptionID_,
-        EcsRelationship as ecs_id_t,
+        EcsRelationship as ecs_id_t as ecs_id_t,
     );
 }

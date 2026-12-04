@@ -2069,7 +2069,7 @@ unsafe extern "C" fn flecs_query_cache_on_rematch_event(mut it: *mut ecs_iter_t)
         }
     }
     let mut fresh7: [ecs_id_t; 1] = [ECS_PAIR
-        | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+        | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
             .wrapping_add(EcsQuery as uint32_t as ecs_id_t)];
     let mut fresh8: ecs_type_t = ecs_type_t {
         array: &raw mut fresh7 as *mut ecs_id_t,
@@ -2194,7 +2194,7 @@ pub unsafe extern "C" fn flecs_query_cache_bootstrap(mut world: *mut ecs_world_t
             terms: [
                 ecs_term_t {
                     id: ECS_PAIR
-                        | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
                     src: ecs_term_ref_t {
                         id: 0,
@@ -3068,10 +3068,10 @@ unsafe extern "C" fn flecs_query_cache_rematch_observers_init(
                 (EcsThis as ::core::ffi::c_ulonglong | EcsIsVariable | EcsUp) as ecs_entity_t;
             let mut ancestry_ids: [ecs_id_t; 2] = [
                 ECS_PAIR
-                    | ((*term).trav << 32 as ::core::ffi::c_int)
+                    | (((*term).trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                 ECS_PAIR
-                    | (EcsIsA << 32 as ::core::ffi::c_int)
+                    | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             ];
             let mut a: int32_t = 0;
@@ -3296,7 +3296,7 @@ unsafe extern "C" fn flecs_query_cache_order_by(
             );
         }
     };
-    if ecs_id_is_wildcard(order_by as ecs_id_t) {
+    if ecs_id_is_wildcard(order_by as ecs_id_t as ecs_id_t) {
         ecs_assert_log_(
             2 as int32_t,
             b"!ecs_id_is_wildcard(order_by)\0" as *const u8 as *const ::core::ffi::c_char,
@@ -3308,7 +3308,7 @@ unsafe extern "C" fn flecs_query_cache_order_by(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !ecs_id_is_wildcard(order_by as ecs_id_t) {
+        if !ecs_id_is_wildcard(order_by as ecs_id_t as ecs_id_t) {
         } else {
             __assert_fail(
                 b"!ecs_id_is_wildcard(order_by)\0" as *const u8
@@ -3339,7 +3339,8 @@ unsafe extern "C" fn flecs_query_cache_order_by(
             }
         }
         if order_by_term == -(1 as int32_t) {
-            let mut id_str: *mut ::core::ffi::c_char = ecs_id_str(world, order_by as ecs_id_t);
+            let mut id_str: *mut ::core::ffi::c_char =
+                ecs_id_str(world, order_by as ecs_id_t as ecs_id_t);
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/query/cache/cache.c\0" as *const u8
@@ -3581,7 +3582,12 @@ unsafe extern "C" fn flecs_query_cache_on_event(mut it: *mut ecs_iter_t) {
             );
         }
     };
-    if ecs_map_get(&raw mut (*cache).tables, (*table).id as ecs_map_key_t).is_null() {
+    if ecs_map_get(
+        &raw mut (*cache).tables,
+        (*table).id as ecs_map_key_t as ecs_map_key_t,
+    )
+    .is_null()
+    {
         return;
     }
     if ecs_should_log(3 as int32_t) {
@@ -3609,21 +3615,23 @@ unsafe extern "C" fn flecs_query_cache_allocators_init(mut cache: *mut ecs_query
     if field_count != 0 {
         flecs_ballocator_init(
             &raw mut (*cache).allocators.pointers,
-            field_count as ecs_size_t
+            field_count as ecs_size_t as ecs_size_t
                 * ::core::mem::size_of::<*mut ecs_table_record_t>() as ecs_size_t,
         );
         flecs_ballocator_init(
             &raw mut (*cache).allocators.ids,
-            field_count as ecs_size_t * ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
+            field_count as ecs_size_t as ecs_size_t
+                * ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
         );
         flecs_ballocator_init(
             &raw mut (*cache).allocators.monitors,
-            (1 as ecs_size_t + field_count as ecs_size_t)
+            (1 as ecs_size_t + field_count as ecs_size_t as ecs_size_t)
                 * ::core::mem::size_of::<int32_t>() as ecs_size_t,
         );
         flecs_ballocator_init(
             &raw mut (*cache).allocators.columns,
-            field_count as ecs_size_t * ::core::mem::size_of::<int16_t>() as ecs_size_t,
+            field_count as ecs_size_t as ecs_size_t
+                * ::core::mem::size_of::<int16_t>() as ecs_size_t,
         );
     }
 }
@@ -3700,7 +3708,7 @@ pub unsafe extern "C" fn flecs_query_cache_fini(mut impl_0: *mut ecs_query_impl_
                 *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
                     as *mut ::core::ffi::c_void as *mut ecs_query_cache_group_t;
             let mut group_id: uint64_t =
-                *it.res.offset(0 as ::core::ffi::c_int as isize) as uint64_t;
+                *it.res.offset(0 as ::core::ffi::c_int as isize) as uint64_t as uint64_t;
             on_delete.expect("non-null function pointer")(
                 world,
                 group_id,
@@ -4121,7 +4129,7 @@ pub unsafe extern "C" fn flecs_query_cache_init(
         }
         if (*const_desc).order_by != 0 {
             let mut cr_0: *mut ecs_component_record_t =
-                flecs_components_ensure(world, (*const_desc).order_by as ecs_id_t);
+                flecs_components_ensure(world, (*const_desc).order_by as ecs_id_t as ecs_id_t);
             if !cr_0.is_null() {
                 (*cr_0).flags =
                     ((*cr_0).flags as ::core::ffi::c_uint | EcsIdHasOnSet) as ecs_flags32_t;
@@ -4208,7 +4216,7 @@ pub unsafe extern "C" fn flecs_query_cache_init(
                             (*(*(*result).query)
                                 .terms
                                 .offset((cascade_by - 1 as int32_t) as isize))
-                            .id as ecs_entity_t,
+                            .id as ecs_entity_t as ecs_entity_t,
                             Some(
                                 flecs_query_cache_group_by_cascade
                                     as unsafe extern "C" fn(
@@ -4272,7 +4280,7 @@ pub unsafe extern "C" fn flecs_query_cache_init(
                         };
                         flecs_query_cache_group_by(
                             result,
-                            (*const_desc).group_by as ecs_entity_t,
+                            (*const_desc).group_by as ecs_entity_t as ecs_entity_t,
                             (*const_desc).group_by_callback,
                         );
                         (*result).group_by_ctx = (*const_desc).group_by_ctx;
@@ -4309,7 +4317,7 @@ pub unsafe extern "C" fn flecs_query_cache_init(
                                 }) == 0
                                     && (*(*result).query).term_count as ::core::ffi::c_int != 0
                                 {
-                                    ecs_add_id(world, entity, EcsEmpty as ecs_id_t);
+                                    ecs_add_id(world, entity, EcsEmpty as ecs_id_t as ecs_id_t);
                                 }
                             }
                             ecs_log_pop_(1 as int32_t);

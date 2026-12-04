@@ -1605,11 +1605,17 @@ pub unsafe extern "C" fn ecs_array_to_json_buf(
             );
         }
     };
-    let mut comp: *const EcsComponent =
-        ecs_get_id(world, type_0, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+    let mut comp: *const EcsComponent = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsComponent;
     let mut ser: *const EcsTypeSerializer = if !comp.is_null() {
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer
+        ecs_get_id(
+            world,
+            type_0,
+            FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsTypeSerializer
     } else {
         ::core::ptr::null::<EcsTypeSerializer>()
     };

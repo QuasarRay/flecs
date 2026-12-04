@@ -2251,16 +2251,16 @@ unsafe extern "C" fn flecs_query_iter_layout(
     };
     (*l).field_count = field_count;
     (*l).op_ctx = op_ctx;
-    (*l).written_size =
-        ::core::mem::size_of::<ecs_write_flags_t>() as ecs_size_t * op_count as ecs_size_t;
-    (*l).vars_size =
-        ::core::mem::size_of::<ecs_var_t>() as ecs_size_t * (*impl_0).var_count as ecs_size_t;
+    (*l).written_size = ::core::mem::size_of::<ecs_write_flags_t>() as ecs_size_t
+        * op_count as ecs_size_t as ecs_size_t;
+    (*l).vars_size = ::core::mem::size_of::<ecs_var_t>() as ecs_size_t
+        * (*impl_0).var_count as ecs_size_t as ecs_size_t;
     (*l).fields_size = (::core::mem::size_of::<ecs_id_t>() as ecs_size_t
         + ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t
         + ::core::mem::size_of::<*mut ecs_table_record_t>() as ecs_size_t)
-        * field_count as ecs_size_t;
+        * field_count as ecs_size_t as ecs_size_t;
     let mut cols_size: ecs_size_t =
-        ::core::mem::size_of::<int16_t>() as ecs_size_t * field_count as ecs_size_t;
+        ::core::mem::size_of::<int16_t>() as ecs_size_t * field_count as ecs_size_t as ecs_size_t;
     (*l).op_ctx_offset = (((*l).written_size + (*l).vars_size + (*l).fields_size + cols_size)
         as size_t)
         .wrapping_sub(1 as size_t)
@@ -2269,7 +2269,8 @@ unsafe extern "C" fn flecs_query_iter_layout(
         .wrapping_mul(::core::mem::align_of::<ecs_query_op_ctx_t>() as int64_t as size_t)
         as ecs_size_t;
     (*l).op_ctx_size = if op_ctx as ::core::ffi::c_int != 0 {
-        ::core::mem::size_of::<ecs_query_op_ctx_t>() as ecs_size_t * op_count as ecs_size_t
+        ::core::mem::size_of::<ecs_query_op_ctx_t>() as ecs_size_t
+            * op_count as ecs_size_t as ecs_size_t
     } else {
         0 as ecs_size_t
     };
@@ -2434,12 +2435,13 @@ unsafe extern "C" fn flecs_query_iter_alloc(
             .offset(l.vars_size as isize);
         (*it).ids = fields as *mut ::core::ffi::c_void as *mut ecs_id_t;
         (*it).sources = fields.offset(
-            (::core::mem::size_of::<ecs_id_t>() as ecs_size_t * field_count as ecs_size_t) as isize,
+            (::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                * field_count as ecs_size_t as ecs_size_t) as isize,
         ) as *mut ::core::ffi::c_void as *mut ecs_entity_t;
         (*it).trs = fields.offset(
             ((::core::mem::size_of::<ecs_id_t>() as ecs_size_t
                 + ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t)
-                * field_count as ecs_size_t) as isize,
+                * field_count as ecs_size_t as ecs_size_t) as isize,
         ) as *mut ::core::ffi::c_void as *mut *const ecs_table_record_t;
         let mut columns: *mut int16_t =
             fields.offset(l.fields_size as isize) as *mut ::core::ffi::c_void as *mut int16_t;
@@ -2469,7 +2471,7 @@ unsafe extern "C" fn flecs_query_iter_alloc(
                     as *mut ::core::ffi::c_void,
                 0 as ::core::ffi::c_int,
                 (::core::mem::size_of::<ecs_query_op_ctx_t>() as ecs_size_t
-                    * zero_count as ecs_size_t) as size_t,
+                    * zero_count as ecs_size_t as ecs_size_t) as size_t,
             );
         }
         (*qit).op_ctx = op_ctx as *mut ecs_query_op_ctx_t;
@@ -2677,7 +2679,7 @@ pub unsafe extern "C" fn ecs_query_next(mut it: *mut ecs_iter_t) -> bool {
                 &raw mut ctx,
                 ops,
                 -(1 as ::core::ffi::c_int) as ecs_query_lbl_t,
-                (*qit).op as ecs_query_lbl_t,
+                (*qit).op as ecs_query_lbl_t as ecs_query_lbl_t,
                 (*impl_0).op_count - 1 as int32_t,
             ) {
                 if !((*ops.offset(ctx.op_index as isize)).kind as ::core::ffi::c_int
@@ -2984,7 +2986,8 @@ unsafe extern "C" fn flecs_query_iter_fini(mut it: *mut ecs_iter_t) {
     let mut op_count: int32_t = (*(q as uintptr_t as *mut ecs_query_impl_t)).op_count;
     flecs_iter_free(
         (*qit).profile as *mut ::core::ffi::c_void,
-        ::core::mem::size_of::<ecs_query_op_profile_t>() as ecs_size_t * op_count as ecs_size_t,
+        ::core::mem::size_of::<ecs_query_op_profile_t>() as ecs_size_t
+            * op_count as ecs_size_t as ecs_size_t,
     );
     if (*q).term_count == 0 {
         (*it).query = ::core::ptr::null::<ecs_query_t>();
@@ -3083,7 +3086,7 @@ unsafe extern "C" fn flecs_query_validate_final_fields(mut q: *const ecs_query_t
                 if !flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (EcsIsA << 32 as ::core::ffi::c_int)
+                        | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(id as uint32_t as ecs_id_t),
                 )
                 .is_null()
@@ -3374,7 +3377,8 @@ pub unsafe extern "C" fn flecs_query_iter(
         };
         (*qit).profile = flecs_iter_calloc(
             &raw mut it,
-            ::core::mem::size_of::<ecs_query_op_profile_t>() as ecs_size_t * op_count as ecs_size_t,
+            ::core::mem::size_of::<ecs_query_op_profile_t>() as ecs_size_t
+                * op_count as ecs_size_t as ecs_size_t,
             ::core::mem::align_of::<ecs_query_op_profile_t>() as int64_t as ecs_size_t,
         ) as *mut ecs_query_op_profile_t;
         return it;
@@ -3389,7 +3393,8 @@ pub unsafe extern "C" fn flecs_query_iter(
     };
     (*qit).profile = flecs_iter_calloc(
         &raw mut it,
-        ::core::mem::size_of::<ecs_query_op_profile_t>() as ecs_size_t * op_count_0 as ecs_size_t,
+        ::core::mem::size_of::<ecs_query_op_profile_t>() as ecs_size_t
+            * op_count_0 as ecs_size_t as ecs_size_t,
         ::core::mem::align_of::<ecs_query_op_profile_t>() as int64_t as ecs_size_t,
     ) as *mut ecs_query_op_profile_t;
     i = 1 as ::core::ffi::c_int as int32_t;

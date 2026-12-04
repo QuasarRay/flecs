@@ -1570,13 +1570,13 @@ pub unsafe extern "C" fn ecs_entity_to_json_buf(
     ser_ctx.cr_doc_name = flecs_components_get(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsName as uint32_t as ecs_id_t),
     );
     ser_ctx.cr_doc_color = flecs_components_get(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDocColor as uint32_t as ecs_id_t),
     );
     let mut iter_desc: ecs_iter_to_json_desc_t = ecs_iter_to_json_desc_t {

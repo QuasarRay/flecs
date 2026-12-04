@@ -1510,7 +1510,7 @@ pub unsafe extern "C" fn flecs_json_serialize_field(
                         world,
                         ((*term).first.id as ::core::ffi::c_ulonglong & !EcsTermRefFlags)
                             as ecs_entity_t,
-                        EcsExclusive as ecs_id_t,
+                        EcsExclusive as ecs_id_t as ecs_id_t,
                     ) {
                         flecs_json_membern(
                             buf,

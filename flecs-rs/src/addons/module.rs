@@ -2104,7 +2104,7 @@ pub unsafe extern "C" fn ecs_module_init(
             module_path_0 as *mut ::core::ffi::c_void,
         );
     }
-    ecs_add_id(world, e, EcsModule as ecs_id_t);
+    ecs_add_id(world, e, EcsModule as ecs_id_t as ecs_id_t);
     let mut private_desc: ecs_component_desc_t = *desc;
     private_desc.entity = e;
     if (*desc).type_0.size != 0 {

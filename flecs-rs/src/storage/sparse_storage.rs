@@ -1648,7 +1648,10 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
                     if (*cur).sparse.is_null() {
                         continue;
                     }
-                    if flecs_sparse_has((*cur).sparse as *const ecs_sparse_t, entity as uint64_t) {
+                    if flecs_sparse_has(
+                        (*cur).sparse as *const ecs_sparse_t,
+                        entity as uint64_t as uint64_t,
+                    ) {
                         return true_0 != 0;
                     }
                 }
@@ -1668,8 +1671,10 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
                     if (*cur_0).sparse.is_null() {
                         continue;
                     }
-                    if flecs_sparse_has((*cur_0).sparse as *const ecs_sparse_t, entity as uint64_t)
-                    {
+                    if flecs_sparse_has(
+                        (*cur_0).sparse as *const ecs_sparse_t,
+                        entity as uint64_t as uint64_t,
+                    ) {
                         return true_0 != 0;
                     }
                 }
@@ -1726,7 +1731,10 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
                 );
             }
         };
-        return flecs_sparse_has((*cr).sparse as *const ecs_sparse_t, entity as uint64_t);
+        return flecs_sparse_has(
+            (*cr).sparse as *const ecs_sparse_t,
+            entity as uint64_t as uint64_t,
+        );
     };
 }
 #[no_mangle]
@@ -1810,7 +1818,7 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
     };
     if !ecs_id_is_wildcard((*cr).id) {
         let mut sparse: *mut ecs_sparse_t = (*cr).sparse as *mut ecs_sparse_t;
-        return flecs_sparse_get(sparse, (*sparse).size, entity as uint64_t);
+        return flecs_sparse_get(sparse, (*sparse).size, entity as uint64_t as uint64_t);
     }
     if table.is_null() {
         ecs_assert_log_(
@@ -1871,7 +1879,7 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
             let mut tgt_ptr: *mut ecs_entity_t = flecs_sparse_get(
                 (*cr).sparse as *const ecs_sparse_t,
                 ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t,
-                entity as uint64_t,
+                entity as uint64_t as uint64_t,
             ) as *mut ecs_entity_t;
             if tgt_ptr.is_null() {
                 return NULL;
@@ -1881,7 +1889,7 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
             let mut type_0: *mut ecs_type_t = flecs_sparse_get(
                 (*cr).sparse as *const ecs_sparse_t,
                 ::core::mem::size_of::<ecs_type_t>() as ecs_size_t,
-                entity as uint64_t,
+                entity as uint64_t as uint64_t,
             ) as *mut ecs_type_t;
             if type_0.is_null() {
                 return NULL;
@@ -1896,7 +1904,7 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
             cr = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (tgt << 32 as ::core::ffi::c_int)
+                    | ((tgt as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add((*cr).id as uint32_t as ecs_id_t),
             );
         } else {
@@ -1939,7 +1947,7 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
         }
     }
     let mut sparse_0: *mut ecs_sparse_t = (*cr).sparse as *mut ecs_sparse_t;
-    return flecs_sparse_get(sparse_0, (*sparse_0).size, entity as uint64_t);
+    return flecs_sparse_get(sparse_0, (*sparse_0).size, entity as uint64_t as uint64_t);
 }
 unsafe extern "C" fn flecs_component_sparse_remove_intern(
     mut world: *mut ecs_world_t,
@@ -2001,7 +2009,7 @@ unsafe extern "C" fn flecs_component_sparse_remove_intern(
         if flecs_sparse_remove(
             (*cr).sparse as *mut ecs_sparse_t,
             0 as ecs_size_t,
-            entity as uint64_t,
+            entity as uint64_t as uint64_t,
         ) {
             return entity;
         }
@@ -2010,7 +2018,7 @@ unsafe extern "C" fn flecs_component_sparse_remove_intern(
     let mut ptr: *mut ::core::ffi::c_void = flecs_sparse_get(
         (*cr).sparse as *const ecs_sparse_t,
         (*ti).size,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
     );
     if ptr.is_null() {
         return 0 as ecs_entity_t;
@@ -2036,7 +2044,7 @@ unsafe extern "C" fn flecs_component_sparse_remove_intern(
     flecs_sparse_remove(
         (*cr).sparse as *mut ecs_sparse_t,
         0 as ecs_size_t,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
     );
     return entity;
 }
@@ -2076,7 +2084,7 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_remove(
     let mut type_0: *mut ecs_type_t = flecs_sparse_get(
         (*parent).sparse as *const ecs_sparse_t,
         ::core::mem::size_of::<ecs_type_t>() as ecs_size_t,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
     ) as *mut ecs_type_t;
     if type_0.is_null() {
         return;
@@ -2136,7 +2144,7 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_remove(
         flecs_sparse_remove(
             (*parent).sparse as *mut ecs_sparse_t,
             0 as ecs_size_t,
-            entity as uint64_t,
+            entity as uint64_t as uint64_t,
         );
     }
 }
@@ -2197,7 +2205,7 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_remove(
     flecs_sparse_remove(
         (*parent).sparse as *mut ecs_sparse_t,
         ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
     );
 }
 #[no_mangle]
@@ -2517,7 +2525,7 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_insert(
     let mut type_0: *mut ecs_type_t = flecs_sparse_ensure(
         (*parent).sparse as *mut ecs_sparse_t,
         ::core::mem::size_of::<ecs_type_t>() as ecs_size_t,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
         ::core::ptr::null_mut::<bool>(),
     ) as *mut ecs_type_t;
     flecs_type_add(
@@ -2588,7 +2596,7 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
     let mut tgt_ptr: *mut ecs_entity_t = flecs_sparse_ensure(
         (*parent).sparse as *mut ecs_sparse_t,
         ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
         ::core::ptr::null_mut::<bool>(),
     ) as *mut ecs_entity_t;
     if tgt_ptr.is_null() {
@@ -2615,7 +2623,10 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
             );
         }
     };
-    if !flecs_sparse_has((*parent).sparse as *const ecs_sparse_t, entity as uint64_t) {
+    if !flecs_sparse_has(
+        (*parent).sparse as *const ecs_sparse_t,
+        entity as uint64_t as uint64_t,
+    ) {
         ecs_assert_log_(
             7 as int32_t,
             b"flecs_sparse_has(parent->sparse, entity)\0" as *const u8
@@ -2628,7 +2639,10 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if flecs_sparse_has((*parent).sparse as *const ecs_sparse_t, entity as uint64_t) {
+        if flecs_sparse_has(
+            (*parent).sparse as *const ecs_sparse_t,
+            entity as uint64_t as uint64_t,
+        ) {
         } else {
             __assert_fail(
                 b"flecs_sparse_has(parent->sparse, entity)\0" as *const u8
@@ -2699,7 +2713,10 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
             flecs_component_sparse_remove_intern(world, other, table, row);
         }
     }
-    if !flecs_sparse_has((*parent).sparse as *const ecs_sparse_t, entity as uint64_t) {
+    if !flecs_sparse_has(
+        (*parent).sparse as *const ecs_sparse_t,
+        entity as uint64_t as uint64_t,
+    ) {
         ecs_assert_log_(
             7 as int32_t,
             b"flecs_sparse_has(parent->sparse, entity)\0" as *const u8
@@ -2712,7 +2729,10 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_4: {
-        if flecs_sparse_has((*parent).sparse as *const ecs_sparse_t, entity as uint64_t) {
+        if flecs_sparse_has(
+            (*parent).sparse as *const ecs_sparse_t,
+            entity as uint64_t as uint64_t,
+        ) {
         } else {
             __assert_fail(
                 b"flecs_sparse_has(parent->sparse, entity)\0" as *const u8
@@ -2849,7 +2869,7 @@ pub unsafe extern "C" fn flecs_component_sparse_insert(
     let mut ptr: *mut ::core::ffi::c_void = flecs_sparse_ensure(
         (*cr).sparse as *mut ecs_sparse_t,
         0 as ecs_size_t,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
         &raw mut is_new,
     );
     let mut component_id: ecs_id_t = (*cr).id;
@@ -2956,7 +2976,7 @@ pub unsafe extern "C" fn flecs_component_sparse_emplace(
     let mut ptr: *mut ::core::ffi::c_void = flecs_sparse_ensure(
         (*cr).sparse as *mut ecs_sparse_t,
         0 as ecs_size_t,
-        entity as uint64_t,
+        entity as uint64_t as uint64_t,
         ::core::ptr::null_mut::<bool>(),
     );
     if ptr.is_null() {

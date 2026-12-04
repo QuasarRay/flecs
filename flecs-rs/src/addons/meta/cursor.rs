@@ -2030,7 +2030,7 @@ pub unsafe extern "C" fn ecs_meta_op_get_elem_count(
     } else if (*op).kind as ::core::ffi::c_uint
         == EcsOpPushVector as ::core::ffi::c_int as ::core::ffi::c_uint
     {
-        return (*(ptr as *const ecs_vec_t)).count as ecs_size_t;
+        return (*(ptr as *const ecs_vec_t)).count as ecs_size_t as ecs_size_t;
     } else if (*op).kind as ::core::ffi::c_uint
         == EcsOpPushMap as ::core::ffi::c_int as ::core::ffi::c_uint
     {
@@ -2386,7 +2386,7 @@ unsafe extern "C" fn flecs_meta_cursor_get_ptr(
             }
             (*scope).is_empty_scope = false_0 != 0;
             let mut elem: *mut ::core::ffi::c_void = ((*scope).ptr as uintptr_t)
-                .wrapping_add((elem_size * (*parent).elem as ecs_size_t) as uintptr_t)
+                .wrapping_add((elem_size * (*parent).elem as ecs_size_t as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void;
             return (elem as uintptr_t).wrapping_add((*op).offset as uintptr_t)
                 as *mut ::core::ffi::c_void;
@@ -2569,11 +2569,13 @@ unsafe extern "C" fn flecs_meta_cursor_push_type(
     mut type_0: ecs_entity_t,
     mut ptr: *mut ::core::ffi::c_void,
 ) -> ::core::ffi::c_int {
-    let mut ser: *const EcsTypeSerializer =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer;
+    let mut ser: *const EcsTypeSerializer = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsTypeSerializer;
     if ser.is_null() {
-        let mut str: *mut ::core::ffi::c_char = ecs_id_str(world, type_0 as ecs_id_t);
+        let mut str: *mut ::core::ffi::c_char = ecs_id_str(world, type_0 as ecs_id_t as ecs_id_t);
         ecs_log_(
             -(3 as int32_t),
             b"/home/runner/work/flecs/flecs/src/addons/meta/cursor.c\0" as *const u8
@@ -3147,9 +3149,11 @@ unsafe extern "C" fn flecs_meta_cursor_from_str(
                     current_block = 17501752564223122828;
                 }
                 11 => {
-                    let mut opaque: *const EcsOpaque =
-                        ecs_get_id((*cursor).world, op_type, FLECS_IDEcsOpaqueID_ as ecs_id_t)
-                            as *const EcsOpaque;
+                    let mut opaque: *const EcsOpaque = ecs_get_id(
+                        (*cursor).world,
+                        op_type,
+                        FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
+                    ) as *const EcsOpaque;
                     if opaque.is_null() {
                         ecs_assert_log_(
                             1 as int32_t,
@@ -3540,9 +3544,11 @@ unsafe extern "C" fn flecs_meta_value_member(
         }
         return -(1 as ::core::ffi::c_int);
     }
-    let mut ts: *const EcsTypeSerializer =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer;
+    let mut ts: *const EcsTypeSerializer = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsTypeSerializer;
     if ts.is_null() {
         if !try_0 {
             ecs_log_(
@@ -4175,7 +4181,7 @@ pub unsafe extern "C" fn ecs_meta_push(mut cursor: *mut ecs_meta_cursor_t) -> ::
         let mut ts: *const EcsTypeSerializer = ecs_get_id(
             world,
             (*op).type_0,
-            FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
+            FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsTypeSerializer;
         if ts.is_null() {
             ecs_assert_log_(
@@ -4205,13 +4211,16 @@ pub unsafe extern "C" fn ecs_meta_push(mut cursor: *mut ecs_meta_cursor_t) -> ::
     } else if (*op).kind as ::core::ffi::c_uint
         == EcsOpOpaqueStruct as ::core::ffi::c_int as ::core::ffi::c_uint
     {
-        let mut opaque: *const EcsOpaque =
-            ecs_get_id(world, (*op).type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t) as *const EcsOpaque;
+        let mut opaque: *const EcsOpaque = ecs_get_id(
+            world,
+            (*op).type_0,
+            FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsOpaque;
         (*next_scope).opaque = opaque;
         let mut ts_0: *const EcsTypeSerializer = ecs_get_id(
             world,
             (*opaque).as_type,
-            FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
+            FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsTypeSerializer;
         if ts_0.is_null() {
             ecs_assert_log_(
@@ -4243,13 +4252,16 @@ pub unsafe extern "C" fn ecs_meta_push(mut cursor: *mut ecs_meta_cursor_t) -> ::
         || (*op).kind as ::core::ffi::c_uint
             == EcsOpOpaqueArray as ::core::ffi::c_int as ::core::ffi::c_uint
     {
-        let mut opaque_0: *const EcsOpaque =
-            ecs_get_id(world, (*op).type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t) as *const EcsOpaque;
+        let mut opaque_0: *const EcsOpaque = ecs_get_id(
+            world,
+            (*op).type_0,
+            FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsOpaque;
         (*next_scope).opaque = opaque_0;
         let mut ts_1: *const EcsTypeSerializer = ecs_get_id(
             world,
             (*opaque_0).as_type,
-            FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
+            FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsTypeSerializer;
         if ts_1.is_null() {
             ecs_assert_log_(
@@ -4729,8 +4741,11 @@ pub unsafe extern "C" fn ecs_meta_get_type(mut cursor: *const ecs_meta_cursor_t)
 pub unsafe extern "C" fn ecs_meta_get_unit(mut cursor: *const ecs_meta_cursor_t) -> ecs_entity_t {
     let mut scope: *mut ecs_meta_scope_t = flecs_cursor_get_scope(cursor);
     let mut type_0: ecs_entity_t = (*scope).type_0;
-    let mut st: *const EcsStruct =
-        ecs_get_id((*cursor).world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+    let mut st: *const EcsStruct = ecs_get_id(
+        (*cursor).world,
+        type_0,
+        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsStruct;
     if st.is_null() {
         return 0 as ecs_entity_t;
     }
@@ -4756,8 +4771,11 @@ pub unsafe extern "C" fn ecs_meta_get_member_id(
 ) -> ecs_entity_t {
     let mut scope: *mut ecs_meta_scope_t = flecs_cursor_get_scope(cursor);
     let mut type_0: ecs_entity_t = (*scope).type_0;
-    let mut st: *const EcsStruct =
-        ecs_get_id((*cursor).world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+    let mut st: *const EcsStruct = ecs_get_id(
+        (*cursor).world,
+        type_0,
+        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsStruct;
     if st.is_null() {
         return 0 as ecs_entity_t;
     }
@@ -4820,7 +4838,7 @@ unsafe extern "C" fn flecs_meta_assign_opaque_number(
     let mut opaque: *const EcsOpaque = ecs_get_id(
         (*cursor).world,
         (*op).type_0,
-        FLECS_IDEcsOpaqueID_ as ecs_id_t,
+        FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsOpaque;
     if opaque.is_null() {
         ecs_assert_log_(
@@ -4983,7 +5001,7 @@ unsafe extern "C" fn flecs_meta_assign_opaque_number(
             }
         }
         17 => {
-            let mut value_4: ecs_entity_t = number.u as ecs_entity_t;
+            let mut value_4: ecs_entity_t = number.u as ecs_entity_t as ecs_entity_t;
             if !opaque.is_null() && (*opaque).assign_entity.is_some() {
                 (*opaque).assign_entity.expect("non-null function pointer")(
                     ptr,
@@ -4994,12 +5012,12 @@ unsafe extern "C" fn flecs_meta_assign_opaque_number(
             }
         }
         18 => {
-            let mut value_5: ecs_entity_t = number.u as ecs_entity_t;
+            let mut value_5: ecs_entity_t = number.u as ecs_entity_t as ecs_entity_t;
             if !opaque.is_null() && (*opaque).assign_id.is_some() {
                 (*opaque).assign_id.expect("non-null function pointer")(
                     ptr,
                     (*cursor).world as uintptr_t as *mut ecs_world_t,
-                    value_5 as ecs_id_t,
+                    value_5 as ecs_id_t as ecs_id_t,
                 );
                 return 0 as ::core::ffi::c_int;
             }
@@ -5097,7 +5115,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                 current_block = 8601232989897616767;
                 match current_block {
                     1618211186608620725 => {
-                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t);
+                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t as ecs_id_t);
                     }
                     11265331487220655696 => {
                         result = flecs_asprintf(
@@ -5127,7 +5145,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                         result = ecs_get_path_w_sep(
                             (*cursor).world,
                             0 as ecs_entity_t,
-                            number.u as ecs_entity_t,
+                            number.u as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -5151,7 +5169,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                 current_block = 11265331487220655696;
                 match current_block {
                     1618211186608620725 => {
-                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t);
+                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t as ecs_id_t);
                     }
                     11265331487220655696 => {
                         result = flecs_asprintf(
@@ -5181,7 +5199,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                         result = ecs_get_path_w_sep(
                             (*cursor).world,
                             0 as ecs_entity_t,
-                            number.u as ecs_entity_t,
+                            number.u as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -5205,7 +5223,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                 current_block = 3517894468278539200;
                 match current_block {
                     1618211186608620725 => {
-                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t);
+                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t as ecs_id_t);
                     }
                     11265331487220655696 => {
                         result = flecs_asprintf(
@@ -5235,7 +5253,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                         result = ecs_get_path_w_sep(
                             (*cursor).world,
                             0 as ecs_entity_t,
-                            number.u as ecs_entity_t,
+                            number.u as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -5259,7 +5277,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                 current_block = 8935287941929455088;
                 match current_block {
                     1618211186608620725 => {
-                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t);
+                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t as ecs_id_t);
                     }
                     11265331487220655696 => {
                         result = flecs_asprintf(
@@ -5289,7 +5307,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                         result = ecs_get_path_w_sep(
                             (*cursor).world,
                             0 as ecs_entity_t,
-                            number.u as ecs_entity_t,
+                            number.u as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -5313,7 +5331,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                 current_block = 17211285307719240871;
                 match current_block {
                     1618211186608620725 => {
-                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t);
+                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t as ecs_id_t);
                     }
                     11265331487220655696 => {
                         result = flecs_asprintf(
@@ -5343,7 +5361,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                         result = ecs_get_path_w_sep(
                             (*cursor).world,
                             0 as ecs_entity_t,
-                            number.u as ecs_entity_t,
+                            number.u as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -5367,7 +5385,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                 current_block = 1951471181875624024;
                 match current_block {
                     1618211186608620725 => {
-                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t);
+                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t as ecs_id_t);
                     }
                     11265331487220655696 => {
                         result = flecs_asprintf(
@@ -5397,7 +5415,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                         result = ecs_get_path_w_sep(
                             (*cursor).world,
                             0 as ecs_entity_t,
-                            number.u as ecs_entity_t,
+                            number.u as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -5421,7 +5439,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                 current_block = 1618211186608620725;
                 match current_block {
                     1618211186608620725 => {
-                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t);
+                        result = ecs_id_str((*cursor).world, number.u as ecs_id_t as ecs_id_t);
                     }
                     11265331487220655696 => {
                         result = flecs_asprintf(
@@ -5451,7 +5469,7 @@ unsafe extern "C" fn flecs_meta_set_number(
                         result = ecs_get_path_w_sep(
                             (*cursor).world,
                             0 as ecs_entity_t,
-                            number.u as ecs_entity_t,
+                            number.u as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -5767,7 +5785,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -6179,7 +6198,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -6591,7 +6611,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -7003,7 +7024,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -7415,7 +7437,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -7827,7 +7850,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -8239,7 +8263,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -8651,7 +8676,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -9063,7 +9089,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -9475,7 +9502,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -9887,7 +9915,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -10299,7 +10328,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -10711,7 +10741,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -11123,7 +11154,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -11535,7 +11567,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -11947,7 +11980,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -12359,7 +12393,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -12771,7 +12806,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -12955,7 +12991,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -12980,7 +13017,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -13031,7 +13069,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -13365,7 +13404,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -13390,7 +13430,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -13441,7 +13482,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -13775,7 +13817,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -13800,7 +13843,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -13851,7 +13895,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -14185,7 +14230,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -14210,7 +14256,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -14261,7 +14308,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -14595,7 +14643,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -14620,7 +14669,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -14671,7 +14721,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -15005,7 +15056,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -15030,7 +15082,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -15081,7 +15134,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -15415,7 +15469,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -15440,7 +15495,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -15491,7 +15547,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -15825,7 +15882,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -15850,7 +15908,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -15901,7 +15960,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -16235,7 +16295,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -16260,7 +16321,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -16311,7 +16373,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -16645,7 +16708,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -16670,7 +16734,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -16721,7 +16786,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -17055,7 +17121,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -17080,7 +17147,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -17131,7 +17199,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -17465,7 +17534,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -17490,7 +17560,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -17541,7 +17612,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -17875,7 +17947,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -17900,7 +17973,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -17951,7 +18025,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -18285,7 +18360,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -18310,7 +18386,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -18361,7 +18438,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -18695,7 +18773,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -18720,7 +18799,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -18771,7 +18851,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -19105,7 +19186,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -19130,7 +19212,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -19181,7 +19264,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -19515,7 +19599,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -19540,7 +19625,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -19591,7 +19677,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -19925,7 +20012,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -19950,7 +20038,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -20001,7 +20090,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -20688,7 +20778,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -21103,7 +21194,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -21518,7 +21610,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -21933,7 +22026,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -22348,7 +22442,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -22763,7 +22858,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -23178,7 +23274,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -23593,7 +23690,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -24008,7 +24106,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -24423,7 +24522,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -24838,7 +24938,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -25253,7 +25354,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -25668,7 +25770,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -26083,7 +26186,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -26498,7 +26602,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -26913,7 +27018,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -27328,7 +27434,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -27743,7 +27850,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -28056,7 +28164,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -28468,7 +28577,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -28880,7 +28990,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -29292,7 +29403,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -29704,7 +29816,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -30116,7 +30229,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -30528,7 +30642,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -30940,7 +31055,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -31352,7 +31468,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -31764,7 +31881,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -32176,7 +32294,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -32588,7 +32707,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -33000,7 +33120,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -33412,7 +33533,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -33824,7 +33946,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -34236,7 +34359,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -34648,7 +34772,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -35060,7 +35185,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -35244,7 +35370,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -35269,7 +35396,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -35320,7 +35448,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -35654,7 +35783,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -35679,7 +35809,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -35730,7 +35861,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -36064,7 +36196,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -36089,7 +36222,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -36140,7 +36274,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -36474,7 +36609,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -36499,7 +36635,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -36550,7 +36687,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -36884,7 +37022,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -36909,7 +37048,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -36960,7 +37100,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -37294,7 +37435,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -37319,7 +37461,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -37370,7 +37513,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -37704,7 +37848,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -37729,7 +37874,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -37780,7 +37926,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -38114,7 +38261,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -38139,7 +38287,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -38190,7 +38339,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -38524,7 +38674,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -38549,7 +38700,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -38600,7 +38752,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -38934,7 +39087,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -38959,7 +39113,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -39010,7 +39165,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -39344,7 +39500,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -39369,7 +39526,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -39420,7 +39578,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -39754,7 +39913,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -39779,7 +39939,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -39830,7 +39991,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -40164,7 +40326,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -40189,7 +40352,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -40240,7 +40404,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -40574,7 +40739,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -40599,7 +40765,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -40650,7 +40817,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -40984,7 +41152,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -41009,7 +41178,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -41060,7 +41230,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -41394,7 +41565,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -41419,7 +41591,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -41470,7 +41643,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -41804,7 +41978,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -41829,7 +42004,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -41880,7 +42056,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -42214,7 +42391,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -42239,7 +42417,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -42290,7 +42469,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -42977,7 +43157,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -43392,7 +43573,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -43807,7 +43989,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -44222,7 +44405,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -44637,7 +44821,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -45052,7 +45237,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -45467,7 +45653,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -45882,7 +46069,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -46297,7 +46485,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -46712,7 +46901,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -47127,7 +47317,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -47542,7 +47733,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -47957,7 +48149,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -48372,7 +48565,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -48787,7 +48981,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -49202,7 +49397,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -49617,7 +49813,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -50032,7 +50229,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -50345,7 +50543,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -50757,7 +50956,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -51169,7 +51369,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -51581,7 +51782,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -51993,7 +52195,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -52405,7 +52608,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -52817,7 +53021,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -53229,7 +53434,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -53641,7 +53847,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -54053,7 +54260,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -54465,7 +54673,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -54877,7 +55086,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -55289,7 +55499,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -55701,7 +55912,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -56113,7 +56325,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -56525,7 +56738,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -56937,7 +57151,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -57349,7 +57564,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_i64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value as ecs_i64_t;
                                         }
                                         805286189175859492 => {
                                             if value
@@ -57533,7 +57749,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -57558,7 +57775,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -57609,7 +57827,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -57943,7 +58162,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -57968,7 +58188,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -58019,7 +58240,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -58353,7 +58575,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -58378,7 +58601,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -58429,7 +58653,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -58763,7 +58988,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -58788,7 +59014,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -58839,7 +59066,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -59173,7 +59401,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -59198,7 +59427,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -59249,7 +59479,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -59583,7 +59814,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -59608,7 +59840,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -59659,7 +59892,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -59993,7 +60227,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -60018,7 +60253,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -60069,7 +60305,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -60403,7 +60640,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -60428,7 +60666,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -60479,7 +60718,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -60813,7 +61053,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -60838,7 +61079,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -60889,7 +61131,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -61223,7 +61466,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -61248,7 +61492,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -61299,7 +61544,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -61633,7 +61879,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -61658,7 +61905,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -61709,7 +61957,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -62043,7 +62292,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -62068,7 +62318,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -62119,7 +62370,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -62453,7 +62705,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -62478,7 +62731,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -62529,7 +62783,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -62863,7 +63118,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -62888,7 +63144,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -62939,7 +63196,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -63273,7 +63531,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -63298,7 +63557,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -63349,7 +63609,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -63683,7 +63944,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -63708,7 +63970,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -63759,7 +64022,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -64093,7 +64357,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -64118,7 +64383,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -64169,7 +64435,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -64503,7 +64770,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         13255281032275901662 => {
                                             if value_0
@@ -64528,7 +64796,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         7070775385658837991 => {
                                             if value_0
@@ -64579,7 +64848,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                                 return -(1 as ::core::ffi::c_int);
                                             }
                                             *(ptr as *mut ecs_u64_t)
-                                                .offset(0 as ::core::ffi::c_int as isize) = value_0;
+                                                .offset(0 as ::core::ffi::c_int as isize) =
+                                                value_0 as ecs_u64_t;
                                         }
                                         14253699341984351333 => {
                                             if value_0
@@ -65266,7 +65536,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -65681,7 +65952,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -66096,7 +66368,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -66511,7 +66784,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -66926,7 +67200,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -67341,7 +67616,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -67756,7 +68032,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -68171,7 +68448,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -68586,7 +68864,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -69001,7 +69280,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -69416,7 +69696,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -69831,7 +70112,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -70246,7 +70528,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -70661,7 +70944,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -71076,7 +71360,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -71491,7 +71776,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -71906,7 +72192,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -72321,7 +72608,8 @@ unsafe extern "C" fn flecs_meta_set_number(
                                             *(ptr as *mut bool) = !(memcmp(
                                                 &raw mut value_1 as *const ::core::ffi::c_void,
                                                 &raw mut fresh4 as *const ::core::ffi::c_void,
-                                                ::core::mem::size_of::<::core::ffi::c_double>(),
+                                                ::core::mem::size_of::<::core::ffi::c_double>()
+                                                    as size_t,
                                             ) == 0 as ::core::ffi::c_int);
                                         }
                                         7528035747275175768 => {
@@ -72546,8 +72834,11 @@ pub unsafe extern "C" fn ecs_meta_set_value(
         }
         return 0 as ::core::ffi::c_int;
     }
-    let mut mt: *const EcsType =
-        ecs_get_id((*cursor).world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+    let mut mt: *const EcsType = ecs_get_id(
+        (*cursor).world,
+        type_0,
+        FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsType;
     if mt.is_null() {
         ecs_log_(
             -(3 as int32_t),
@@ -72567,9 +72858,11 @@ pub unsafe extern "C" fn ecs_meta_set_value(
     if (*mt).kind as ::core::ffi::c_uint
         == EcsPrimitiveType as ::core::ffi::c_int as ::core::ffi::c_uint
     {
-        let mut prim: *const EcsPrimitive =
-            ecs_get_id((*cursor).world, type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t)
-                as *const EcsPrimitive;
+        let mut prim: *const EcsPrimitive = ecs_get_id(
+            (*cursor).world,
+            type_0,
+            FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsPrimitive;
         if prim.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -72644,7 +72937,9 @@ pub unsafe extern "C" fn ecs_meta_set_value(
             17 => {
                 return ecs_meta_set_entity(cursor, *((*value).ptr as *mut ecs_entity_t));
             }
-            18 => return ecs_meta_set_id(cursor, *((*value).ptr as *mut ecs_id_t)),
+            18 => {
+                return ecs_meta_set_id(cursor, *((*value).ptr as *mut ecs_id_t) as ecs_entity_t);
+            }
             _ => {
                 ecs_abort_(
                     7 as int32_t,
@@ -72660,16 +72955,22 @@ pub unsafe extern "C" fn ecs_meta_set_value(
     } else if (*mt).kind as ::core::ffi::c_uint
         == EcsEnumType as ::core::ffi::c_int as ::core::ffi::c_uint
     {
-        let mut et: *const EcsEnum =
-            ecs_get_id((*cursor).world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t) as *const EcsEnum;
+        let mut et: *const EcsEnum = ecs_get_id(
+            (*cursor).world,
+            type_0,
+            FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsEnum;
         let mut ut: ecs_entity_t = if !et.is_null() {
             (*et).underlying_type
         } else {
             0 as ecs_entity_t
         };
         let mut prim_0: *const EcsPrimitive = if ut != 0 {
-            ecs_get_id((*cursor).world, ut, FLECS_IDEcsPrimitiveID_ as ecs_id_t)
-                as *const EcsPrimitive
+            ecs_get_id(
+                (*cursor).world,
+                ut,
+                FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsPrimitive
         } else {
             ::core::ptr::null::<EcsPrimitive>()
         };
@@ -72814,7 +73115,7 @@ pub unsafe extern "C" fn ecs_meta_set_string_literal(
         match (*op).kind as ::core::ffi::c_uint {
             16 => {
                 *(ptr as *mut ecs_char_t).offset(0 as ::core::ffi::c_int as isize) =
-                    *value.offset(1 as ::core::ffi::c_int as isize);
+                    *value.offset(1 as ::core::ffi::c_int as isize) as ecs_char_t;
             }
             _ => {
                 len = (len as ::core::ffi::c_int - 2 as ::core::ffi::c_int) as ecs_size_t;
@@ -72872,7 +73173,7 @@ pub unsafe extern "C" fn ecs_meta_set_null(
                 let mut ot: *const EcsOpaque = ecs_get_id(
                     (*cursor).world,
                     (*op).type_0,
-                    FLECS_IDEcsOpaqueID_ as ecs_id_t,
+                    FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
                 ) as *const EcsOpaque;
                 if !ot.is_null() && (*ot).assign_null.is_some() {
                     (*ot).assign_null.expect("non-null function pointer")(ptr);
@@ -73042,7 +73343,7 @@ unsafe extern "C" fn flecs_meta_to_number(
                     !(memcmp(
                         &raw mut value.f as *const ::core::ffi::c_void,
                         &raw mut fresh6 as *const ::core::ffi::c_void,
-                        ::core::mem::size_of::<::core::ffi::c_double>(),
+                        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
                     ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
                 } else {
                     (value.u != 0 as uint64_t) as ::core::ffi::c_int
@@ -73207,7 +73508,7 @@ pub unsafe extern "C" fn ecs_meta_get_string(
             let mut opaque: *const EcsOpaque = ecs_get_id(
                 (*cursor).world,
                 (*op).type_0,
-                FLECS_IDEcsOpaqueID_ as ecs_id_t,
+                FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
             ) as *const EcsOpaque;
             if !opaque.is_null()
                 && (*opaque).as_type == FLECS_IDecs_string_tID_

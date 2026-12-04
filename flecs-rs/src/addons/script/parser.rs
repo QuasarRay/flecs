@@ -11051,7 +11051,7 @@ pub unsafe extern "C" fn flecs_script_parse_init(
     (*impl_0).token_buffer = flecs_balloc_w_dbg_info(
         flecs_allocator_get(
             &raw mut (*impl_0).allocator,
-            (*impl_0).token_buffer_size as ecs_size_t,
+            (*impl_0).token_buffer_size as ecs_size_t as ecs_size_t,
         ),
         b"token buffer\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut ::core::ffi::c_char;

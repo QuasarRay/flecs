@@ -1892,7 +1892,7 @@ unsafe extern "C" fn flecs_json_serialize_query_profile(
                                 as *const u8
                                 as *const ::core::ffi::c_char,
                         ) as ecs_size_t
-                            * qit.count as ecs_size_t)
+                            * qit.count as ecs_size_t as ecs_size_t)
                             as int32_t;
                     } else {
                         shared_component_bytes += flecs_ito_(
@@ -2072,13 +2072,13 @@ pub unsafe extern "C" fn ecs_iter_to_json_buf(
     ser_ctx.cr_doc_name = flecs_components_get(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsName as uint32_t as ecs_id_t),
     );
     ser_ctx.cr_doc_color = flecs_components_get(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDocColor as uint32_t as ecs_id_t),
     );
     let mut type_info_buf: ecs_strbuf_t = ECS_STRBUF_INIT;

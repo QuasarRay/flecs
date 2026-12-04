@@ -1937,12 +1937,12 @@ unsafe extern "C" fn flecs_struct_range_equals(
     return memcmp(
         &raw const (*a).min as *const ::core::ffi::c_void,
         &raw const (*b).min as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int
         && memcmp(
             &raw const (*a).max as *const ::core::ffi::c_void,
             &raw const (*b).max as *const ::core::ffi::c_void,
-            ::core::mem::size_of::<::core::ffi::c_double>(),
+            ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
         ) == 0 as ::core::ffi::c_int;
 }
 unsafe extern "C" fn flecs_struct_member_unchanged(
@@ -2000,7 +2000,8 @@ unsafe extern "C" fn flecs_struct_base(
             break;
         }
         let mut bs: *const EcsStruct =
-            ecs_get_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+            ecs_get_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t)
+                as *const EcsStruct;
         if !bs.is_null() {
             if !base_struct.is_null() {
                 *base_struct = bs;
@@ -2016,13 +2017,13 @@ pub unsafe extern "C" fn flecs_struct_is_derived_from(
     mut derived: ecs_entity_t,
     mut base: ecs_entity_t,
 ) -> bool {
-    if !ecs_has_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t) {
+    if !ecs_has_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) {
         return false_0 != 0;
     }
     let mut depth: int32_t = 0 as int32_t;
     let mut cur: ecs_entity_t = derived;
     while cur != 0 && cur != base && depth < 64 as int32_t {
-        if !ecs_has_id(world, cur, FLECS_IDEcsStructID_ as ecs_id_t) {
+        if !ecs_has_id(world, cur, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) {
             return false_0 != 0;
         }
         cur = flecs_struct_base(
@@ -2054,7 +2055,8 @@ unsafe extern "C" fn flecs_struct_base_size(
     mut size: ecs_size_t,
 ) -> ecs_size_t {
     let mut base_comp: *const EcsComponent =
-        ecs_get_id(world, base, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+        ecs_get_id(world, base, FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t)
+            as *const EcsComponent;
     if !base_comp.is_null() && (*base_comp).size > size {
         return (*base_comp).size;
     }
@@ -2067,7 +2069,7 @@ unsafe extern "C" fn flecs_struct_has_derived(
     let mut it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (EcsIsA << 32 as ::core::ffi::c_int)
+            | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(struct_type as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut it) {
@@ -2077,7 +2079,7 @@ unsafe extern "C" fn flecs_struct_has_derived(
             if ecs_has_id(
                 world,
                 *it.entities.offset(i as isize),
-                FLECS_IDEcsStructID_ as ecs_id_t,
+                FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
             ) {
                 ecs_iter_fini(&raw mut it);
                 return true_0 != 0;
@@ -2245,7 +2247,7 @@ unsafe extern "C" fn flecs_add_member_to_struct(
         return -(1 as ::core::ffi::c_int);
     }
     flecs_meta_detect_cycles(world, m.type_0, struct_type);
-    if ecs_get_typeid(world, m.type_0 as ecs_id_t) == 0 as ecs_entity_t {
+    if ecs_get_typeid(world, m.type_0 as ecs_id_t as ecs_id_t) == 0 as ecs_entity_t {
         let mut path_1: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
             0 as ecs_entity_t,
@@ -2277,7 +2279,7 @@ unsafe extern "C" fn flecs_add_member_to_struct(
     }
     let mut unit: ecs_entity_t = m.unit;
     if unit != 0 {
-        if !ecs_has_id(world, unit, FLECS_IDEcsUnitID_ as ecs_id_t) {
+        if !ecs_has_id(world, unit, FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t) {
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/struct_ts.c\0"
@@ -2290,7 +2292,9 @@ unsafe extern "C" fn flecs_add_member_to_struct(
             );
             return -(1 as ::core::ffi::c_int);
         }
-        if ecs_has_id(world, m.type_0, FLECS_IDEcsUnitID_ as ecs_id_t) as ::core::ffi::c_int != 0
+        if ecs_has_id(world, m.type_0, FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t)
+            as ::core::ffi::c_int
+            != 0
             && m.type_0 != unit
         {
             ecs_log_(
@@ -2306,9 +2310,13 @@ unsafe extern "C" fn flecs_add_member_to_struct(
             );
             return -(1 as ::core::ffi::c_int);
         }
-    } else if ecs_has_id(world, m.type_0, FLECS_IDEcsUnitID_ as ecs_id_t) {
-        let mut unit_base: ecs_entity_t =
-            ecs_get_target_for_id(world, m.type_0, EcsIsA, FLECS_IDEcsUnitID_ as ecs_id_t);
+    } else if ecs_has_id(world, m.type_0, FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t) {
+        let mut unit_base: ecs_entity_t = ecs_get_target_for_id(
+            world,
+            m.type_0,
+            EcsIsA,
+            FLECS_IDEcsUnitID_ as ecs_id_t as ecs_id_t,
+        );
         if unit_base != 0 {
             m.unit = unit_base;
             unit = m.unit;
@@ -2317,7 +2325,11 @@ unsafe extern "C" fn flecs_add_member_to_struct(
             unit = m.unit;
         }
         if member_entity != 0 {
-            if !ecs_owns_id(world, member_entity, FLECS_IDEcsMemberID_ as ecs_id_t) {
+            if !ecs_owns_id(
+                world,
+                member_entity,
+                FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+            ) {
                 ecs_assert_log_(
                     7 as int32_t,
                     b"ecs_owns(world, member_entity, EcsMember)\0" as *const u8
@@ -2330,7 +2342,11 @@ unsafe extern "C" fn flecs_add_member_to_struct(
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label_2: {
-                if ecs_owns_id(world, member_entity, FLECS_IDEcsMemberID_ as ecs_id_t) {
+                if ecs_owns_id(
+                    world,
+                    member_entity,
+                    FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+                ) {
                 } else {
                     __assert_fail(
                         b"ecs_owns_id(world, member_entity, FLECS_IDEcsMemberID_)\0"
@@ -2343,8 +2359,11 @@ unsafe extern "C" fn flecs_add_member_to_struct(
                     );
                 }
             };
-            (*(ecs_get_mut_id(world, member_entity, FLECS_IDEcsMemberID_ as ecs_id_t)
-                as *mut EcsMember))
+            (*(ecs_get_mut_id(
+                world,
+                member_entity,
+                FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+            ) as *mut EcsMember))
                 .unit = m.type_0;
         }
     }
@@ -2356,7 +2375,7 @@ unsafe extern "C" fn flecs_add_member_to_struct(
     let mut s: *mut EcsStruct = ecs_ensure_id(
         stage,
         struct_type,
-        FLECS_IDEcsStructID_ as ecs_id_t,
+        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsStruct>() as size_t,
     ) as *mut EcsStruct;
     if s.is_null() {
@@ -2556,9 +2575,11 @@ unsafe extern "C" fn flecs_struct_layout(
     let mut i: int32_t = first;
     while i < end {
         let mut elem: *mut ecs_member_t = members.offset(i as isize) as *mut ecs_member_t;
-        let mut comp: *const EcsComponent =
-            ecs_get_id(world, (*elem).type_0, FLECS_IDEcsComponentID_ as ecs_id_t)
-                as *const EcsComponent;
+        let mut comp: *const EcsComponent = ecs_get_id(
+            world,
+            (*elem).type_0,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent;
         if comp.is_null() {
             ecs_log_(
                 -(3 as int32_t),
@@ -2600,7 +2621,7 @@ unsafe extern "C" fn flecs_struct_layout(
             return -(1 as ::core::ffi::c_int);
         }
         let mut member_alignment: ecs_size_t = (*comp).alignment;
-        let mut offset: ecs_size_t = (*elem).offset as ecs_size_t;
+        let mut offset: ecs_size_t = (*elem).offset as ecs_size_t as ecs_size_t;
         if !explicit_offset {
             if i == inherited && inherited != 0 {
                 size = flecs_struct_base_size(world, base, size);
@@ -2623,7 +2644,7 @@ unsafe extern "C" fn flecs_struct_layout(
                 (*(ecs_ensure_id(
                     stage,
                     (*elem).member,
-                    FLECS_IDEcsMemberID_ as ecs_id_t,
+                    FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
                     ::core::mem::size_of::<EcsMember>() as size_t,
                 ) as *mut EcsMember))
                     .offset = offset as int32_t;
@@ -2642,9 +2663,11 @@ unsafe extern "C" fn flecs_struct_layout(
         i += 1;
     }
     if explicit_offset {
-        let mut comp_0: *const EcsComponent =
-            ecs_get_id(world, struct_type, FLECS_IDEcsComponentID_ as ecs_id_t)
-                as *const EcsComponent;
+        let mut comp_0: *const EcsComponent = ecs_get_id(
+            world,
+            struct_type,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent;
         if !comp_0.is_null() {
             alignment = (*comp_0).alignment;
         }
@@ -2683,11 +2706,16 @@ unsafe extern "C" fn flecs_struct_layout(
         .wrapping_add(1 as size_t)
         .wrapping_mul(alignment as size_t) as ecs_size_t;
     if member_unchanged as ::core::ffi::c_int != 0 && !layout_changed {
-        let mut comp_1: *const EcsComponent =
-            ecs_get_id(world, struct_type, FLECS_IDEcsComponentID_ as ecs_id_t)
-                as *const EcsComponent;
-        let mut type_0: *const EcsType =
-            ecs_get_id(world, struct_type, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        let mut comp_1: *const EcsComponent = ecs_get_id(
+            world,
+            struct_type,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent;
+        let mut type_0: *const EcsType = ecs_get_id(
+            world,
+            struct_type,
+            FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsType;
         if !comp_1.is_null()
             && !type_0.is_null()
             && (*type_0).kind as ::core::ffi::c_uint
@@ -2698,15 +2726,23 @@ unsafe extern "C" fn flecs_struct_layout(
             return 0 as ::core::ffi::c_int;
         }
     }
-    ecs_modified_id(stage, struct_type, FLECS_IDEcsStructID_ as ecs_id_t);
+    ecs_modified_id(
+        stage,
+        struct_type,
+        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+    );
     if flecs_init_type(stage, struct_type, EcsStructType, size, alignment) != 0 {
         return -(1 as ::core::ffi::c_int);
     }
-    if ecs_has_id(world, struct_type, FLECS_IDEcsMemberID_ as ecs_id_t) {
+    if ecs_has_id(
+        world,
+        struct_type,
+        FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+    ) {
         let mut type_mbr: *mut EcsMember = ecs_ensure_id(
             stage,
             struct_type,
-            FLECS_IDEcsMemberID_ as ecs_id_t,
+            FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMember>() as size_t,
         ) as *mut EcsMember;
         if type_mbr.is_null() {
@@ -2736,7 +2772,11 @@ unsafe extern "C" fn flecs_struct_layout(
         };
         (*type_mbr).type_0 = struct_type;
         (*type_mbr).count = 0 as ::core::ffi::c_int as int32_t;
-        ecs_modified_id(stage, struct_type, FLECS_IDEcsMemberID_ as ecs_id_t);
+        ecs_modified_id(
+            stage,
+            struct_type,
+            FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+        );
     }
     return 0 as ::core::ffi::c_int;
 }
@@ -2788,7 +2828,7 @@ unsafe extern "C" fn flecs_set_member(mut it: *mut ecs_iter_t) {
     let mut ranges: *mut EcsMemberRanges = ecs_table_get_id(
         world,
         (*it).table,
-        FLECS_IDEcsMemberRangesID_ as ecs_id_t,
+        FLECS_IDEcsMemberRangesID_ as ecs_id_t as ecs_id_t,
         (*it).offset,
     ) as *mut EcsMemberRanges;
     let mut i: ::core::ffi::c_int = 0;
@@ -2818,7 +2858,7 @@ unsafe extern "C" fn flecs_set_member_ranges(mut it: *mut ecs_iter_t) {
     let mut member: *mut EcsMember = ecs_table_get_id(
         world,
         (*it).table,
-        FLECS_IDEcsMemberID_ as ecs_id_t,
+        FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
         (*it).offset,
     ) as *mut EcsMember;
     if member.is_null() {
@@ -2844,7 +2884,7 @@ unsafe extern "C" fn flecs_member_range_overlaps(
     if memcmp(
         &raw const (*with).min as *const ::core::ffi::c_void,
         &raw const (*with).max as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int
     {
         return false_0 != 0;
@@ -2852,7 +2892,7 @@ unsafe extern "C" fn flecs_member_range_overlaps(
     if memcmp(
         &raw const (*range).min as *const ::core::ffi::c_void,
         &raw const (*range).max as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int
     {
         return false_0 != 0;
@@ -2866,8 +2906,11 @@ unsafe extern "C" fn flecs_type_is_number(
     mut world: *mut ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> bool {
-    let mut p: *const EcsPrimitive =
-        ecs_get_id(world, type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut p: *const EcsPrimitive = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     if p.is_null() {
         return false_0 != 0;
     }
@@ -2901,7 +2944,7 @@ unsafe extern "C" fn flecs_member_validate_ranges(
     if !(memcmp(
         &raw const (*range).min as *const ::core::ffi::c_void,
         &raw const (*range).max as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int)
     {
         ranges_set = true_0 != 0;
@@ -2936,7 +2979,7 @@ unsafe extern "C" fn flecs_member_validate_ranges(
             if !(memcmp(
                 &raw const (*error).min as *const ::core::ffi::c_void,
                 &raw const (*error).max as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<::core::ffi::c_double>(),
+                ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
             ) == 0 as ::core::ffi::c_int)
             {
                 ranges_set = true_0 != 0;
@@ -2990,7 +3033,7 @@ unsafe extern "C" fn flecs_member_validate_ranges(
                     if !(memcmp(
                         &raw const (*warning).min as *const ::core::ffi::c_void,
                         &raw const (*warning).max as *const ::core::ffi::c_void,
-                        ::core::mem::size_of::<::core::ffi::c_double>(),
+                        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
                     ) == 0 as ::core::ffi::c_int)
                     {
                         ranges_set = true_0 != 0;
@@ -3122,7 +3165,7 @@ unsafe extern "C" fn flecs_struct_create_member_entity(
     ecs_set_id(
         world,
         member_entity,
-        FLECS_IDEcsMemberID_ as ecs_id_t,
+        FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMember>() as size_t,
         &raw mut fresh1 as *const ::core::ffi::c_void,
     );
@@ -3135,7 +3178,7 @@ unsafe extern "C" fn flecs_struct_create_member_entity(
         ecs_set_id(
             world,
             member_entity,
-            FLECS_IDEcsMemberRangesID_ as ecs_id_t,
+            FLECS_IDEcsMemberRangesID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMemberRanges>() as size_t,
             &raw mut fresh2 as *const ::core::ffi::c_void,
         );
@@ -3219,7 +3262,7 @@ pub unsafe extern "C" fn ecs_struct_init(
                 let mut s: *mut EcsStruct = ecs_ensure_id(
                     world,
                     type_0,
-                    FLECS_IDEcsStructID_ as ecs_id_t,
+                    FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
                     ::core::mem::size_of::<EcsStruct>() as size_t,
                 ) as *mut EcsStruct;
                 if s.is_null() {
@@ -3263,10 +3306,10 @@ pub unsafe extern "C" fn ecs_struct_init(
                 {
                     current_block = 4783232669043560133;
                 } else {
-                    ecs_modified_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t);
+                    ecs_modified_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t);
                     current_block = 1608152415753874203;
                 }
-            } else if !ecs_has_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) {
+            } else if !ecs_has_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) {
                 current_block = 4783232669043560133;
             } else {
                 current_block = 1608152415753874203;
@@ -3293,7 +3336,7 @@ unsafe extern "C" fn flecs_struct_on_add_base(mut it: *mut ecs_iter_t) {
         world,
         ecs_field_id(it, 0 as int8_t) as uint32_t as ecs_entity_t,
     );
-    if !ecs_has_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t) {
+    if !ecs_has_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) {
         return;
     }
     let mut i: int32_t = 0;
@@ -3301,11 +3344,11 @@ unsafe extern "C" fn flecs_struct_on_add_base(mut it: *mut ecs_iter_t) {
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         let mut e: ecs_entity_t = *(*it).entities.offset(i as isize);
-        if ecs_owns_id(world, e, FLECS_IDEcsStructID_ as ecs_id_t) {
+        if ecs_owns_id(world, e, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) {
             let mut s: *mut EcsStruct = ecs_ensure_id(
                 world,
                 e,
-                FLECS_IDEcsStructID_ as ecs_id_t,
+                FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
                 ::core::mem::size_of::<EcsStruct>() as size_t,
             ) as *mut EcsStruct;
             if s.is_null() {
@@ -3367,7 +3410,7 @@ unsafe extern "C" fn flecs_struct_on_add_base(mut it: *mut ecs_iter_t) {
                 if flecs_struct_inherit(world, e, s) != 0 {
                     flecs_struct_layout(world, e, s, -(1 as int32_t), false_0 != 0, true_0 != 0);
                 }
-                ecs_modified_id((*it).stage, e, FLECS_IDEcsStructID_ as ecs_id_t);
+                ecs_modified_id((*it).stage, e, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t);
             }
         }
         i += 1;
@@ -3397,7 +3440,7 @@ pub unsafe extern "C" fn ecs_struct_get_member(
     mut name: *const ::core::ffi::c_char,
 ) -> *mut ecs_member_t {
     let mut s: *const EcsStruct =
-        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct;
     if s.is_null() {
         return ::core::ptr::null_mut::<ecs_member_t>();
     }
@@ -3421,7 +3464,7 @@ pub unsafe extern "C" fn ecs_struct_get_nth_member(
     mut i: int32_t,
 ) -> *mut ecs_member_t {
     let mut s: *const EcsStruct =
-        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct;
     if s.is_null() {
         return ::core::ptr::null_mut::<ecs_member_t>();
     }
@@ -3450,7 +3493,7 @@ pub unsafe extern "C" fn flecs_meta_struct_init(mut world: *mut ecs_world_t) {
         world,
         member,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh4: ecs_component_desc_t = ecs_component_desc_t {
@@ -3504,7 +3547,7 @@ pub unsafe extern "C" fn flecs_meta_struct_init(mut world: *mut ecs_world_t) {
         world,
         member_ranges,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh6: ecs_component_desc_t = ecs_component_desc_t {
@@ -3558,7 +3601,7 @@ pub unsafe extern "C" fn flecs_meta_struct_init(mut world: *mut ecs_world_t) {
         world,
         struct_component,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh8: ecs_component_desc_t = ecs_component_desc_t {
@@ -3723,7 +3766,7 @@ pub unsafe extern "C" fn flecs_meta_struct_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsMemberID_ as ecs_id_t,
+                    id: FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -4404,7 +4447,7 @@ pub unsafe extern "C" fn flecs_meta_struct_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsMemberRangesID_ as ecs_id_t,
+                    id: FLECS_IDEcsMemberRangesID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -5086,7 +5129,7 @@ pub unsafe extern "C" fn flecs_meta_struct_init(mut world: *mut ecs_world_t) {
             terms: [
                 ecs_term_t {
                     id: ECS_PAIR
-                        | (EcsIsA << 32 as ::core::ffi::c_int)
+                        | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                     src: ecs_term_ref_t {
                         id: 0,
@@ -5765,7 +5808,7 @@ pub unsafe extern "C" fn flecs_meta_struct_init(mut world: *mut ecs_world_t) {
         world,
         FLECS_IDEcsStructID_,
         ECS_PAIR
-            | (EcsWith << 32 as ::core::ffi::c_int)
+            | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(FLECS_IDEcsComponentID_ as uint32_t as ecs_id_t),
     );
 }

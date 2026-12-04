@@ -362,11 +362,11 @@ unsafe extern "C" fn posix_thread_new(
     {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
-    return thread as uintptr_t;
+    return thread as uintptr_t as ecs_os_thread_t;
 }
 unsafe extern "C" fn posix_thread_join(mut thread: ecs_os_thread_t) -> *mut ::core::ffi::c_void {
     let mut arg: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
-    let mut thr: *mut pthread_t = thread as *mut pthread_t;
+    let mut thr: *mut pthread_t = thread as uintptr_t as *mut pthread_t;
     pthread_join(*thr, &raw mut arg);
     ecs_os_api.free_.expect("non-null function pointer")(thr as *mut ::core::ffi::c_void);
     return arg;
@@ -409,7 +409,7 @@ unsafe extern "C" fn posix_mutex_new() -> ecs_os_mutex_t {
     if pthread_mutex_init(mutex, ::core::ptr::null::<pthread_mutexattr_t>()) != 0 {
         abort();
     }
-    return mutex as uintptr_t;
+    return mutex as uintptr_t as ecs_os_mutex_t;
 }
 unsafe extern "C" fn posix_mutex_free(mut m: ecs_os_mutex_t) {
     let mut mutex: *mut pthread_mutex_t = m as intptr_t as *mut pthread_mutex_t;
@@ -435,7 +435,7 @@ unsafe extern "C" fn posix_cond_new() -> ecs_os_cond_t {
     if pthread_cond_init(cond, ::core::ptr::null::<pthread_condattr_t>()) != 0 {
         abort();
     }
-    return cond as uintptr_t;
+    return cond as uintptr_t as ecs_os_cond_t;
 }
 unsafe extern "C" fn posix_cond_free(mut c: ecs_os_cond_t) {
     let mut cond: *mut pthread_cond_t = c as intptr_t as *mut pthread_cond_t;
@@ -474,7 +474,7 @@ unsafe extern "C" fn posix_time_setup() {
         tv_sec: 0,
         tv_nsec: 0,
     };
-    clock_gettime(CLOCK_MONOTONIC, &raw mut ts);
+    clock_gettime(CLOCK_MONOTONIC as clockid_t, &raw mut ts);
     posix_time_start = (ts.tv_sec as uint64_t)
         .wrapping_mul(1000000000 as uint64_t)
         .wrapping_add(ts.tv_nsec as uint64_t);
@@ -571,7 +571,7 @@ unsafe extern "C" fn posix_time_now() -> uint64_t {
         tv_sec: 0,
         tv_nsec: 0,
     };
-    clock_gettime(CLOCK_MONOTONIC, &raw mut ts);
+    clock_gettime(CLOCK_MONOTONIC as clockid_t, &raw mut ts);
     now = (ts.tv_sec as uint64_t)
         .wrapping_mul(1000 as uint64_t)
         .wrapping_mul(1000 as uint64_t)
@@ -580,7 +580,7 @@ unsafe extern "C" fn posix_time_now() -> uint64_t {
     return now;
 }
 unsafe extern "C" fn posix_dlopen(mut libname: *const ::core::ffi::c_char) -> ecs_os_dl_t {
-    return dlopen(libname, RTLD_NOW) as uintptr_t;
+    return dlopen(libname, RTLD_NOW) as uintptr_t as ecs_os_dl_t;
 }
 unsafe extern "C" fn posix_dlproc(
     mut lib: ecs_os_dl_t,
@@ -589,11 +589,11 @@ unsafe extern "C" fn posix_dlproc(
     let mut u: C2RustUnnamed = C2RustUnnamed {
         obj: ::core::ptr::null_mut::<::core::ffi::c_void>(),
     };
-    u.obj = dlsym(lib as *mut ::core::ffi::c_void, procname);
+    u.obj = dlsym(lib as uintptr_t as *mut ::core::ffi::c_void, procname);
     return u.fn_0;
 }
 unsafe extern "C" fn posix_dlclose(mut lib: ecs_os_dl_t) {
-    dlclose(lib as *mut ::core::ffi::c_void);
+    dlclose(lib as uintptr_t as *mut ::core::ffi::c_void);
 }
 #[no_mangle]
 pub unsafe extern "C" fn ecs_set_os_api_impl() {

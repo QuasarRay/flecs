@@ -1523,9 +1523,11 @@ unsafe extern "C" fn flecs_set_array(mut it: *mut ecs_iter_t) {
             );
         } else {
             flecs_meta_detect_cycles(world, elem_type, e);
-            let mut elem_ptr: *const EcsComponent =
-                ecs_get_id(world, elem_type, FLECS_IDEcsComponentID_ as ecs_id_t)
-                    as *const EcsComponent;
+            let mut elem_ptr: *const EcsComponent = ecs_get_id(
+                world,
+                elem_type,
+                FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsComponent;
             if elem_ptr.is_null() {
                 ecs_log_(
                     -(3 as int32_t),
@@ -1536,7 +1538,7 @@ unsafe extern "C" fn flecs_set_array(mut it: *mut ecs_iter_t) {
                         as *const ::core::ffi::c_char,
                     ecs_get_name(world, e),
                 );
-            } else if ecs_get_type_info(world, elem_type as ecs_id_t).is_null() {
+            } else if ecs_get_type_info(world, elem_type as ecs_id_t as ecs_id_t).is_null() {
                 ecs_log_(
                     -(3 as int32_t),
                     b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/array_ts.c\0"
@@ -1551,7 +1553,7 @@ unsafe extern "C" fn flecs_set_array(mut it: *mut ecs_iter_t) {
                     (*it).stage,
                     e,
                     EcsArrayType,
-                    (*elem_ptr).size * elem_count as ecs_size_t,
+                    (*elem_ptr).size * elem_count as ecs_size_t as ecs_size_t,
                     (*elem_ptr).alignment,
                 ) != 0;
             }
@@ -1591,8 +1593,11 @@ unsafe extern "C" fn flecs_set_vector(mut it: *mut ecs_iter_t) {
                     as *const ::core::ffi::c_char,
                 ecs_get_name(world, e),
             );
-        } else if (ecs_get_id(world, elem_type, FLECS_IDEcsComponentID_ as ecs_id_t)
-            as *const EcsComponent)
+        } else if (ecs_get_id(
+            world,
+            elem_type,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent)
             .is_null()
         {
             ecs_log_(
@@ -1604,7 +1609,7 @@ unsafe extern "C" fn flecs_set_vector(mut it: *mut ecs_iter_t) {
                     as *const ::core::ffi::c_char,
                 ecs_get_name(world, e),
             );
-        } else if ecs_get_type_info(world, elem_type as ecs_id_t).is_null() {
+        } else if ecs_get_type_info(world, elem_type as ecs_id_t as ecs_id_t).is_null() {
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/array_ts.c\0"
@@ -1647,7 +1652,7 @@ pub unsafe extern "C" fn ecs_array_init(
     ecs_set_id(
         world,
         t,
-        FLECS_IDEcsArrayID_ as ecs_id_t,
+        FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsArray>() as size_t,
         &raw mut fresh0 as *const ::core::ffi::c_void,
     );
@@ -1674,7 +1679,7 @@ pub unsafe extern "C" fn ecs_vector_init(
     ecs_set_id(
         world,
         t,
-        FLECS_IDEcsVectorID_ as ecs_id_t,
+        FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsVector>() as size_t,
         &raw mut fresh1 as *const ::core::ffi::c_void,
     );
@@ -1698,7 +1703,7 @@ pub unsafe extern "C" fn flecs_meta_array_init(mut world: *mut ecs_world_t) {
         world,
         array,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh3: ecs_component_desc_t = ecs_component_desc_t {
@@ -1752,7 +1757,7 @@ pub unsafe extern "C" fn flecs_meta_array_init(mut world: *mut ecs_world_t) {
         world,
         vector,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh5: ecs_component_desc_t = ecs_component_desc_t {
@@ -1798,7 +1803,7 @@ pub unsafe extern "C" fn flecs_meta_array_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsArrayID_ as ecs_id_t,
+                    id: FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -2479,7 +2484,7 @@ pub unsafe extern "C" fn flecs_meta_array_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsVectorID_ as ecs_id_t,
+                    id: FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),

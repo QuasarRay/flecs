@@ -3597,7 +3597,8 @@ unsafe extern "C" fn flecs_script_eval_pair_scope_enter(
         let mut value: *mut ecs_value_t =
             flecs_script_with_append(v, ::core::ptr::null::<ecs_type_info_t>());
         (*value).type_0 = (ECS_PAIR
-            | (first << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t))
+            | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(second as uint32_t as ecs_id_t))
             as ecs_entity_t;
         (*value).ptr = NULL;
         (*v).with_relationship_sp = ecs_vec_count(&raw mut (*(*v).r).with) - 1 as int32_t;
@@ -3649,7 +3650,8 @@ unsafe extern "C" fn flecs_script_eval_pair_scope_enter(
         };
         (*state).second = (*value_0).type_0 as uint32_t as ecs_entity_t;
         (*value_0).type_0 = (ECS_PAIR
-            | (first << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t))
+            | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(second as uint32_t as ecs_id_t))
             as ecs_entity_t;
         (*value_0).ptr = NULL;
     }
@@ -3705,7 +3707,8 @@ unsafe extern "C" fn flecs_ir_regs_ensure(mut vm: *mut ecs_script_ir_vm_t, mut c
     };
     (*vm).regs = ecs_os_api.realloc_.expect("non-null function pointer")(
         (*vm).regs as *mut ::core::ffi::c_void,
-        ::core::mem::size_of::<ecs_script_ir_reg_t>() as ecs_size_t * new_count as ecs_size_t,
+        ::core::mem::size_of::<ecs_script_ir_reg_t>() as ecs_size_t
+            * new_count as ecs_size_t as ecs_size_t,
     ) as *mut ecs_script_ir_reg_t;
     memset(
         (*vm).regs.offset((*vm).reg_count as isize) as *mut ecs_script_ir_reg_t
@@ -3729,9 +3732,9 @@ unsafe extern "C" fn flecs_ir_arena_alloc(
             FLECS_IR_SCRATCH_SIZE as int32_t
         };
         (*arena).size = if size > initial { size } else { initial };
-        (*arena).data =
-            ecs_os_api.malloc_.expect("non-null function pointer")((*arena).size as ecs_size_t)
-                as *mut ::core::ffi::c_char;
+        (*arena).data = ecs_os_api.malloc_.expect("non-null function pointer")(
+            (*arena).size as ecs_size_t as ecs_size_t,
+        ) as *mut ::core::ffi::c_char;
     }
     let mut top: int32_t = (*arena).top + (align - 1 as int32_t) & !(align - 1 as int32_t);
     if top + size <= (*arena).size {
@@ -3739,7 +3742,7 @@ unsafe extern "C" fn flecs_ir_arena_alloc(
         return (*arena).data.offset(top as isize) as *mut ::core::ffi::c_void;
     }
     let mut ptr: *mut ::core::ffi::c_void =
-        ecs_os_api.malloc_.expect("non-null function pointer")(size as ecs_size_t);
+        ecs_os_api.malloc_.expect("non-null function pointer")(size as ecs_size_t as ecs_size_t);
     let ref mut fresh1 = *(ecs_vec_append(
         ::core::ptr::null_mut::<ecs_allocator_t>(),
         &raw mut (*arena).heap,
@@ -3819,8 +3822,8 @@ unsafe extern "C" fn flecs_ir_var_alloc(
     let mut ptr: *mut ::core::ffi::c_void = flecs_ir_arena_alloc(
         vm,
         &raw mut (*vm).vscratch,
-        (*ti).size as int32_t,
-        (*ti).alignment as int32_t,
+        (*ti).size as int32_t as int32_t,
+        (*ti).alignment as int32_t as int32_t,
     );
     if (*ti).hooks.ctor.is_some() {
         (*ti).hooks.ctor.expect("non-null function pointer")(ptr, 1 as int32_t, ti);
@@ -3862,8 +3865,8 @@ unsafe extern "C" fn flecs_ir_reg_alloc_w_init(
     let mut ptr: *mut ::core::ffi::c_void = flecs_ir_arena_alloc(
         vm,
         &raw mut (*vm).scratch,
-        (*ti).size as int32_t,
-        (*ti).alignment as int32_t,
+        (*ti).size as int32_t as int32_t,
+        (*ti).alignment as int32_t as int32_t,
     );
     if init {
         if (*ti).hooks.ctor.is_some() {
@@ -4435,7 +4438,7 @@ unsafe extern "C" fn flecs_ir_id_get(
         };
         if first != 0 && first != EcsWildcard && first != EcsAny {
             if !(*desc).has_second {
-                *out = (*desc).flag | first as ecs_id_t;
+                *out = (*desc).flag | first as ecs_id_t as ecs_id_t;
                 return 0 as ::core::ffi::c_int;
             }
             if (*desc).second_reg == -(1 as int32_t) && (*desc).second_sp == -(1 as int32_t) {
@@ -4447,7 +4450,7 @@ unsafe extern "C" fn flecs_ir_id_get(
                 if second != 0 && second != EcsWildcard && second != EcsAny {
                     *out = (*desc).flag
                         | (ECS_PAIR
-                            | (first << 32 as ::core::ffi::c_int)
+                            | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
                                 .wrapping_add(second as uint32_t as ecs_id_t));
                     return 0 as ::core::ffi::c_int;
                 }
@@ -4495,8 +4498,8 @@ unsafe extern "C" fn flecs_ir_id_cache(
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong)
         && ecs_has_id(
             (*vm).v.world,
-            id as ecs_entity_t,
-            FLECS_IDEcsScriptVisitorID_ as ecs_id_t,
+            id as ecs_entity_t as ecs_entity_t,
+            FLECS_IDEcsScriptVisitorID_ as ecs_id_t as ecs_id_t,
         ) as ::core::ffi::c_int
             != 0;
     let mut cr: *mut ecs_component_record_t = flecs_components_get((*vm).v.world, id);
@@ -4556,15 +4559,17 @@ unsafe extern "C" fn flecs_ir_component_visitor(
     if (*op).flags as ::core::ffi::c_uint & EcsIrVisitorStatic != 0 {
         visitor = ecs_get_id(
             (*v).world,
-            id as ecs_entity_t,
-            FLECS_IDEcsScriptVisitorID_ as ecs_id_t,
+            id as ecs_entity_t as ecs_entity_t,
+            FLECS_IDEcsScriptVisitorID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsScriptVisitor;
     } else if !(id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
         == ECS_PAIR as ::core::ffi::c_ulonglong
         || id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong)
     {
-        if (*node).id.interface != 0 && !ecs_is_alive((*v).world, id as ecs_entity_t) {
+        if (*node).id.interface != 0
+            && !ecs_is_alive((*v).world, id as ecs_entity_t as ecs_entity_t)
+        {
             return 0 as ::core::ffi::c_int;
         }
         if (*desc).cache_id != id {
@@ -4573,8 +4578,8 @@ unsafe extern "C" fn flecs_ir_component_visitor(
         if (*desc).cache_visitor {
             visitor = ecs_get_id(
                 (*v).world,
-                id as ecs_entity_t,
-                FLECS_IDEcsScriptVisitorID_ as ecs_id_t,
+                id as ecs_entity_t as ecs_entity_t,
+                FLECS_IDEcsScriptVisitorID_ as ecs_id_t as ecs_id_t,
             ) as *const EcsScriptVisitor;
         }
     }
@@ -4995,7 +5000,7 @@ unsafe extern "C" fn flecs_ir_for_enter(
                 == FlecsScriptForRange as ::core::ffi::c_int as ::core::ffi::c_uint
         {
             let mut ti: *const ecs_type_info_t =
-                ecs_get_type_info((*v).world, (*var).value.type_0 as ecs_id_t);
+                ecs_get_type_info((*v).world, (*var).value.type_0 as ecs_id_t as ecs_id_t);
             if ti.is_null() {
                 ecs_assert_log_(
                     7 as int32_t,
@@ -5064,7 +5069,7 @@ unsafe extern "C" fn flecs_ir_const_end(
     };
     let mut ti: *const ecs_type_info_t = (*op).imm.ptr as *const ecs_type_info_t;
     if ti.is_null() {
-        ti = ecs_get_type_info((*v).world, type_0 as ecs_id_t);
+        ti = ecs_get_type_info((*v).world, type_0 as ecs_id_t as ecs_id_t);
     }
     if ti.is_null() {
         (*frame).state = 0 as int16_t;
@@ -5208,7 +5213,7 @@ unsafe extern "C" fn flecs_ir_assign(
     let mut reg: *mut ecs_script_ir_reg_t =
         (*vm).regs.offset(((*vm).reg_base + (*op).a) as isize) as *mut ecs_script_ir_reg_t;
     let mut ti: *const ecs_type_info_t =
-        ecs_get_type_info((*v).world, (*node).eval_type as ecs_id_t);
+        ecs_get_type_info((*v).world, (*node).eval_type as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -5314,9 +5319,9 @@ unsafe extern "C" fn flecs_ir_load_global(
 ) -> ::core::ffi::c_int {
     let mut node: *const ecs_expr_node_t = (*op).node as *const ecs_expr_node_t;
     let mut component: ecs_id_t = if (*op).flags as ::core::ffi::c_uint & EcsIrGlobalMut != 0 {
-        FLECS_IDEcsScriptMutVarID_ as ecs_id_t
+        FLECS_IDEcsScriptMutVarID_ as ecs_id_t as ecs_id_t
     } else {
-        FLECS_IDEcsScriptConstVarID_ as ecs_id_t
+        FLECS_IDEcsScriptConstVarID_ as ecs_id_t as ecs_id_t
     };
     let mut ptr: *const EcsScriptConstVar =
         ecs_get_id((*vm).v.world, (*op).imm.entity, component) as *const EcsScriptConstVar;
@@ -5574,7 +5579,7 @@ unsafe extern "C" fn flecs_ir_binary_i64(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh9 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<int64_t>(),
+                    ::core::mem::size_of::<int64_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as int64_t) as ::core::ffi::c_int
@@ -5710,7 +5715,7 @@ unsafe extern "C" fn flecs_ir_binary_i32(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh10 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<int32_t>(),
+                    ::core::mem::size_of::<int32_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as int32_t) as ::core::ffi::c_int
@@ -5818,7 +5823,7 @@ unsafe extern "C" fn flecs_ir_binary_f64(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh3 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<::core::ffi::c_double>(),
+                    ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as ::core::ffi::c_int as ::core::ffi::c_double) as ::core::ffi::c_int
@@ -5926,7 +5931,7 @@ unsafe extern "C" fn flecs_ir_binary_f32(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh4 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<::core::ffi::c_float>(),
+                    ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as ::core::ffi::c_int as ::core::ffi::c_float) as ::core::ffi::c_int
@@ -6062,7 +6067,7 @@ unsafe extern "C" fn flecs_ir_binary_i8(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh12 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<int64_t>(),
+                    ::core::mem::size_of::<int64_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as int64_t) as ::core::ffi::c_int
@@ -6198,7 +6203,7 @@ unsafe extern "C" fn flecs_ir_binary_i16(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh11 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<int64_t>(),
+                    ::core::mem::size_of::<int64_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as int64_t) as ::core::ffi::c_int
@@ -6334,7 +6339,7 @@ unsafe extern "C" fn flecs_ir_binary_u8(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh8 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<uint64_t>(),
+                    ::core::mem::size_of::<uint64_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as uint64_t) as ::core::ffi::c_int
@@ -6470,7 +6475,7 @@ unsafe extern "C" fn flecs_ir_binary_u16(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh7 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<uint64_t>(),
+                    ::core::mem::size_of::<uint64_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as uint64_t) as ::core::ffi::c_int
@@ -6606,7 +6611,7 @@ unsafe extern "C" fn flecs_ir_binary_u32(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh6 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<uint64_t>(),
+                    ::core::mem::size_of::<uint64_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as uint64_t) as ::core::ffi::c_int
@@ -6742,7 +6747,7 @@ unsafe extern "C" fn flecs_ir_binary_u64(
                 (memcmp(
                     &raw mut r as *const ::core::ffi::c_void,
                     &raw mut fresh5 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<uint64_t>(),
+                    ::core::mem::size_of::<uint64_t>() as size_t,
                 ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
             } else {
                 (r == 0 as uint64_t) as ::core::ffi::c_int
@@ -7240,8 +7245,8 @@ unsafe extern "C" fn flecs_ir_await_launch(
     let mut argv: *mut ecs_value_t = if count != 0 {
         alloca_allocations.push(::std::vec::from_elem(
             0,
-            (::core::mem::size_of::<ecs_value_t>() as ecs_size_t * count as ecs_size_t) as size_t
-                as usize,
+            (::core::mem::size_of::<ecs_value_t>() as ecs_size_t
+                * count as ecs_size_t as ecs_size_t) as size_t as usize,
         ));
         alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
             as *mut ecs_value_t
@@ -7283,7 +7288,7 @@ unsafe extern "C" fn flecs_ir_await_poll(
         let mut var: *mut ecs_script_var_t =
             ecs_script_vars_declare((*v).vars, ::core::ptr::null::<::core::ffi::c_char>());
         let mut ti: *const ecs_type_info_t =
-            ecs_get_type_info((*v).world, (*value).type_0 as ecs_id_t);
+            ecs_get_type_info((*v).world, (*value).type_0 as ecs_id_t as ecs_id_t);
         (*var).value.type_0 = (*value).type_0;
         (*var).value.ptr = flecs_ir_var_alloc(vm, ti);
         (*var).type_info = ti;
@@ -7474,7 +7479,7 @@ unsafe extern "C" fn flecs_ir_exec(
                             reg,
                             (*result).type_0,
                             (*result).ptr,
-                            ecs_get_type_info((*v).world, (*result).type_0 as ecs_id_t),
+                            ecs_get_type_info((*v).world, (*result).type_0 as ecs_id_t as ecs_id_t),
                         ) != 0
                         {
                             flecs_expr_visit_error_(
@@ -8022,7 +8027,8 @@ unsafe extern "C" fn flecs_ir_exec(
                 i_0 = 0 as ::core::ffi::c_int as int32_t;
                 while i_0 < (*node_1).count {
                     memcpy(
-                        (out as uintptr_t).wrapping_add((i_0 * size as int32_t) as uintptr_t)
+                        (out as uintptr_t)
+                            .wrapping_add((i_0 * size as int32_t as int32_t) as uintptr_t)
                             as *mut ::core::ffi::c_void,
                         ((*src_1).value.ptr as uintptr_t)
                             .wrapping_add((*node_1).src[i_0 as usize] as uintptr_t)
@@ -8439,7 +8445,7 @@ unsafe extern "C" fn flecs_ir_vm_setup(
     memset(
         &raw mut (*vm).frames as *mut *mut ecs_script_ir_frame_t as *mut ::core::ffi::c_void,
         0 as ::core::ffi::c_int,
-        ::core::mem::size_of::<[*mut ecs_script_ir_frame_t; 25]>(),
+        ::core::mem::size_of::<[*mut ecs_script_ir_frame_t; 25]>() as size_t,
     );
     flecs_ir_arena_init(&raw mut (*vm).scratch);
     flecs_ir_arena_init(&raw mut (*vm).vscratch);

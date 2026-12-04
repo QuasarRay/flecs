@@ -2037,7 +2037,7 @@ unsafe extern "C" fn flecs_meta_detect_cycles_w_stack(
     ) as *mut ecs_entity_t)
         .offset(0 as ::core::ffi::c_int as isize) = type_0;
     let mut struct_info: *const EcsStruct =
-        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct;
     if !struct_info.is_null() {
         let mut members: *mut ecs_member_t =
             ecs_vec_first(&raw const (*struct_info).members) as *mut ecs_member_t;
@@ -2056,7 +2056,7 @@ unsafe extern "C" fn flecs_meta_detect_cycles_w_stack(
         }
     }
     let mut array_info: *const EcsArray =
-        ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
+        ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t) as *const EcsArray;
     if !array_info.is_null() {
         if flecs_meta_detect_cycles_w_stack(world, (*array_info).type_0, target, visited) {
             return true_0 != 0;
@@ -2187,10 +2187,10 @@ pub unsafe extern "C" fn flecs_init_type(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if !ti.is_null() && (*ti).hooks.flags & ECS_TYPE_HOOK_IN_USE != 0 {
         let mut t: *const EcsType =
-            ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+            ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
         if !(t.is_null() || (*t).existing as ::core::ffi::c_int != 0) {
             ecs_assert_log_(
                 1 as int32_t,
@@ -2227,13 +2227,16 @@ pub unsafe extern "C" fn flecs_init_type(
     let mut meta_type: *mut EcsType = ecs_ensure_id(
         stage,
         type_0,
-        FLECS_IDEcsTypeID_ as ecs_id_t,
+        FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsType>() as size_t,
     ) as *mut EcsType;
     if (*meta_type).kind as ::core::ffi::c_uint == 0 as ::core::ffi::c_uint {
         (*meta_type).kind = kind;
-        let mut cptr: *const EcsComponent =
-            ecs_get_id(world, type_0, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+        let mut cptr: *const EcsComponent = ecs_get_id(
+            world,
+            type_0,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent;
         (*meta_type).existing = !cptr.is_null() && (*cptr).size != 0 as ecs_size_t;
         let mut ti_0: *mut ecs_type_info_t = flecs_type_info_ensure(world, type_0);
         if (*meta_type).existing {
@@ -2252,7 +2255,8 @@ pub unsafe extern "C" fn flecs_init_type(
                 == EcsEnumType as ::core::ffi::c_int as ::core::ffi::c_uint
             {
                 let mut enum_info: *const EcsEnum =
-                    ecs_get_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t) as *const EcsEnum;
+                    ecs_get_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsEnum;
                 if enum_info.is_null() {
                     ecs_assert_log_(
                         7 as int32_t,
@@ -2339,15 +2343,22 @@ pub unsafe extern "C" fn flecs_init_type(
         let mut comp: *mut EcsComponent = ecs_ensure_id(
             stage,
             type_0,
-            FLECS_IDEcsComponentID_ as ecs_id_t,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsComponent>() as size_t,
         ) as *mut EcsComponent;
         (*comp).size = size;
         (*comp).alignment = alignment;
-        ecs_modified_id(stage, type_0, FLECS_IDEcsComponentID_ as ecs_id_t);
+        ecs_modified_id(
+            stage,
+            type_0,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        );
     } else {
-        let mut comp_0: *const EcsComponent =
-            ecs_get_id(world, type_0, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+        let mut comp_0: *const EcsComponent = ecs_get_id(
+            world,
+            type_0,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent;
         if (*comp_0).size != 0 {
             if (*comp_0).size < size {
                 ecs_log_(
@@ -2395,7 +2406,7 @@ pub unsafe extern "C" fn flecs_init_type(
             (*meta_type).partial = (*comp_0).size != size;
         }
     }
-    ecs_modified_id(stage, type_0, FLECS_IDEcsTypeID_ as ecs_id_t);
+    ecs_modified_id(stage, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t);
     return 0 as ::core::ffi::c_int;
 }
 #[no_mangle]
@@ -2499,7 +2510,7 @@ pub unsafe extern "C" fn FlecsMetaImport(mut world: *mut ecs_world_t) {
         world,
         FLECS_IDEcsTypeSerializerID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh2: ecs_entity_desc_t = ecs_entity_desc_t {
@@ -2517,7 +2528,7 @@ pub unsafe extern "C" fn FlecsMetaImport(mut world: *mut ecs_world_t) {
         world,
         type_component,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh3: ecs_component_desc_t = ecs_component_desc_t {
@@ -2650,7 +2661,7 @@ pub unsafe extern "C" fn FlecsMetaImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsTypeID_ as ecs_id_t,
+                    id: FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3333,7 +3344,7 @@ pub unsafe extern "C" fn FlecsMetaImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsTypeID_ as ecs_id_t,
+                    id: FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),

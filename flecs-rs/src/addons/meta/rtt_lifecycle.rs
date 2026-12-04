@@ -1674,7 +1674,7 @@ unsafe extern "C" fn flecs_rtt_default_copy(
     memcpy(
         dst_ptr,
         src_ptr,
-        (count * (*type_info).size as int32_t) as size_t,
+        (count * (*type_info).size as int32_t as int32_t) as size_t,
     );
 }
 unsafe extern "C" fn flecs_rtt_default_move(
@@ -1718,11 +1718,13 @@ unsafe extern "C" fn flecs_rtt_struct_action(
                 members.offset(i as isize) as *const ecs_rtt_call_data_t;
             let mut mt: *const ecs_type_info_t = (*m).type_info;
             let mut dst: *mut ::core::ffi::c_void = (ptr as uintptr_t).wrapping_add(
-                ((*ti).size * j as ecs_size_t + (*m).offset as ecs_size_t) as uintptr_t,
+                ((*ti).size * j as ecs_size_t as ecs_size_t
+                    + (*m).offset as ecs_size_t as ecs_size_t) as uintptr_t,
             ) as *mut ::core::ffi::c_void;
             let mut from: *const ::core::ffi::c_void = if !src.is_null() {
                 (src as uintptr_t).wrapping_add(
-                    ((*ti).size * j as ecs_size_t + (*m).offset as ecs_size_t) as uintptr_t,
+                    ((*ti).size * j as ecs_size_t as ecs_size_t
+                        + (*m).offset as ecs_size_t as ecs_size_t) as uintptr_t,
                 ) as *mut ::core::ffi::c_void
             } else {
                 NULL
@@ -1812,10 +1814,10 @@ unsafe extern "C" fn flecs_rtt_struct_action(
                     let mut e: int32_t = 0 as int32_t;
                     while e < (*m).count {
                         let mut a: *const ::core::ffi::c_void = (dst as uintptr_t)
-                            .wrapping_add(((*mt).size * e as ecs_size_t) as uintptr_t)
+                            .wrapping_add(((*mt).size * e as ecs_size_t as ecs_size_t) as uintptr_t)
                             as *mut ::core::ffi::c_void;
                         let mut b: *const ::core::ffi::c_void = (from as uintptr_t)
-                            .wrapping_add(((*mt).size * e as ecs_size_t) as uintptr_t)
+                            .wrapping_add(((*mt).size * e as ecs_size_t as ecs_size_t) as uintptr_t)
                             as *mut ::core::ffi::c_void;
                         let mut result: ::core::ffi::c_int = if action as ::core::ffi::c_uint
                             == FlecsRttEquals as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -1991,7 +1993,8 @@ unsafe extern "C" fn flecs_rtt_struct_members(
     let mut i: int32_t = 0 as int32_t;
     while i < member_count {
         let mut member: *const ecs_member_t = members.offset(i as isize) as *const ecs_member_t;
-        let mut mt: *const ecs_type_info_t = ecs_get_type_info(world, (*member).type_0 as ecs_id_t);
+        let mut mt: *const ecs_type_info_t =
+            ecs_get_type_info(world, (*member).type_0 as ecs_id_t as ecs_id_t);
         if !(mt.is_null() || mt == ti) {
             let mut data: *mut ecs_rtt_call_data_t = ecs_vec_append(
                 ::core::ptr::null_mut::<ecs_allocator_t>(),
@@ -2237,10 +2240,10 @@ unsafe extern "C" fn flecs_rtt_vector_copy(
     let mut i: int32_t = 0 as int32_t;
     while i < count {
         let mut src: *const ecs_vec_t = (src_ptr as uintptr_t)
-            .wrapping_add(((*type_info).size * i as ecs_size_t) as uintptr_t)
+            .wrapping_add(((*type_info).size * i as ecs_size_t as ecs_size_t) as uintptr_t)
             as *mut ::core::ffi::c_void as *const ecs_vec_t;
         let mut dst: *mut ecs_vec_t = (dst_ptr as uintptr_t)
-            .wrapping_add(((*type_info).size * i as ecs_size_t) as uintptr_t)
+            .wrapping_add(((*type_info).size * i as ecs_size_t as ecs_size_t) as uintptr_t)
             as *mut ::core::ffi::c_void as *mut ecs_vec_t;
         ecs_vec_init_if(dst, (*ti).size);
         let mut src_count: int32_t = ecs_vec_count(src);
@@ -2422,7 +2425,8 @@ unsafe extern "C" fn flecs_rtt_map_copy(
             while ecs_map_next(&raw mut it) {
                 let mut val: *mut ecs_map_val_t = ecs_map_ensure(
                     dst_map,
-                    *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t,
+                    *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t
+                        as ecs_map_key_t,
                 );
                 let mut dst_value: *mut ::core::ffi::c_void =
                     ::core::ptr::null_mut::<::core::ffi::c_void>();
@@ -2491,7 +2495,7 @@ unsafe extern "C" fn flecs_rtt_map_cmp(
     let mut it: ecs_map_iter_t = ecs_map_iter(a);
     while ecs_map_next(&raw mut it) {
         let mut key: ecs_map_key_t =
-            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t;
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t;
         if key <= first_key && ecs_map_get(b, key).is_null() {
             first_key = key;
             different_keys = true_0 != 0;
@@ -2501,7 +2505,7 @@ unsafe extern "C" fn flecs_rtt_map_cmp(
         it = ecs_map_iter(b);
         while ecs_map_next(&raw mut it) {
             let mut key_0: ecs_map_key_t =
-                *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t;
+                *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t;
             if key_0 < first_key && ecs_map_get(a, key_0).is_null() {
                 return 1 as ::core::ffi::c_int;
             }
@@ -2513,7 +2517,7 @@ unsafe extern "C" fn flecs_rtt_map_cmp(
     it = ecs_map_iter(a);
     while ecs_map_next(&raw mut it) {
         let mut key_1: ecs_map_key_t =
-            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t;
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t;
         if key_1 <= first_key {
             let mut cmp: ::core::ffi::c_int = flecs_type_info_cmp(
                 flecs_rtt_map_value_ptr(
@@ -2565,7 +2569,7 @@ unsafe extern "C" fn flecs_rtt_map_equals(
             it.res.offset(1 as ::core::ffi::c_int as isize) as *mut ecs_map_val_t;
         let mut val_b: *mut ecs_map_val_t = ecs_map_get(
             map_b,
-            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t,
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t,
         );
         if val_b.is_null() {
             return false_0 != 0;
@@ -2590,7 +2594,7 @@ unsafe extern "C" fn flecs_rtt_collection_hooks(
 ) {
     let mut ti: *const ecs_type_info_t = if ecs_is_alive(world, element) as ::core::ffi::c_int != 0
     {
-        ecs_get_type_info(world, element as ecs_id_t)
+        ecs_get_type_info(world, element as ecs_id_t as ecs_id_t)
     } else {
         ::core::ptr::null::<ecs_type_info_t>()
     };
@@ -2789,7 +2793,8 @@ unsafe extern "C" fn flecs_rtt_gen_struct_hook(
         }
         i += 1;
     }
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, component as ecs_id_t);
+    let mut ti: *const ecs_type_info_t =
+        ecs_get_type_info(world, component as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2870,8 +2875,10 @@ unsafe extern "C" fn flecs_rtt_gen_collection_hook(
     if element == 0 || element == component || flecs_rtt_ensure_hook(world, element, equals) != 0 {
         return -(1 as ::core::ffi::c_int);
     }
-    let mut element_ti: *const ecs_type_info_t = ecs_get_type_info(world, element as ecs_id_t);
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, component as ecs_id_t);
+    let mut element_ti: *const ecs_type_info_t =
+        ecs_get_type_info(world, element as ecs_id_t as ecs_id_t);
+    let mut ti: *const ecs_type_info_t =
+        ecs_get_type_info(world, component as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2916,7 +2923,7 @@ unsafe extern "C" fn flecs_rtt_ensure_hook(
     mut type_0: ecs_entity_t,
     mut equals: bool,
 ) -> ::core::ffi::c_int {
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         return -(1 as ::core::ffi::c_int);
     }
@@ -2924,14 +2931,15 @@ unsafe extern "C" fn flecs_rtt_ensure_hook(
         return 0 as ::core::ffi::c_int;
     }
     let mut type_ptr: *const EcsType =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if type_ptr.is_null() {
         return -(1 as ::core::ffi::c_int);
     }
     match (*type_ptr).kind as ::core::ffi::c_uint {
         3 => {
             let mut st: *const EcsStruct =
-                ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+                ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsStruct;
             return if !st.is_null() {
                 flecs_rtt_gen_struct_hook(
                     world,
@@ -2946,7 +2954,8 @@ unsafe extern "C" fn flecs_rtt_ensure_hook(
         }
         4 => {
             let mut arr: *const EcsArray =
-                ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
+                ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsArray;
             if arr.is_null() || (*arr).type_0 == type_0 {
                 return -(1 as ::core::ffi::c_int);
             }
@@ -2967,7 +2976,8 @@ unsafe extern "C" fn flecs_rtt_ensure_hook(
         }
         5 => {
             let mut v: *const EcsVector =
-                ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t) as *const EcsVector;
+                ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsVector;
             return flecs_rtt_gen_collection_hook(
                 world,
                 type_0,
@@ -2997,7 +3007,8 @@ unsafe extern "C" fn flecs_rtt_ensure_hook(
         }
         7 => {
             let mut m: *const EcsMap =
-                ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t) as *const EcsMap;
+                ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsMap;
             return flecs_rtt_gen_collection_hook(
                 world,
                 type_0,
@@ -3152,17 +3163,17 @@ pub unsafe extern "C" fn flecs_rtt_init_default_hooks(mut it: *mut ecs_iter_t) {
         if !(*type_0).existing {
             let mut component: ecs_entity_t = *(*it).entities.offset(i as isize);
             let mut w: *const ecs_world_t = ecs_get_world(world as *const ::core::ffi::c_void);
-            if !(ecs_id_in_use(w, component as ecs_id_t) as ::core::ffi::c_int != 0
+            if !(ecs_id_in_use(w, component as ecs_id_t as ecs_id_t) as ::core::ffi::c_int != 0
                 || ecs_id_in_use(
                     w,
                     ECS_PAIR
-                        | (component << 32 as ::core::ffi::c_int)
+                        | ((component as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                 ) as ::core::ffi::c_int
                     != 0)
             {
                 let mut ti: *const ecs_type_info_t =
-                    ecs_get_type_info(world, component as ecs_id_t);
+                    ecs_get_type_info(world, component as ecs_id_t as ecs_id_t);
                 if ti.is_null() {
                     ecs_assert_log_(
                         7 as int32_t,
@@ -3192,9 +3203,11 @@ pub unsafe extern "C" fn flecs_rtt_init_default_hooks(mut it: *mut ecs_iter_t) {
                 if (*type_0).kind as ::core::ffi::c_uint
                     == EcsStructType as ::core::ffi::c_int as ::core::ffi::c_uint
                 {
-                    let mut st: *const EcsStruct =
-                        ecs_get_id(world, component, FLECS_IDEcsStructID_ as ecs_id_t)
-                            as *const EcsStruct;
+                    let mut st: *const EcsStruct = ecs_get_id(
+                        world,
+                        component,
+                        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+                    ) as *const EcsStruct;
                     flecs_rtt_struct_hooks(
                         world,
                         ti,
@@ -3205,9 +3218,11 @@ pub unsafe extern "C" fn flecs_rtt_init_default_hooks(mut it: *mut ecs_iter_t) {
                 } else if (*type_0).kind as ::core::ffi::c_uint
                     == EcsArrayType as ::core::ffi::c_int as ::core::ffi::c_uint
                 {
-                    let mut arr: *const EcsArray =
-                        ecs_get_id(world, component, FLECS_IDEcsArrayID_ as ecs_id_t)
-                            as *const EcsArray;
+                    let mut arr: *const EcsArray = ecs_get_id(
+                        world,
+                        component,
+                        FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t,
+                    ) as *const EcsArray;
                     let mut member: ecs_member_t = ecs_member_t {
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
                         type_0: (*arr).type_0,
@@ -3231,9 +3246,11 @@ pub unsafe extern "C" fn flecs_rtt_init_default_hooks(mut it: *mut ecs_iter_t) {
                 } else if (*type_0).kind as ::core::ffi::c_uint
                     == EcsVectorType as ::core::ffi::c_int as ::core::ffi::c_uint
                 {
-                    let mut vector: *const EcsVector =
-                        ecs_get_id(world, component, FLECS_IDEcsVectorID_ as ecs_id_t)
-                            as *const EcsVector;
+                    let mut vector: *const EcsVector = ecs_get_id(
+                        world,
+                        component,
+                        FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t,
+                    ) as *const EcsVector;
                     flecs_rtt_collection_hooks(
                         world,
                         component,
@@ -3245,7 +3262,7 @@ pub unsafe extern "C" fn flecs_rtt_init_default_hooks(mut it: *mut ecs_iter_t) {
                     == EcsMapType as ::core::ffi::c_int as ::core::ffi::c_uint
                 {
                     let mut map: *const EcsMap =
-                        ecs_get_id(world, component, FLECS_IDEcsMapID_ as ecs_id_t)
+                        ecs_get_id(world, component, FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t)
                             as *const EcsMap;
                     flecs_rtt_collection_hooks(
                         world,

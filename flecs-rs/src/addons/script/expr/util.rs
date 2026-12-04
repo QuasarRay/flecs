@@ -4133,12 +4133,17 @@ pub unsafe extern "C" fn flecs_value_copy_to(
         };
         ecs_ptr_copy_w_type_info(world, (*src).type_info, (*dst).ptr, (*src).value.ptr);
     } else if (*src).value.type_0 == FLECS_IDecs_script_template_ref_tID_
-        && ecs_has_id(world, (*dst).type_0, FLECS_IDEcsStructID_ as ecs_id_t) as ::core::ffi::c_int
+        && ecs_has_id(
+            world,
+            (*dst).type_0,
+            FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+        ) as ::core::ffi::c_int
             != 0
     {
         let mut ref_0: *const ecs_script_template_ref_t =
             (*src).value.ptr as *const ecs_script_template_ref_t;
-        let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, (*dst).type_0 as ecs_id_t);
+        let mut ti: *const ecs_type_info_t =
+            ecs_get_type_info(world, (*dst).type_0 as ecs_id_t as ecs_id_t);
         if ti.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -5983,12 +5988,13 @@ pub unsafe extern "C" fn flecs_expr_component_get(
         flecs_script_record_dyn_ref(
             (*v).run_refs,
             entity,
-            component as ecs_id_t,
+            component as ecs_id_t as ecs_id_t,
             (*node).dyn_input,
             false_0 != 0,
         );
     }
-    let mut ptr: *const ::core::ffi::c_void = ecs_get_id(world, entity, component as ecs_id_t);
+    let mut ptr: *const ::core::ffi::c_void =
+        ecs_get_id(world, entity, component as ecs_id_t as ecs_id_t);
     if ptr.is_null() {
         flecs_expr_visit_error_(
             script,
@@ -6093,14 +6099,14 @@ pub unsafe extern "C" fn flecs_expr_script_new(
     let mut s: *mut EcsScript = ecs_ensure_id(
         world,
         e,
-        FLECS_IDEcsScriptID_ as ecs_id_t,
+        FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsScript>() as size_t,
     ) as *mut EcsScript;
     (*s).code = ecs_os_strdup_((*script).code);
     (*s).script = script;
     let ref mut fresh0 = (*(script as *mut ecs_script_impl_t)).refcount;
     *fresh0 += 1;
-    ecs_modified_id(world, e, FLECS_IDEcsScriptID_ as ecs_id_t);
+    ecs_modified_id(world, e, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t);
     return e;
 }
 #[no_mangle]

@@ -1999,7 +1999,7 @@ pub unsafe extern "C" fn flecs_event_record_get(
     return flecs_sparse_get(
         &raw const (*o).events,
         ::core::mem::size_of::<ecs_event_record_t>() as ecs_size_t,
-        event as uint64_t,
+        event as uint64_t as uint64_t,
     ) as *mut ecs_event_record_t;
 }
 #[no_mangle]
@@ -2038,13 +2038,13 @@ pub unsafe extern "C" fn flecs_event_record_ensure(
     er = flecs_sparse_get(
         &raw mut (*o).events,
         ::core::mem::size_of::<ecs_event_record_t>() as ecs_size_t,
-        event as uint64_t,
+        event as uint64_t as uint64_t,
     ) as *mut ecs_event_record_t;
     if er.is_null() {
         er = flecs_sparse_ensure(
             &raw mut (*o).events,
             ::core::mem::size_of::<ecs_event_record_t>() as ecs_size_t,
-            event as uint64_t,
+            event as uint64_t as uint64_t,
             ::core::ptr::null_mut::<bool>(),
         ) as *mut ecs_event_record_t;
     }
@@ -2116,7 +2116,7 @@ pub unsafe extern "C" fn flecs_event_id_record_get(
         return (*er).wildcard as *mut ecs_event_id_record_t;
     } else if id
         == ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
     {
         return (*er).wildcard_pair as *mut ecs_event_id_record_t;
@@ -2125,8 +2125,10 @@ pub unsafe extern "C" fn flecs_event_id_record_get(
             & (1 as ::core::ffi::c_ulonglong) << id.wrapping_rem(64 as ecs_id_t)
             != 0
         {
-            return ecs_map_get_deref_(&raw const (*er).event_ids, id as ecs_map_key_t)
-                as *mut ecs_event_id_record_t;
+            return ecs_map_get_deref_(
+                &raw const (*er).event_ids,
+                id as ecs_map_key_t as ecs_map_key_t,
+            ) as *mut ecs_event_id_record_t;
         }
         return ::core::ptr::null_mut::<ecs_event_id_record_t>();
     };
@@ -2165,7 +2167,7 @@ pub unsafe extern "C" fn flecs_event_id_record_ensure(
         return (*er).wildcard;
     } else if id
         == ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
     {
         (*er).wildcard_pair = ider as *mut ecs_event_id_record_t;
@@ -2174,7 +2176,7 @@ pub unsafe extern "C" fn flecs_event_id_record_ensure(
     ecs_map_init_if(&raw mut (*er).event_ids, &raw mut (*world).allocator);
     ecs_map_insert(
         &raw mut (*er).event_ids,
-        id as ecs_map_key_t,
+        id as ecs_map_key_t as ecs_map_key_t,
         ider as uintptr_t as ecs_map_val_t,
     );
     (*er).event_ids_filter = ((*er).event_ids_filter as ::core::ffi::c_ulonglong
@@ -2193,12 +2195,15 @@ pub unsafe extern "C" fn flecs_event_id_record_remove(
         (*er).wildcard = ::core::ptr::null_mut::<ecs_event_id_record_t>();
     } else if id
         == ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
     {
         (*er).wildcard_pair = ::core::ptr::null_mut::<ecs_event_id_record_t>();
     } else {
-        ecs_map_remove(&raw mut (*er).event_ids, id as ecs_map_key_t);
+        ecs_map_remove(
+            &raw mut (*er).event_ids,
+            id as ecs_map_key_t as ecs_map_key_t,
+        );
         if if !(&raw mut (*er).event_ids).is_null() {
             (*er).event_ids.count() as ::core::ffi::c_int
         } else {
@@ -2232,7 +2237,7 @@ unsafe extern "C" fn flecs_event_observers_get(
     let mut count: int32_t = 0 as int32_t;
     if id != EcsAny {
         let ref mut fresh3 = *iders.offset(0 as ::core::ffi::c_int as isize);
-        *fresh3 = flecs_event_id_record_get_if(er, EcsAny as ecs_id_t);
+        *fresh3 = flecs_event_id_record_get_if(er, EcsAny as ecs_id_t as ecs_id_t);
         count = (count as ::core::ffi::c_int
             + (*iders.offset(count as isize) != ::core::ptr::null_mut::<ecs_event_id_record_t>())
                 as ::core::ffi::c_int) as int32_t;
@@ -2249,7 +2254,7 @@ unsafe extern "C" fn flecs_event_observers_get(
                 == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong
         {
             let mut id_fwc: ecs_id_t = ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int)
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(id as uint32_t as ecs_id_t);
             let mut id_swc: ecs_id_t = ECS_PAIR
                 | ((((id as ::core::ffi::c_ulonglong
@@ -2258,7 +2263,7 @@ unsafe extern "C" fn flecs_event_observers_get(
                     << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t);
             let mut id_pwc: ecs_id_t = ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int)
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t);
             if id_fwc != id {
                 let ref mut fresh5 = *iders.offset(count as isize);
@@ -2286,7 +2291,7 @@ unsafe extern "C" fn flecs_event_observers_get(
             }
         } else if id != EcsWildcard {
             let ref mut fresh8 = *iders.offset(count as isize);
-            *fresh8 = flecs_event_id_record_get_if(er, EcsWildcard as ecs_id_t);
+            *fresh8 = flecs_event_id_record_get_if(er, EcsWildcard as ecs_id_t as ecs_id_t);
             count = (count as ::core::ffi::c_int
                 + (*iders.offset(count as isize)
                     != ::core::ptr::null_mut::<ecs_event_id_record_t>())
@@ -2389,7 +2394,7 @@ unsafe extern "C" fn flecs_emit_propagate_id_for_range(
         let mut cr_t: *mut ecs_component_record_t = flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int)
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(*entities.offset(e as isize) as uint32_t as ecs_id_t),
         );
         if !cr_t.is_null() {
@@ -2614,7 +2619,7 @@ unsafe extern "C" fn flecs_traversable_target_cr(
     return flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(entity as uint32_t as ecs_id_t),
     );
 }
@@ -2968,7 +2973,10 @@ unsafe extern "C" fn flecs_reachable_cache_ensure(
         (*cr).id as uint32_t as uint64_t,
     ) as ecs_entity_t;
     let mut r: *mut ecs_record_t = if tgt != 0 {
-        flecs_entity_index_try_get(&raw mut (*world).store.entity_index, tgt as uint64_t)
+        flecs_entity_index_try_get(
+            &raw mut (*world).store.entity_index,
+            tgt as uint64_t as uint64_t,
+        )
     } else {
         ::core::ptr::null_mut::<ecs_record_t>()
     };
@@ -3006,7 +3014,7 @@ unsafe extern "C" fn flecs_reachable_cache_ensure(
                 {
                     if id == FLECS_IDEcsParentID_ {
                         let mut parent: *const EcsParent =
-                            ecs_get_id(world, tgt, FLECS_IDEcsParentID_ as ecs_id_t)
+                            ecs_get_id(world, tgt, FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t)
                                 as *const EcsParent;
                         if parent.is_null() {
                             ecs_assert_log_(
@@ -3036,7 +3044,7 @@ unsafe extern "C" fn flecs_reachable_cache_ensure(
                         cur = flecs_components_get(
                             world,
                             ECS_PAIR
-                                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                                     .wrapping_add((*parent).value as uint32_t as ecs_id_t),
                         );
                         if cur.is_null() {
@@ -3345,8 +3353,8 @@ unsafe extern "C" fn flecs_emit_forward(
     if (*(*table).__0).traversable_count != 0 {
         let mut entities: *const ecs_entity_t = ecs_table_entities(table);
         entities = (entities as uintptr_t).wrapping_add(
-            (::core::mem::size_of::<ecs_entity_t>() as ecs_size_t * (*it).offset as ecs_size_t)
-                as uintptr_t,
+            (::core::mem::size_of::<ecs_entity_t>() as ecs_size_t
+                * (*it).offset as ecs_size_t as ecs_size_t) as uintptr_t,
         ) as *mut ::core::ffi::c_void as *const ecs_entity_t;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < (*it).count {
@@ -3570,7 +3578,8 @@ unsafe extern "C" fn flecs_emit_on_set_for_override_on_add(
             world,
             other,
             ECS_PAIR
-                | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(base as uint32_t as ecs_id_t),
+                | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(base as uint32_t as ecs_id_t),
         ) {
             return;
         }
@@ -4273,12 +4282,12 @@ pub unsafe extern "C" fn flecs_emit(
                         if parent != 0
                             && flecs_entity_index_is_alive(
                                 &raw mut (*world).store.entity_index,
-                                parent as uint64_t,
+                                parent as uint64_t as uint64_t,
                             ) as ::core::ffi::c_int
                                 != 0
                         {
                             pair = ECS_PAIR
-                                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                                     .wrapping_add(parent as uint32_t as ecs_id_t);
                             pdesc.offset = (*desc).offset + p;
                             flecs_emit(world, stage, &raw mut pdesc);

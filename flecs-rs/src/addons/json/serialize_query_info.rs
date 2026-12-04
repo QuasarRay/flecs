@@ -1389,7 +1389,7 @@ unsafe extern "C" fn flecs_json_serialize_term_entity(
             );
             flecs_json_string(buf, symbol);
         }
-        if ecs_has_id(world, e, FLECS_IDEcsComponentID_ as ecs_id_t) {
+        if ecs_has_id(world, e, FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t) {
             flecs_json_membern(
                 buf,
                 b"type\0" as *const u8 as *const ::core::ffi::c_char,
@@ -1515,7 +1515,7 @@ unsafe extern "C" fn flecs_json_serialize_term(
             world,
             first_id,
             ECS_PAIR
-                | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+                | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsInherit as uint32_t as ecs_id_t),
         ) {
             flecs_json_membern(

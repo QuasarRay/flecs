@@ -1715,7 +1715,7 @@ pub unsafe extern "C" fn flecs_script_slots_reset(
         memset(
             ecs_vec_first(slots),
             0 as ::core::ffi::c_int,
-            (size * count as ecs_size_t) as size_t,
+            (size * count as ecs_size_t as ecs_size_t) as size_t,
         );
     }
 }
@@ -1914,7 +1914,7 @@ pub unsafe extern "C" fn flecs_script_for_slot_purge(
     let mut it: ecs_map_iter_t = ecs_map_iter(&raw mut (*slot).named);
     while ecs_map_next(&raw mut it) {
         let mut entity: ecs_entity_t =
-            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_entity_t;
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_entity_t as ecs_entity_t;
         let mut entry: *mut ecs_script_for_entry_t =
             *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
                 as *mut ::core::ffi::c_void as *mut ecs_script_for_entry_t;
@@ -1945,7 +1945,10 @@ pub unsafe extern "C" fn flecs_script_for_slot_purge(
                 &raw mut (*entry).components,
                 ::core::mem::size_of::<ecs_script_for_component_t>() as ecs_size_t,
             );
-            ecs_map_remove_free(&raw mut (*slot).named, entity as ecs_map_key_t);
+            ecs_map_remove_free(
+                &raw mut (*slot).named,
+                entity as ecs_map_key_t as ecs_map_key_t,
+            );
             (*slot).cache_entity = 0 as ecs_entity_t;
             (*slot).cache_entry = ::core::ptr::null_mut::<ecs_script_for_entry_t>();
         }
@@ -1985,7 +1988,7 @@ pub unsafe extern "C" fn flecs_script_for_slot_track(
         let mut entry: *mut ecs_script_for_entry_t = ecs_map_ensure_alloc(
             &raw mut (*slot).named,
             ::core::mem::size_of::<ecs_script_for_entry_t>() as ecs_size_t,
-            entity as ecs_map_key_t,
+            entity as ecs_map_key_t as ecs_map_key_t,
         ) as uintptr_t
             as *mut ecs_script_for_entry_t;
         ecs_vec_init_if(
@@ -2028,8 +2031,10 @@ pub unsafe extern "C" fn flecs_script_for_slot_track_component(
     if (*slot).cache_entity == entity {
         entry = (*slot).cache_entry;
     } else {
-        entry = ecs_map_get_deref_(&raw mut (*slot).named, entity as ecs_map_key_t)
-            as *mut ecs_script_for_entry_t;
+        entry = ecs_map_get_deref_(
+            &raw mut (*slot).named,
+            entity as ecs_map_key_t as ecs_map_key_t,
+        ) as *mut ecs_script_for_entry_t;
         if entry.is_null() {
             return;
         }

@@ -1481,7 +1481,7 @@ pub unsafe extern "C" fn ecs_world_to_json_buf(
         let mut term_id: int32_t = 0 as int32_t;
         if !serialize_builtin {
             query_desc.terms[term_id as usize].id = ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsFlecs as uint32_t as ecs_id_t);
             query_desc.terms[term_id as usize].oper = EcsNot as ::core::ffi::c_int as int16_t;
             query_desc.terms[term_id as usize].src.id = (EcsSelf | EcsUp) as ecs_entity_t;

@@ -1931,7 +1931,7 @@ pub unsafe extern "C" fn FlecsSystemMonitorImport(mut world: *mut ecs_world_t) {
         fini: None,
         stats_size: ::core::mem::size_of::<ecs_system_stats_t>() as ecs_size_t,
         monitor_component_id: FLECS_IDEcsSystemStatsID_,
-        query_component_id: EcsSystem as ecs_id_t,
+        query_component_id: EcsSystem as ecs_id_t as ecs_id_t,
         is_pointer: false,
     };
     flecs_stats_api_import(world, &raw mut api);

@@ -1625,7 +1625,7 @@ unsafe extern "C" fn flecs_query_cache_get_group_id(
             .expect("non-null function pointer")(
             (*(*cache).query).stage,
             table,
-            (*cache).group_by as ecs_id_t,
+            (*cache).group_by as ecs_id_t as ecs_id_t,
             (*cache).group_by_ctx,
         );
     } else {
@@ -1640,8 +1640,10 @@ pub unsafe extern "C" fn flecs_query_cache_get_group(
     if group_id == 0 {
         return &raw const (*cache).default_group as uintptr_t as *mut ecs_query_cache_group_t;
     }
-    return ecs_map_get_deref_(&raw const (*cache).groups, group_id as ecs_map_key_t)
-        as *mut ecs_query_cache_group_t;
+    return ecs_map_get_deref_(
+        &raw const (*cache).groups,
+        group_id as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_query_cache_group_t;
 }
 unsafe extern "C" fn flecs_query_cache_group_insert(
     mut cache: *mut ecs_query_cache_t,
@@ -1676,7 +1678,7 @@ unsafe extern "C" fn flecs_query_cache_ensure_group(
         group = ecs_map_insert_alloc(
             &raw mut (*cache).groups,
             ::core::mem::size_of::<ecs_query_cache_group_t>() as ecs_size_t,
-            group_id as ecs_map_key_t,
+            group_id as ecs_map_key_t as ecs_map_key_t,
         ) as *mut ecs_query_cache_group_t;
     } else if if !(&raw mut (*cache).groups).is_null() {
         ((*cache).groups.bucket_shift() as ::core::ffi::c_int != 0 as ::core::ffi::c_int)
@@ -1741,7 +1743,10 @@ unsafe extern "C" fn flecs_query_cache_group_fini(
     (*group).info.match_count = 0 as ::core::ffi::c_int as int32_t;
     (*group).info.ctx = NULL;
     if group != &raw mut (*cache).default_group {
-        ecs_map_remove_free(&raw mut (*cache).groups, (*group).info.id as ecs_map_key_t);
+        ecs_map_remove_free(
+            &raw mut (*cache).groups,
+            (*group).info.id as ecs_map_key_t as ecs_map_key_t,
+        );
     } else if if !(&raw mut (*cache).groups).is_null() {
         ((*cache).groups.bucket_shift() as ::core::ffi::c_int != 0 as ::core::ffi::c_int)
             as ::core::ffi::c_int
@@ -1793,8 +1798,10 @@ pub unsafe extern "C" fn flecs_query_cache_get_table(
     mut cache: *const ecs_query_cache_t,
     mut table: *mut ecs_table_t,
 ) -> *mut ecs_query_cache_table_t {
-    return ecs_map_get_deref_(&raw const (*cache).tables, (*table).id as ecs_map_key_t)
-        as *mut ecs_query_cache_table_t;
+    return ecs_map_get_deref_(
+        &raw const (*cache).tables,
+        (*table).id as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_query_cache_table_t;
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_query_cache_match_from_table(
@@ -1944,7 +1951,12 @@ pub unsafe extern "C" fn flecs_query_cache_add_table(
     mut cache: *mut ecs_query_cache_t,
     mut table: *mut ecs_table_t,
 ) -> *mut ecs_query_cache_match_t {
-    if !ecs_map_get(&raw mut (*cache).tables, (*table).id as ecs_map_key_t).is_null() {
+    if !ecs_map_get(
+        &raw mut (*cache).tables,
+        (*table).id as ecs_map_key_t as ecs_map_key_t,
+    )
+    .is_null()
+    {
         ecs_assert_log_(
             7 as int32_t,
             b"ecs_map_get(&cache->tables, table->id) == NULL\0" as *const u8
@@ -1957,7 +1969,12 @@ pub unsafe extern "C" fn flecs_query_cache_add_table(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if ecs_map_get(&raw mut (*cache).tables, (*table).id as ecs_map_key_t).is_null() {
+        if ecs_map_get(
+            &raw mut (*cache).tables,
+            (*table).id as ecs_map_key_t as ecs_map_key_t,
+        )
+        .is_null()
+        {
         } else {
             __assert_fail(
                 b"ecs_map_get(&cache->tables, table->id) == ((void*)0)\0" as *const u8
@@ -2013,7 +2030,7 @@ pub unsafe extern "C" fn flecs_query_cache_add_table(
     (*qt).index = ecs_vec_count(&raw mut (*group).tables);
     ecs_map_insert(
         &raw mut (*cache).tables,
-        (*table).id as ecs_map_key_t,
+        (*table).id as ecs_map_key_t as ecs_map_key_t,
         qt as uintptr_t as ecs_map_val_t,
     );
     let mut result: *mut ecs_query_cache_match_t =
@@ -2022,7 +2039,7 @@ pub unsafe extern "C" fn flecs_query_cache_add_table(
         ecs_remove_id(
             ecs_get_stage((*(*cache).query).world, 0 as int32_t),
             (*cache).entity,
-            EcsEmpty as ecs_id_t,
+            EcsEmpty as ecs_id_t as ecs_id_t,
         );
     }
     return result;
@@ -2241,7 +2258,10 @@ pub unsafe extern "C" fn flecs_query_cache_remove_table(
         qt as *mut ::core::ffi::c_void,
         b"ecs_query_cache_table_t\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    ecs_map_remove(&raw mut (*cache).tables, (*table).id as ecs_map_key_t);
+    ecs_map_remove(
+        &raw mut (*cache).tables,
+        (*table).id as ecs_map_key_t as ecs_map_key_t,
+    );
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_query_cache_remove_all_tables(mut cache: *mut ecs_query_cache_t) {

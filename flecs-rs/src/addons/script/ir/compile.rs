@@ -2634,8 +2634,8 @@ unsafe extern "C" fn flecs_irc_id(
         if !(*desc).has_second {
             (*desc).visitor = ecs_has_id(
                 (*c).world,
-                (*id).eval as ecs_entity_t,
-                FLECS_IDEcsScriptVisitorID_ as ecs_id_t,
+                (*id).eval as ecs_entity_t as ecs_entity_t,
+                FLECS_IDEcsScriptVisitorID_ as ecs_id_t as ecs_id_t,
             );
         }
     }
@@ -3507,7 +3507,7 @@ unsafe extern "C" fn flecs_irc_compile_expr(
             let mut type_0: *const EcsType = ecs_get_id(
                 (*c).world,
                 (*(*n_3).left).type_0,
-                FLECS_IDEcsTypeID_ as ecs_id_t,
+                FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
             ) as *const EcsType;
             if !type_0.is_null()
                 && (*type_0).kind as ::core::ffi::c_uint
@@ -3951,7 +3951,7 @@ unsafe extern "C" fn flecs_irc_compile_const(
     );
     let ref mut fresh16 = (*flecs_irc_op(c, op)).imm.ptr;
     *fresh16 = if (*node).eval_type != 0 {
-        ecs_get_type_info((*c).world, (*node).eval_type as ecs_id_t) as uintptr_t
+        ecs_get_type_info((*c).world, (*node).eval_type as ecs_id_t as ecs_id_t) as uintptr_t
             as *mut ::core::ffi::c_void
     } else {
         NULL

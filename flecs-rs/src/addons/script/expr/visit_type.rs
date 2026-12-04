@@ -3354,7 +3354,8 @@ unsafe extern "C" fn flecs_expr_oper_valid_for_type(
     match op as ::core::ffi::c_uint {
         43 | 45 | 42 | 47 | 37 => return flecs_expr_is_type_number(type_0),
         38 | 124 => {
-            if !(ecs_get_id(world, type_0, FLECS_IDEcsBitmaskID_ as ecs_id_t) as *const EcsBitmask)
+            if !(ecs_get_id(world, type_0, FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t)
+                as *const EcsBitmask)
                 .is_null()
             {
                 return true_0 != 0;
@@ -3387,7 +3388,7 @@ unsafe extern "C" fn flecs_script_get_vector_type_data(
     mut vector_type_out: *mut ecs_entity_t,
 ) -> int32_t {
     let mut stype: *const EcsStruct =
-        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct;
     if stype.is_null() {
         return 0 as int32_t;
     }
@@ -3400,7 +3401,11 @@ unsafe extern "C" fn flecs_script_get_vector_type_data(
     while i < count {
         let mut member: *mut ecs_member_t = members.offset(i as isize) as *mut ecs_member_t;
         if i == 0 {
-            if !ecs_owns_id(world, (*member).type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t) {
+            if !ecs_owns_id(
+                world,
+                (*member).type_0,
+                FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+            ) {
                 return 0 as int32_t;
             }
             vector_type = (*member).type_0;
@@ -3495,25 +3500,42 @@ unsafe extern "C" fn flecs_expr_type_for_operator(
         *operand_type = FLECS_IDecs_id_tID_;
     } else {
         left_type = (*left).type_0;
-        ltype_ptr = ecs_get_id(world, left_type, FLECS_IDEcsPrimitiveID_ as ecs_id_t)
-            as *const EcsPrimitive;
-        rtype_ptr = ecs_get_id(world, (*right).type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t)
-            as *const EcsPrimitive;
+        ltype_ptr = ecs_get_id(
+            world,
+            left_type,
+            FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsPrimitive;
+        rtype_ptr = ecs_get_id(
+            world,
+            (*right).type_0,
+            FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsPrimitive;
         if ltype_ptr.is_null() || rtype_ptr.is_null() {
-            if ecs_has_id(world, left_type, FLECS_IDEcsBitmaskID_ as ecs_id_t) as ::core::ffi::c_int
+            if ecs_has_id(
+                world,
+                left_type,
+                FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t,
+            ) as ::core::ffi::c_int
                 != 0
-                || ecs_has_id(world, (*right).type_0, FLECS_IDEcsBitmaskID_ as ecs_id_t)
-                    as ::core::ffi::c_int
+                || ecs_has_id(
+                    world,
+                    (*right).type_0,
+                    FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t,
+                ) as ::core::ffi::c_int
                     != 0
             {
                 *operand_type = FLECS_IDecs_u32_tID_;
                 current_block = 4560144192006824602;
             } else {
                 let mut enum_type: *const EcsEnum =
-                    ecs_get_id(world, left_type, FLECS_IDEcsEnumID_ as ecs_id_t) as *const EcsEnum;
-                if enum_type.is_null() {
-                    enum_type = ecs_get_id(world, (*right).type_0, FLECS_IDEcsEnumID_ as ecs_id_t)
+                    ecs_get_id(world, left_type, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t)
                         as *const EcsEnum;
+                if enum_type.is_null() {
+                    enum_type = ecs_get_id(
+                        world,
+                        (*right).type_0,
+                        FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
+                    ) as *const EcsEnum;
                 }
                 if !enum_type.is_null() {
                     *operand_type = (*enum_type).underlying_type;
@@ -3774,8 +3796,14 @@ unsafe extern "C" fn flecs_expr_type_for_operator(
                                             b"incompatible types in expression (%s vs %s)\0"
                                                 as *const u8
                                                 as *const ::core::ffi::c_char,
-                                            flecs_errstr(ecs_id_str(world, ltype as ecs_id_t)),
-                                            flecs_errstr_1(ecs_id_str(world, rtype as ecs_id_t)),
+                                            flecs_errstr(ecs_id_str(
+                                                world,
+                                                ltype as ecs_id_t as ecs_id_t,
+                                            )),
+                                            flecs_errstr_1(ecs_id_str(
+                                                world,
+                                                rtype as ecs_id_t as ecs_id_t,
+                                            )),
                                         );
                                         current_block = 13753220102370411337;
                                     }
@@ -3808,7 +3836,7 @@ unsafe extern "C" fn flecs_expr_type_for_operator(
     if !(ecs_get_id(
         (*script).world,
         *result_type,
-        FLECS_IDEcsBitmaskID_ as ecs_id_t,
+        FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsBitmask)
         .is_null()
     {
@@ -4293,12 +4321,14 @@ unsafe extern "C" fn flecs_expr_initializer_collection_check(
             type_0 = (*node).node.type_0;
             if type_0 != 0 {
                 let mut op: *const EcsOpaque =
-                    ecs_get_id(world, type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t) as *const EcsOpaque;
+                    ecs_get_id(world, type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsOpaque;
                 if !op.is_null() {
                     type_0 = (*op).as_type;
                 }
                 let mut ptr: *const EcsType =
-                    ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+                    ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsType;
                 if !ptr.is_null() {
                     let mut kind: ecs_type_kind_t = (*ptr).kind;
                     if (*node).is_collection as ::core::ffi::c_int != 0
@@ -4367,7 +4397,7 @@ unsafe extern "C" fn flecs_expr_initializer_is_dynamic(
     mut type_0: ecs_entity_t,
 ) -> bool {
     let mut t: *const EcsType =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if !t.is_null() {
         return (*t).kind as ::core::ffi::c_uint
             == EcsOpaqueType as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -4723,8 +4753,11 @@ unsafe extern "C" fn flecs_expr_is_inline_array(
     mut value_type: ecs_entity_t,
     mut elem_type: ecs_entity_t,
 ) -> bool {
-    let mut arr: *const EcsArray =
-        ecs_get_id(world, value_type, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
+    let mut arr: *const EcsArray = ecs_get_id(
+        world,
+        value_type,
+        FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsArray;
     return !arr.is_null()
         && (*arr).type_0 == elem_type
         && flecs_expr_inline_elem_count(cur) == (*arr).count;
@@ -4791,9 +4824,11 @@ unsafe extern "C" fn flecs_expr_initializer_visit_type(
                 is_map = ecs_meta_is_map(cur);
                 key_type = 0 as ecs_entity_t;
                 if is_map {
-                    let mut map_type: *const EcsMap =
-                        ecs_get_id((*script).world, type_0, FLECS_IDEcsMapID_ as ecs_id_t)
-                            as *const EcsMap;
+                    let mut map_type: *const EcsMap = ecs_get_id(
+                        (*script).world,
+                        type_0,
+                        FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t,
+                    ) as *const EcsMap;
                     if map_type.is_null() {
                         ecs_assert_log_(
                             7 as int32_t,
@@ -5106,7 +5141,7 @@ unsafe extern "C" fn flecs_expr_initializer_visit_type(
                                         && ecs_has_id(
                                             (*script).world,
                                             value_type,
-                                            FLECS_IDEcsStructID_ as ecs_id_t,
+                                            FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
                                         )
                                             as ::core::ffi::c_int
                                             != 0
@@ -5281,7 +5316,7 @@ unsafe extern "C" fn flecs_expr_binary_visit_type(
                 && !(ecs_get_id(
                     (*script).world,
                     (*(*node).left).type_0,
-                    FLECS_IDEcsEnumID_ as ecs_id_t,
+                    FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
                 ) as *const EcsEnum)
                     .is_null()
             {
@@ -5436,8 +5471,11 @@ unsafe extern "C" fn flecs_expr_is_entity_type(
     if type_0 == FLECS_IDecs_entity_tID_ || type_0 == FLECS_IDecs_id_tID_ {
         return true_0 != 0;
     }
-    let mut p: *const EcsPrimitive =
-        ecs_get_id(world, type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut p: *const EcsPrimitive = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     if !p.is_null() {
         return (*p).kind as ::core::ffi::c_uint
             == EcsEntity as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -5445,7 +5483,7 @@ unsafe extern "C" fn flecs_expr_is_entity_type(
                 == EcsId as ::core::ffi::c_int as ::core::ffi::c_uint;
     }
     let mut o: *const EcsOpaque =
-        ecs_get_id(world, type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t) as *const EcsOpaque;
+        ecs_get_id(world, type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t) as *const EcsOpaque;
     if !o.is_null() {
         *is_opaque = true_0 != 0;
         let mut dummy: bool = false;
@@ -5606,8 +5644,10 @@ unsafe extern "C" fn flecs_expr_parent_member_visit_type(
     );
     (*parent).sp = (*template).parent_sp;
     (*parent).node.type_0 = FLECS_IDecs_entity_tID_;
-    (*parent).node.type_info =
-        ecs_get_type_info((*script).world, (*parent).node.type_0 as ecs_id_t);
+    (*parent).node.type_info = ecs_get_type_info(
+        (*script).world,
+        (*parent).node.type_0 as ecs_id_t as ecs_id_t,
+    );
     let mut ref_0: *mut ecs_expr_element_t = flecs_bcalloc_w_dbg_info(
         flecs_allocator_get(
             &raw mut (*(script as *mut ecs_script_impl_t)).allocator,
@@ -5660,7 +5700,8 @@ unsafe extern "C" fn flecs_expr_identifier_visit_type(
     }
     let mut type_ptr: *const EcsType = ::core::ptr::null::<EcsType>();
     if type_0 != 0 {
-        type_ptr = ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        type_ptr =
+            ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
         if type_ptr.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -6048,7 +6089,7 @@ unsafe extern "C" fn flecs_expr_arguments_visit_type(
                 let mut p: *const EcsPrimitive = ecs_get_id(
                     (*script).world,
                     argtype,
-                    FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+                    FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
                 ) as *const EcsPrimitive;
                 if !p.is_null() {
                     if (*func_data).vector_callbacks[(*p).kind as usize].is_none() {
@@ -6095,8 +6136,11 @@ unsafe extern "C" fn flecs_expr_populate_vector_calldata(
     mut vector_type: ecs_entity_t,
 ) -> ::core::ffi::c_int {
     let mut world: *mut ecs_world_t = (*script).world;
-    let mut type_0: *const EcsType =
-        ecs_get_id(world, vector_type, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+    let mut type_0: *const EcsType = ecs_get_id(
+        world,
+        vector_type,
+        FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsType;
     if type_0.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -6148,14 +6192,20 @@ unsafe extern "C" fn flecs_expr_populate_vector_calldata(
             }
         }
         4 => {
-            let mut array: *const EcsArray =
-                ecs_get_id(world, vector_type, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
+            let mut array: *const EcsArray = ecs_get_id(
+                world,
+                vector_type,
+                FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsArray;
             elem_type = (*array).type_0;
             count = (*array).count;
         }
         5 => {
-            elem_type = (*(ecs_get_id(world, vector_type, FLECS_IDEcsVectorID_ as ecs_id_t)
-                as *const EcsVector))
+            elem_type = (*(ecs_get_id(
+                world,
+                vector_type,
+                FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsVector))
                 .type_0;
             count = -(1 as ::core::ffi::c_int) as int32_t;
         }
@@ -6177,8 +6227,11 @@ unsafe extern "C" fn flecs_expr_populate_vector_calldata(
             return -(1 as ::core::ffi::c_int);
         }
     }
-    let mut ptype: *const EcsPrimitive =
-        ecs_get_id(world, elem_type, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut ptype: *const EcsPrimitive = ecs_get_id(
+        world,
+        elem_type,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     if ptype.is_null() {
         flecs_expr_visit_error_(
             script,
@@ -6339,7 +6392,8 @@ unsafe extern "C" fn flecs_expr_template_visit_type(
         } else {
             tmpl = symbol.entity;
             let mut tmpl_script: *const EcsScript =
-                ecs_get_id(world, tmpl, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+                ecs_get_id(world, tmpl, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsScript;
             if tmpl_script.is_null() || (*tmpl_script).template_.is_null() {
                 flecs_expr_visit_error_(
                     script,
@@ -6362,7 +6416,7 @@ unsafe extern "C" fn flecs_expr_template_visit_type(
             };
             is_ref = !var.is_null() || target == FLECS_IDecs_script_template_ref_tID_;
             ti = if tmpl != 0 {
-                ecs_get_type_info(world, tmpl as ecs_id_t)
+                ecs_get_type_info(world, tmpl as ecs_id_t as ecs_id_t)
             } else {
                 ::core::ptr::null::<ecs_type_info_t>()
             };
@@ -6425,7 +6479,8 @@ unsafe extern "C" fn flecs_expr_template_visit_type(
                     (*node).function_name,
                 );
             } else {
-                st = ecs_get_id(world, tmpl, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+                st = ecs_get_id(world, tmpl, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsStruct;
                 member_count = if !st.is_null() {
                     ecs_vec_count(&raw const (*st).members)
                 } else {
@@ -6605,7 +6660,7 @@ unsafe extern "C" fn flecs_expr_function_visit_type(
                 let mut type_0: *const EcsType = ecs_get_id(
                     world,
                     (*(*node).left).type_0,
-                    FLECS_IDEcsTypeID_ as ecs_id_t,
+                    FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
                 ) as *const EcsType;
                 if !type_0.is_null()
                     && ((*type_0).kind as ::core::ffi::c_uint
@@ -6656,8 +6711,11 @@ unsafe extern "C" fn flecs_expr_function_visit_type(
                     current_block = 4703214562094997640;
                 }
             } else {
-                func_data = ecs_get_id(world, func, FLECS_IDEcsScriptMethodID_ as ecs_id_t)
-                    as *const EcsScriptMethod
+                func_data = ecs_get_id(
+                    world,
+                    func,
+                    FLECS_IDEcsScriptMethodID_ as ecs_id_t as ecs_id_t,
+                ) as *const EcsScriptMethod
                     as *const ecs_script_function_t;
                 (*node).node.kind = EcsExprMethod;
                 current_block = 15318582453476611647;
@@ -6704,7 +6762,7 @@ unsafe extern "C" fn flecs_expr_function_visit_type(
                     } else {
                         func = symbol_0.entity;
                         let mut tmpl_script: *const EcsScript =
-                            ecs_get_id(world, func, FLECS_IDEcsScriptID_ as ecs_id_t)
+                            ecs_get_id(world, func, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t)
                                 as *const EcsScript;
                         if !tmpl_script.is_null() && !(*tmpl_script).template_.is_null() {
                             return flecs_expr_template_visit_type(
@@ -6714,10 +6772,12 @@ unsafe extern "C" fn flecs_expr_function_visit_type(
                                 desc,
                             );
                         }
-                        func_data =
-                            ecs_get_id(world, func, FLECS_IDEcsScriptFunctionID_ as ecs_id_t)
-                                as *const EcsScriptFunction
-                                as *const ecs_script_function_t;
+                        func_data = ecs_get_id(
+                            world,
+                            func,
+                            FLECS_IDEcsScriptFunctionID_ as ecs_id_t as ecs_id_t,
+                        ) as *const EcsScriptFunction
+                            as *const ecs_script_function_t;
                         current_block = 1724319918354933278;
                     }
                 } else {
@@ -6898,8 +6958,11 @@ unsafe extern "C" fn flecs_expr_member_try_swizzle(
     if member_count == 0 {
         return 1 as ::core::ffi::c_int;
     }
-    let mut stype: *const EcsStruct =
-        ecs_get_id(world, left_type, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+    let mut stype: *const EcsStruct = ecs_get_id(
+        world,
+        left_type,
+        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsStruct;
     let mut members: *mut ecs_member_t =
         ecs_vec_first(&raw const (*stype).members) as *mut ecs_member_t;
     i = 0 as ::core::ffi::c_int as int32_t;
@@ -6998,7 +7061,8 @@ unsafe extern "C" fn flecs_expr_member_try_swizzle(
         }
         result_type = left_type;
     }
-    let mut eti: *const ecs_type_info_t = ecs_get_type_info(world, elem_type as ecs_id_t);
+    let mut eti: *const ecs_type_info_t =
+        ecs_get_type_info(world, elem_type as ecs_id_t as ecs_id_t);
     if eti.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -7101,7 +7165,13 @@ unsafe extern "C" fn flecs_expr_member_visit_type(
             } else {
                 0 as ecs_entity_t
             };
-            if interface == 0 || !ecs_has_id(world, interface, FLECS_IDEcsStructID_ as ecs_id_t) {
+            if interface == 0
+                || !ecs_has_id(
+                    world,
+                    interface,
+                    FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+                )
+            {
                 flecs_expr_visit_error_(
                     script,
                     node as *const ::core::ffi::c_void,
@@ -7123,8 +7193,8 @@ unsafe extern "C" fn flecs_expr_member_visit_type(
         match current_block {
             2544258318378128748 => {}
             _ => {
-                type_0 =
-                    ecs_get_id(world, left_type, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+                type_0 = ecs_get_id(world, left_type, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsType;
                 if type_0.is_null() {
                     flecs_expr_visit_error_(
                         script,
@@ -7199,9 +7269,11 @@ unsafe extern "C" fn flecs_expr_member_visit_type(
                         ecs_log_set_level(prev_log);
                         (*node).node.type_0 = ecs_meta_get_type(cur);
                         (*node).offset = ecs_meta_get_ptr(cur) as uintptr_t;
-                        member_type =
-                            ecs_get_id(world, (*node).node.type_0, FLECS_IDEcsTypeID_ as ecs_id_t)
-                                as *const EcsType;
+                        member_type = ecs_get_id(
+                            world,
+                            (*node).node.type_0,
+                            FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+                        ) as *const EcsType;
                         if member_type.is_null()
                             || (*member_type).kind as ::core::ffi::c_uint
                                 != EcsArrayType as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -7304,7 +7376,7 @@ unsafe extern "C" fn flecs_expr_element_visit_type(
             current_block = 17258507582891130229;
         } else {
             let mut left_type: ecs_entity_t = (*(*node).left).type_0;
-            if !ecs_has_id(world, left_type, FLECS_IDEcsTypeID_ as ecs_id_t) {
+            if !ecs_has_id(world, left_type, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) {
                 flecs_expr_visit_error_(
                     script,
                     node as *const ::core::ffi::c_void,
@@ -7320,9 +7392,11 @@ unsafe extern "C" fn flecs_expr_element_visit_type(
                 );
                 current_block = 17258507582891130229;
             } else {
-                let mut ptype: *const EcsPrimitive =
-                    ecs_get_id(world, left_type, FLECS_IDEcsPrimitiveID_ as ecs_id_t)
-                        as *const EcsPrimitive;
+                let mut ptype: *const EcsPrimitive = ecs_get_id(
+                    world,
+                    left_type,
+                    FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+                ) as *const EcsPrimitive;
                 if !ptype.is_null()
                     && (*ptype).kind as ::core::ffi::c_uint
                         == EcsEntity as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -7396,7 +7470,9 @@ unsafe extern "C" fn flecs_expr_element_visit_type(
                             }
                         } else {
                             (*node).node.type_0 = symbol.entity;
-                            if ecs_get_type_info(world, (*node).node.type_0 as ecs_id_t).is_null() {
+                            if ecs_get_type_info(world, (*node).node.type_0 as ecs_id_t as ecs_id_t)
+                                .is_null()
+                            {
                                 if !flecs_expr_skip_unknown_unresolved_ref(
                                     script,
                                     desc,
@@ -7427,7 +7503,7 @@ unsafe extern "C" fn flecs_expr_element_visit_type(
                                     desc,
                                     &raw mut (*node).node,
                                     (*node).left,
-                                    (*node).node.type_0 as ecs_id_t,
+                                    (*node).node.type_0 as ecs_id_t as ecs_id_t,
                                     false_0 != 0,
                                 );
                                 return 0 as ::core::ffi::c_int;
@@ -7485,7 +7561,7 @@ unsafe extern "C" fn flecs_expr_element_visit_type(
                             let mut map_type: *const EcsMap = ecs_get_id(
                                 world,
                                 (*(*node).left).type_0,
-                                FLECS_IDEcsMapID_ as ecs_id_t,
+                                FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t,
                             )
                                 as *const EcsMap;
                             if map_type.is_null() {
@@ -7528,8 +7604,11 @@ unsafe extern "C" fn flecs_expr_element_visit_type(
                             current_block = 17258507582891130229;
                         } else {
                             (*node).node.type_0 = ecs_meta_get_type(cur);
-                            (*node).elem_size =
-                                (*ecs_get_type_info(world, (*node).node.type_0 as ecs_id_t)).size;
+                            (*node).elem_size = (*ecs_get_type_info(
+                                world,
+                                (*node).node.type_0 as ecs_id_t as ecs_id_t,
+                            ))
+                            .size;
                             (*node).elem_count = if is_map as ::core::ffi::c_int != 0 {
                                 0 as int32_t
                             } else {
@@ -7893,7 +7972,7 @@ unsafe extern "C" fn flecs_expr_match_visit_type(
                             enum_type = ecs_get_id(
                                 (*script).world,
                                 expr_type,
-                                FLECS_IDEcsEnumID_ as ecs_id_t,
+                                FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
                             ) as *const EcsEnum;
                             compare_type = expr_type;
                             if !enum_type.is_null() {
@@ -7901,7 +7980,7 @@ unsafe extern "C" fn flecs_expr_match_visit_type(
                             } else if ecs_has_id(
                                 (*script).world,
                                 expr_type,
-                                FLECS_IDEcsBitmaskID_ as ecs_id_t,
+                                FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t,
                             ) {
                                 compare_type = FLECS_IDecs_u32_tID_;
                             }
@@ -8003,9 +8082,11 @@ unsafe extern "C" fn flecs_expr_range_visit_type(
                 type_0 = ecs_meta_get_type(cur);
             }
             if type_0 != 0 && type_0 != FLECS_IDecs_value_tID_ {
-                let mut ptr: *const EcsType =
-                    ecs_get_id((*script).world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t)
-                        as *const EcsType;
+                let mut ptr: *const EcsType = ecs_get_id(
+                    (*script).world,
+                    type_0,
+                    FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+                ) as *const EcsType;
                 if ptr.is_null()
                     || (*ptr).kind as ::core::ffi::c_uint
                         != EcsVectorType as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -8219,7 +8300,7 @@ unsafe extern "C" fn flecs_expr_visit_type_ex(
             );
         }
     };
-    (*node).type_info = ecs_get_type_info((*script).world, (*node).type_0 as ecs_id_t);
+    (*node).type_info = ecs_get_type_info((*script).world, (*node).type_0 as ecs_id_t as ecs_id_t);
     if (*node).type_info.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -8272,7 +8353,8 @@ pub unsafe extern "C" fn flecs_expr_visit_type(
             {
                 return -(1 as ::core::ffi::c_int);
             }
-            (*node).type_info = ecs_get_type_info((*script).world, (*node).type_0 as ecs_id_t);
+            (*node).type_info =
+                ecs_get_type_info((*script).world, (*node).type_0 as ecs_id_t as ecs_id_t);
             return 0 as ::core::ffi::c_int;
         }
     }

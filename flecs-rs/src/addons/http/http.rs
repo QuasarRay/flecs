@@ -881,7 +881,7 @@ unsafe extern "C" fn http_send(
         }
     };
     let mut send_bytes: ssize_t = send(
-        sock as ::core::ffi::c_int,
+        sock as ::core::ffi::c_int as ::core::ffi::c_int,
         buf,
         flecs_ito_(
             ::core::mem::size_of::<size_t>() as size_t,
@@ -910,7 +910,7 @@ unsafe extern "C" fn http_recv(
 ) -> ecs_size_t {
     let mut ret: ecs_size_t = 0;
     let mut recv_bytes: ssize_t = recv(
-        sock as ::core::ffi::c_int,
+        sock as ::core::ffi::c_int as ::core::ffi::c_int,
         buf,
         flecs_ito_(
             ::core::mem::size_of::<size_t>() as size_t,
@@ -961,7 +961,7 @@ unsafe extern "C" fn http_sock_set_timeout(mut sock: ecs_http_socket_t, mut time
     tv.tv_sec = (timeout_ms / 1000 as int32_t) as __time_t;
     tv.tv_usec = (timeout_ms % 1000 as int32_t * 1000 as int32_t) as __suseconds_t;
     r = setsockopt(
-        sock as ::core::ffi::c_int,
+        sock as ::core::ffi::c_int as ::core::ffi::c_int,
         SOL_SOCKET,
         SO_RCVTIMEO,
         &raw mut tv as *const ::core::ffi::c_char as *const ::core::ffi::c_void,
@@ -981,7 +981,7 @@ unsafe extern "C" fn http_sock_set_timeout(mut sock: ecs_http_socket_t, mut time
 unsafe extern "C" fn http_sock_keep_alive(mut sock: ecs_http_socket_t) {
     let mut v: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
     if setsockopt(
-        sock as ::core::ffi::c_int,
+        sock as ::core::ffi::c_int as ::core::ffi::c_int,
         SOL_SOCKET,
         SO_KEEPALIVE,
         &raw mut v as *const ::core::ffi::c_char as *const ::core::ffi::c_void,
@@ -1001,7 +1001,11 @@ unsafe extern "C" fn http_sock_keep_alive(mut sock: ecs_http_socket_t) {
 }
 unsafe extern "C" fn http_sock_nonblock(mut sock: ecs_http_socket_t, mut enable: bool) {
     let mut flags: ::core::ffi::c_int = 0;
-    flags = fcntl(sock as ::core::ffi::c_int, F_GETFL, 0 as ::core::ffi::c_int);
+    flags = fcntl(
+        sock as ::core::ffi::c_int as ::core::ffi::c_int,
+        F_GETFL,
+        0 as ::core::ffi::c_int,
+    );
     if flags == -(1 as ::core::ffi::c_int) {
         ecs_log_(
             -(2 as int32_t),
@@ -1014,9 +1018,17 @@ unsafe extern "C" fn http_sock_nonblock(mut sock: ecs_http_socket_t, mut enable:
         return;
     }
     if enable {
-        flags = fcntl(sock as ::core::ffi::c_int, F_SETFL, flags | O_NONBLOCK);
+        flags = fcntl(
+            sock as ::core::ffi::c_int as ::core::ffi::c_int,
+            F_SETFL,
+            flags | O_NONBLOCK,
+        );
     } else {
-        flags = fcntl(sock as ::core::ffi::c_int, F_SETFL, flags & !O_NONBLOCK);
+        flags = fcntl(
+            sock as ::core::ffi::c_int as ::core::ffi::c_int,
+            F_SETFL,
+            flags & !O_NONBLOCK,
+        );
     }
     if flags == -(1 as ::core::ffi::c_int) {
         ecs_log_(
@@ -1172,7 +1184,7 @@ unsafe extern "C" fn http_bind(
         }
     };
     return bind(
-        sock as ::core::ffi::c_int,
+        sock as ::core::ffi::c_int as ::core::ffi::c_int,
         addr,
         flecs_ito_(
             ::core::mem::size_of::<uint32_t>() as size_t,
@@ -1221,8 +1233,8 @@ unsafe extern "C" fn http_close(mut sock: *mut ecs_http_socket_t) {
         b"http: closing socket %u\0" as *const u8 as *const ::core::ffi::c_char,
         *sock,
     );
-    shutdown(*sock, SHUT_RDWR as ::core::ffi::c_int);
-    close(*sock);
+    shutdown(*sock as ::core::ffi::c_int, SHUT_RDWR as ::core::ffi::c_int);
+    close(*sock as ::core::ffi::c_int);
     *sock = HTTP_SOCKET_INVALID as ecs_http_socket_t;
 }
 unsafe extern "C" fn http_accept(
@@ -1231,8 +1243,11 @@ unsafe extern "C" fn http_accept(
     mut addr_len: *mut ecs_size_t,
 ) -> ecs_http_socket_t {
     let mut len: socklen_t = *addr_len.offset(0 as ::core::ffi::c_int as isize) as socklen_t;
-    let mut result: ecs_http_socket_t =
-        accept(sock as ::core::ffi::c_int, addr, &raw mut len) as ecs_http_socket_t;
+    let mut result: ecs_http_socket_t = accept(
+        sock as ::core::ffi::c_int as ::core::ffi::c_int,
+        addr,
+        &raw mut len,
+    ) as ecs_http_socket_t;
     *addr_len.offset(0 as ::core::ffi::c_int as isize) = len as ecs_size_t;
     return result;
 }
@@ -1427,10 +1442,11 @@ unsafe extern "C" fn http_parse_method(
 unsafe extern "C" fn http_request_key_hash(mut ptr: *const ::core::ffi::c_void) -> uint64_t {
     let mut key: *const ecs_http_request_key_t = ptr as *const ecs_http_request_key_t;
     let mut array: *const ::core::ffi::c_char = (*key).array;
-    let mut count: int32_t = (*key).count as int32_t;
+    let mut count: int32_t = (*key).count as int32_t as int32_t;
     return flecs_hash(
         array as *const ::core::ffi::c_void,
-        count as ecs_size_t * ::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t,
+        count as ecs_size_t as ecs_size_t
+            * ::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t,
     );
 }
 unsafe extern "C" fn http_request_key_compare(
@@ -1439,8 +1455,8 @@ unsafe extern "C" fn http_request_key_compare(
 ) -> ::core::ffi::c_int {
     let mut type_1: *const ecs_http_request_key_t = ptr_1 as *const ecs_http_request_key_t;
     let mut type_2: *const ecs_http_request_key_t = ptr_2 as *const ecs_http_request_key_t;
-    let mut count_1: int32_t = (*type_1).count as int32_t;
-    let mut count_2: int32_t = (*type_2).count as int32_t;
+    let mut count_1: int32_t = (*type_1).count as int32_t as int32_t;
+    let mut count_2: int32_t = (*type_2).count as int32_t as int32_t;
     if count_1 != count_2 {
         return (count_1 > count_2) as ::core::ffi::c_int
             - (count_1 < count_2) as ::core::ffi::c_int;
@@ -1700,7 +1716,11 @@ unsafe extern "C" fn http_parse_request(
         (*frag).invalid = true_0 != 0;
         return false_0 != 0;
     }
-    ecs_strbuf_appendstrn(&raw mut (*frag).buf, req_frag, req_frag_len as int32_t);
+    ecs_strbuf_appendstrn(
+        &raw mut (*frag).buf,
+        req_frag,
+        req_frag_len as int32_t as int32_t,
+    );
     let mut buf: *mut ::core::ffi::c_char = (*frag).buf.content;
     let mut length: int32_t = ecs_strbuf_written(&raw mut (*frag).buf);
     while (*frag).body_offset == 0 && (*frag).scan < length {
@@ -1909,7 +1929,7 @@ unsafe extern "C" fn http_server_send_queue(
                 let mut written: ecs_size_t = http_send(
                     sock,
                     headers as *const ::core::ffi::c_void,
-                    headers_length as ecs_size_t,
+                    headers_length as ecs_size_t as ecs_size_t,
                     0 as ::core::ffi::c_int,
                 );
                 if written != headers_length {
@@ -1928,7 +1948,7 @@ unsafe extern "C" fn http_server_send_queue(
                     written = http_send(
                         sock,
                         content as *const ::core::ffi::c_void,
-                        content_length as ecs_size_t,
+                        content_length as ecs_size_t as ecs_size_t,
                         0 as ::core::ffi::c_int,
                     );
                     if written != content_length {
@@ -2068,7 +2088,7 @@ unsafe extern "C" fn http_send_reply(
     mut preflight: bool,
 ) {
     let mut hdrs: ecs_strbuf_t = ECS_STRBUF_INIT;
-    let mut content_length: int32_t = (*reply).body.length as int32_t;
+    let mut content_length: int32_t = (*reply).body.length as int32_t as int32_t;
     let mut content: *mut ::core::ffi::c_char = ecs_strbuf_get(&raw mut (*reply).body);
     let mut req: *mut ecs_http_send_request_t = ::core::ptr::null_mut::<ecs_http_send_request_t>();
     if !preflight {
@@ -2084,7 +2104,7 @@ unsafe extern "C" fn http_send_reply(
         (*reply).status,
         (*reply).content_type,
         &raw mut (*reply).headers,
-        content_length as ecs_size_t,
+        content_length as ecs_size_t as ecs_size_t,
         preflight,
     );
     let mut headers_length: ecs_size_t = ecs_strbuf_written(&raw mut hdrs) as ecs_size_t;
@@ -2378,7 +2398,7 @@ unsafe extern "C" fn http_accept_connections(
     let mut addr_host: [::core::ffi::c_char; 256] = [0; 256];
     let mut addr_port: [::core::ffi::c_char; 20] = [0; 20];
     let mut ret: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-    let mut sock: ecs_http_socket_t = HTTP_SOCKET_INVALID;
+    let mut sock: ecs_http_socket_t = HTTP_SOCKET_INVALID as ecs_http_socket_t;
     if !((*srv).sock == -(1 as ::core::ffi::c_int)) {
         ecs_assert_log_(
             7 as int32_t,
@@ -2452,7 +2472,7 @@ unsafe extern "C" fn http_accept_connections(
             let mut reuse: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
             let mut result: ::core::ffi::c_int = 0;
             result = setsockopt(
-                sock as ::core::ffi::c_int,
+                sock as ::core::ffi::c_int as ::core::ffi::c_int,
                 SOL_SOCKET,
                 SO_REUSEADDR,
                 &raw mut reuse as *mut ::core::ffi::c_char as *const ::core::ffi::c_void,
@@ -2471,7 +2491,7 @@ unsafe extern "C" fn http_accept_connections(
             if (*addr).sa_family as ::core::ffi::c_int == AF_INET6 {
                 let mut ipv6only: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
                 if setsockopt(
-                    sock as ::core::ffi::c_int,
+                    sock as ::core::ffi::c_int as ::core::ffi::c_int,
                     IPPROTO_IPV6 as ::core::ffi::c_int,
                     IPV6_V6ONLY,
                     &raw mut ipv6only as *mut ::core::ffi::c_char as *const ::core::ffi::c_void,
@@ -2522,7 +2542,10 @@ unsafe extern "C" fn http_accept_connections(
             } else {
                 http_sock_set_timeout(sock, 1000 as int32_t);
                 (*srv).sock = sock;
-                result = listen((*srv).sock as ::core::ffi::c_int, SOMAXCONN);
+                result = listen(
+                    (*srv).sock as ::core::ffi::c_int as ::core::ffi::c_int,
+                    SOMAXCONN,
+                );
                 if result != 0 {
                     ecs_log_(
                         -(2 as int32_t),
@@ -2634,7 +2657,7 @@ unsafe extern "C" fn http_server_thread(
     loop {
         addr.sin_port = htons((*srv).port) as in_port_t;
         if (*srv).ipaddr.is_null() {
-            addr.sin_addr.s_addr = htonl(INADDR_ANY) as in_addr_t;
+            addr.sin_addr.s_addr = htonl(INADDR_ANY as uint32_t) as in_addr_t;
         } else {
             inet_pton(
                 AF_INET,
@@ -2812,7 +2835,7 @@ unsafe extern "C" fn http_purge_request_cache(mut srv: *mut ecs_http_server_t, m
                 flecs_hm_bucket_remove(
                     &raw mut (*srv).request_cache,
                     bucket,
-                    *it.res.offset(0 as ::core::ffi::c_int as isize) as uint64_t,
+                    *it.res.offset(0 as ::core::ffi::c_int as isize) as uint64_t as uint64_t,
                 );
             }
             bucket = next;
@@ -2914,14 +2937,14 @@ pub unsafe extern "C" fn ecs_http_server_init(
     if !(memcmp(
         &raw mut (*srv).cache_timeout as *const ::core::ffi::c_void,
         &raw mut fresh0 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int)
         && {
             let mut fresh1: uint64_t = 0 as ::core::ffi::c_int as uint64_t;
             memcmp(
                 &raw mut (*srv).cache_purge_timeout as *const ::core::ffi::c_void,
                 &raw mut fresh1 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<::core::ffi::c_double>(),
+                ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
             ) == 0 as ::core::ffi::c_int
         }
     {
@@ -3661,8 +3684,9 @@ pub unsafe extern "C" fn ecs_http_server_request(
     let mut len: int32_t = method_len + req_len + content_length_len + body_len + http_ver_len;
     len = (len as ::core::ffi::c_int + 3 as ::core::ffi::c_int) as int32_t;
     if len >= 1024 as int32_t {
-        reqstr = ecs_os_api.malloc_.expect("non-null function pointer")(len as ecs_size_t)
-            as *mut ::core::ffi::c_char;
+        reqstr =
+            ecs_os_api.malloc_.expect("non-null function pointer")(len as ecs_size_t as ecs_size_t)
+                as *mut ::core::ffi::c_char;
     }
     let mut ptr: *mut ::core::ffi::c_char = reqstr;
     memcpy(
@@ -3702,7 +3726,7 @@ pub unsafe extern "C" fn ecs_http_server_request(
     *ptr.offset(0 as ::core::ffi::c_int as isize) = '\r' as i32 as ::core::ffi::c_char;
     *ptr.offset(1 as ::core::ffi::c_int as isize) = '\n' as i32 as ::core::ffi::c_char;
     let mut result: ::core::ffi::c_int =
-        ecs_http_server_http_request(srv, reqstr, len as ecs_size_t, reply_out);
+        ecs_http_server_http_request(srv, reqstr, len as ecs_size_t as ecs_size_t, reply_out);
     if &raw mut reqbuf as *mut ::core::ffi::c_char != reqstr {
         ecs_os_api.free_.expect("non-null function pointer")(reqstr as *mut ::core::ffi::c_void);
     }

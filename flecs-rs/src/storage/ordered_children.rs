@@ -1788,8 +1788,11 @@ pub unsafe extern "C" fn flecs_ordered_entities_append(
     ) as *mut ecs_entity_t)
         .offset(0 as ::core::ffi::c_int as isize) = e;
     if (*cr).flags & EcsIdPrefabChildren as ecs_flags32_t != 0 {
-        *ecs_map_ensure(&raw mut (*world).prefab_child_indices, e as ecs_map_key_t)
-            .offset(0 as ::core::ffi::c_int as isize) = flecs_ito_(
+        *ecs_map_ensure(
+            &raw mut (*world).prefab_child_indices,
+            e as ecs_map_key_t as ecs_map_key_t,
+        )
+        .offset(0 as ::core::ffi::c_int as isize) = flecs_ito_(
             ::core::mem::size_of::<uint64_t>() as size_t,
             flecs_signed_uint64_t__ != 0,
             (ecs_vec_count(vec) - 1 as int32_t) < 0 as int32_t,
@@ -1801,7 +1804,7 @@ pub unsafe extern "C" fn flecs_ordered_entities_append(
         if ecs_owns_id(
             world,
             ecs_get_alive(world, (*cr).id as uint32_t as ecs_entity_t),
-            EcsPrefab as ecs_id_t,
+            EcsPrefab as ecs_id_t as ecs_id_t,
         ) {
             ecs_assert_log_(
                 7 as int32_t,
@@ -1818,7 +1821,7 @@ pub unsafe extern "C" fn flecs_ordered_entities_append(
             if !ecs_owns_id(
                 world,
                 ecs_get_alive(world, (*cr).id as uint32_t as ecs_entity_t),
-                EcsPrefab as ecs_id_t,
+                EcsPrefab as ecs_id_t as ecs_id_t,
             ) {
             } else {
                 __assert_fail(
@@ -1877,7 +1880,10 @@ pub unsafe extern "C" fn flecs_ordered_entities_remove(
     };
     ecs_vec_remove_ordered(vec, ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t, i);
     if (*cr).flags & EcsIdPrefabChildren as ecs_flags32_t != 0 {
-        ecs_map_remove(&raw mut (*world).prefab_child_indices, e as ecs_map_key_t);
+        ecs_map_remove(
+            &raw mut (*world).prefab_child_indices,
+            e as ecs_map_key_t as ecs_map_key_t,
+        );
     }
 }
 #[no_mangle]
@@ -1897,7 +1903,7 @@ pub unsafe extern "C" fn flecs_ordered_children_set_prefab(
     while i < count {
         *ecs_map_ensure(
             &raw mut (*world).prefab_child_indices,
-            *entities.offset(i as isize) as ecs_map_key_t,
+            *entities.offset(i as isize) as ecs_map_key_t as ecs_map_key_t,
         )
         .offset(0 as ::core::ffi::c_int as isize) = flecs_ito_(
             ::core::mem::size_of::<uint64_t>() as size_t,
@@ -1999,7 +2005,8 @@ pub unsafe extern "C" fn flecs_ordered_children_reorder(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(parent as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(parent as uint32_t as ecs_id_t),
     );
     if !(!cr.is_null() && (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0) {
         ecs_assert_log_(

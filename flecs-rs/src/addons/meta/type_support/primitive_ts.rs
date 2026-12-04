@@ -2076,7 +2076,8 @@ unsafe extern "C" fn flecs_set_primitive(mut it: *mut ecs_iter_t) {
         let mut e: ecs_entity_t = *(*it).entities.offset(i as isize);
         let mut builtin: ecs_entity_t = flecs_meta_primitive_type((*type_0).kind);
         if builtin != 0 {
-            let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, builtin as ecs_id_t);
+            let mut ti: *const ecs_type_info_t =
+                ecs_get_type_info(world, builtin as ecs_id_t as ecs_id_t);
             flecs_init_type(
                 (*it).stage,
                 e,
@@ -2106,7 +2107,7 @@ pub unsafe extern "C" fn ecs_primitive_init(
     ecs_set_id(
         world,
         t,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh0 as *const ::core::ffi::c_void,
     );
@@ -2130,7 +2131,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
         world,
         primitive,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh2: ecs_component_desc_t = ecs_component_desc_t {
@@ -2176,7 +2177,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+                    id: FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -2904,7 +2905,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_bool_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh6 as *const ::core::ffi::c_void,
     );
@@ -3001,7 +3002,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_char_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh10 as *const ::core::ffi::c_void,
     );
@@ -3098,7 +3099,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_byte_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh14 as *const ::core::ffi::c_void,
     );
@@ -3195,7 +3196,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_u8_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh18 as *const ::core::ffi::c_void,
     );
@@ -3292,7 +3293,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_u16_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh22 as *const ::core::ffi::c_void,
     );
@@ -3389,7 +3390,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_u32_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh26 as *const ::core::ffi::c_void,
     );
@@ -3486,7 +3487,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_u64_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh30 as *const ::core::ffi::c_void,
     );
@@ -3583,7 +3584,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_uptr_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh34 as *const ::core::ffi::c_void,
     );
@@ -3680,7 +3681,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_i8_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh38 as *const ::core::ffi::c_void,
     );
@@ -3777,7 +3778,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_i16_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh42 as *const ::core::ffi::c_void,
     );
@@ -3874,7 +3875,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_i32_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh46 as *const ::core::ffi::c_void,
     );
@@ -3971,7 +3972,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_i64_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh50 as *const ::core::ffi::c_void,
     );
@@ -4068,7 +4069,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_iptr_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh54 as *const ::core::ffi::c_void,
     );
@@ -4165,7 +4166,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_f32_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh58 as *const ::core::ffi::c_void,
     );
@@ -4262,7 +4263,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_f64_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh62 as *const ::core::ffi::c_void,
     );
@@ -4359,7 +4360,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_string_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh66 as *const ::core::ffi::c_void,
     );
@@ -4456,7 +4457,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_entity_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh70 as *const ::core::ffi::c_void,
     );
@@ -4553,7 +4554,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     ecs_set_id(
         world,
         FLECS_IDecs_id_tID_,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut fresh74 as *const ::core::ffi::c_void,
     );

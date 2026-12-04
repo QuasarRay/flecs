@@ -2044,7 +2044,7 @@ unsafe extern "C" fn flecs_remove_id_elem(
     };
 }
 unsafe extern "C" fn flecs_component_hash(mut id: ecs_id_t) -> ecs_id_t {
-    id = ecs_strip_generation(id as ecs_entity_t);
+    id = ecs_strip_generation(id as ecs_entity_t as ecs_entity_t);
     if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK == ECS_PAIR as ::core::ffi::c_ulonglong
         || id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong
@@ -2058,7 +2058,8 @@ unsafe extern "C" fn flecs_component_hash(mut id: ecs_id_t) -> ecs_id_t {
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong
         {
             id = ECS_VALUE_PAIR
-                | (r << 32 as ::core::ffi::c_int).wrapping_add(t as uint32_t as ecs_id_t);
+                | ((r as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(t as uint32_t as ecs_id_t);
         } else {
             if r == EcsAny {
                 r = EcsWildcard;
@@ -2066,7 +2067,9 @@ unsafe extern "C" fn flecs_component_hash(mut id: ecs_id_t) -> ecs_id_t {
             if t == EcsAny {
                 t = EcsWildcard;
             }
-            id = ECS_PAIR | (r << 32 as ::core::ffi::c_int).wrapping_add(t as uint32_t as ecs_id_t);
+            id = ECS_PAIR
+                | ((r as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(t as uint32_t as ecs_id_t);
         }
     }
     return id;
@@ -2329,8 +2332,10 @@ unsafe extern "C" fn flecs_component_get_flags_intern(
             return 0 as ecs_flags32_t;
         }
     }
-    let mut r: *mut ecs_record_t =
-        flecs_entity_index_get_any(&raw const (*world).store.entity_index, rel as uint64_t);
+    let mut r: *mut ecs_record_t = flecs_entity_index_get_any(
+        &raw const (*world).store.entity_index,
+        rel as uint64_t as uint64_t,
+    );
     if r.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2361,10 +2366,10 @@ unsafe extern "C" fn flecs_component_get_flags_intern(
         if !ti.is_null() && (*ti).component == tgt {
             result = (result as ::core::ffi::c_uint & !EcsIdSparse) as ecs_flags32_t;
             result = (result as ::core::ffi::c_uint & !EcsIdDontFragment) as ecs_flags32_t;
-            if ecs_owns_id(world, tgt, EcsSparse as ecs_id_t) {
+            if ecs_owns_id(world, tgt, EcsSparse as ecs_id_t as ecs_id_t) {
                 result = (result as ::core::ffi::c_uint | EcsIdSparse) as ecs_flags32_t;
             }
-            if ecs_owns_id(world, tgt, EcsDontFragment as ecs_id_t) {
+            if ecs_owns_id(world, tgt, EcsDontFragment as ecs_id_t as ecs_id_t) {
                 result = (result as ::core::ffi::c_uint | EcsIdDontFragment) as ecs_flags32_t;
             }
         }
@@ -2396,15 +2401,17 @@ pub unsafe extern "C" fn flecs_component_get_flags(
         rel = ((id as ::core::ffi::c_ulonglong
             & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
             >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t;
-        rel = flecs_entity_index_get_alive(&raw const (*world).store.entity_index, rel as uint64_t)
-            as ecs_entity_t;
+        rel = flecs_entity_index_get_alive(
+            &raw const (*world).store.entity_index,
+            rel as uint64_t as uint64_t,
+        ) as ecs_entity_t;
         if !(id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong)
         {
             tgt = id as uint32_t as ecs_entity_t;
             tgt = flecs_entity_index_get_alive(
                 &raw const (*world).store.entity_index,
-                tgt as uint64_t,
+                tgt as uint64_t as uint64_t,
             ) as ecs_entity_t;
         }
     } else {
@@ -2459,15 +2466,15 @@ unsafe extern "C" fn flecs_component_record_check_constraints(
             return;
         }
         if !(flecs_check_constraint_traits(world, cr, rel, tgt) != 0) {
-            if tgt != 0 && !ecs_id_is_wildcard(tgt as ecs_id_t) {
+            if tgt != 0 && !ecs_id_is_wildcard(tgt as ecs_id_t as ecs_id_t) {
                 if rel == EcsIsA {
-                    if flecs_component_is_trait_locked(world, tgt as ecs_id_t) {
-                        if !ecs_has_id(world, tgt, EcsInheritable as ecs_id_t)
+                    if flecs_component_is_trait_locked(world, tgt as ecs_id_t as ecs_id_t) {
+                        if !ecs_has_id(world, tgt, EcsInheritable as ecs_id_t as ecs_id_t)
                             && !ecs_has_id(
                                 world,
                                 tgt,
                                 ECS_PAIR
-                                    | (EcsIsA << 32 as ::core::ffi::c_int)
+                                    | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                             )
                         {
@@ -2520,7 +2527,7 @@ unsafe extern "C" fn flecs_component_new(
     if hash >= FLECS_HI_ID_RECORD_ID as ecs_id_t {
         ecs_map_insert(
             &raw mut (*world).id_index_hi,
-            hash as ecs_map_key_t,
+            hash as ecs_map_key_t as ecs_map_key_t,
             cr as uintptr_t as ecs_map_val_t,
         );
     } else {
@@ -2555,7 +2562,7 @@ unsafe extern "C" fn flecs_component_new(
         }
         if !is_wildcard && rel != EcsFlag {
             let mut parent_id: ecs_id_t = ECS_PAIR
-                | (rel << 32 as ::core::ffi::c_int)
+                | ((rel as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t);
             let mut cr_r: *mut ecs_component_record_t = flecs_components_ensure(world, parent_id);
             (*(*cr).pair).parent = cr_r;
@@ -2563,16 +2570,17 @@ unsafe extern "C" fn flecs_component_new(
             flecs_insert_id_elem(world, cr, parent_id, cr_r);
             if tgt != 0 {
                 let mut wc_tgt: ecs_id_t = ECS_PAIR
-                    | (EcsWildcard << 32 as ::core::ffi::c_int)
+                    | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(tgt as uint32_t as ecs_id_t);
                 cr_t = flecs_components_ensure(world, wc_tgt);
                 flecs_insert_id_elem(world, cr, wc_tgt, cr_t);
             }
         }
         if tgt != 0 {
-            let mut alive_tgt: ecs_entity_t =
-                flecs_entity_index_get_alive(&raw mut (*world).store.entity_index, tgt as uint64_t)
-                    as ecs_entity_t;
+            let mut alive_tgt: ecs_entity_t = flecs_entity_index_get_alive(
+                &raw mut (*world).store.entity_index,
+                tgt as uint64_t as uint64_t,
+            ) as ecs_entity_t;
             if !(alive_tgt != 0 as ecs_entity_t) {
                 ecs_assert_log_(
                     2 as int32_t,
@@ -2582,7 +2590,7 @@ unsafe extern "C" fn flecs_component_new(
                     466 as int32_t,
                     b"target '%s' of pair '%s' is not alive\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    flecs_errstr(ecs_id_str(world, tgt as ecs_id_t)),
+                    flecs_errstr(ecs_id_str(world, tgt as ecs_id_t as ecs_id_t)),
                     flecs_errstr_1(ecs_id_str(world, (*cr).id)),
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
@@ -2638,7 +2646,11 @@ unsafe extern "C" fn flecs_component_new(
                         (*cr).flags = ((*cr).flags as ::core::ffi::c_uint | EcsIdPrefabChildren)
                             as ecs_flags32_t;
                     }
-                    if ecs_table_has_id(world, tgt_table, EcsOrderedChildren as ecs_id_t) {
+                    if ecs_table_has_id(
+                        world,
+                        tgt_table,
+                        EcsOrderedChildren as ecs_id_t as ecs_id_t,
+                    ) {
                         flecs_ordered_children_init(world, cr);
                     }
                     flecs_component_update_childof_depth(world, cr, tgt, tgt_r);
@@ -2708,8 +2720,10 @@ unsafe extern "C" fn flecs_component_new(
         };
     }
     if rel != EcsWildcard && rel != EcsChildOf {
-        rel = flecs_entity_index_get_alive(&raw mut (*world).store.entity_index, rel as uint64_t)
-            as ecs_entity_t;
+        rel = flecs_entity_index_get_alive(
+            &raw mut (*world).store.entity_index,
+            rel as uint64_t as uint64_t,
+        ) as ecs_entity_t;
         (*cr).type_info = flecs_determine_type_info_for_component(world, id);
         (*cr).flags |= flecs_component_get_flags_intern(world, id, rel, tgt, (*cr).type_info);
         flecs_add_flag(world, rel, EcsEntityIsId as uint32_t);
@@ -2914,7 +2928,7 @@ unsafe extern "C" fn flecs_component_free(
                 flecs_remove_id_elem(
                     cr,
                     ECS_PAIR
-                        | (rel << 32 as ::core::ffi::c_int)
+                        | ((rel as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                 );
                 if !(id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
@@ -2923,7 +2937,7 @@ unsafe extern "C" fn flecs_component_free(
                     flecs_remove_id_elem(
                         cr,
                         ECS_PAIR
-                            | (EcsWildcard << 32 as ::core::ffi::c_int)
+                            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                                 .wrapping_add(tgt as uint32_t as ecs_id_t),
                     );
                 }
@@ -3038,7 +3052,10 @@ unsafe extern "C" fn flecs_component_free(
     }
     let mut hash: ecs_id_t = flecs_component_hash(id);
     if hash >= FLECS_HI_ID_RECORD_ID as ecs_id_t {
-        ecs_map_remove(&raw mut (*world).id_index_hi, hash as ecs_map_key_t);
+        ecs_map_remove(
+            &raw mut (*world).id_index_hi,
+            hash as ecs_map_key_t as ecs_map_key_t,
+        );
     } else {
         let ref mut fresh1 = *(*world).id_index_lo.offset(hash as isize);
         *fresh1 = ::core::ptr::null_mut::<ecs_component_record_t>();
@@ -3136,8 +3153,10 @@ unsafe extern "C" fn flecs_components_get(
     let mut hash: ecs_id_t = flecs_component_hash(id);
     let mut cr: *mut ecs_component_record_t = ::core::ptr::null_mut::<ecs_component_record_t>();
     if hash >= FLECS_HI_ID_RECORD_ID as ecs_id_t {
-        cr = ecs_map_get_deref_(&raw const (*world).id_index_hi, hash as ecs_map_key_t)
-            as *mut ecs_component_record_t;
+        cr = ecs_map_get_deref_(
+            &raw const (*world).id_index_hi,
+            hash as ecs_map_key_t as ecs_map_key_t,
+        ) as *mut ecs_component_record_t;
     } else {
         cr = *(*world).id_index_lo.offset(hash as isize);
     }
@@ -3426,18 +3445,18 @@ pub unsafe extern "C" fn flecs_component_name_index_get(
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_components_init(mut world: *mut ecs_world_t) {
-    (*world).cr_wildcard = flecs_components_ensure(world, EcsWildcard as ecs_id_t);
+    (*world).cr_wildcard = flecs_components_ensure(world, EcsWildcard as ecs_id_t as ecs_id_t);
     (*world).cr_wildcard_wildcard = flecs_components_ensure(
         world,
         ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
     );
-    (*world).cr_any = flecs_components_ensure(world, EcsAny as ecs_id_t);
+    (*world).cr_any = flecs_components_ensure(world, EcsAny as ecs_id_t as ecs_id_t);
     (*world).cr_isa_wildcard = flecs_components_ensure(
         world,
         ECS_PAIR
-            | (EcsIsA << 32 as ::core::ffi::c_int)
+            | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
     );
 }
@@ -3525,7 +3544,7 @@ pub unsafe extern "C" fn flecs_id_flags_get(
 ) -> ecs_flags32_t {
     let mut result: ecs_flags32_t = flecs_id_flags(world, id);
     if id != EcsAny {
-        result |= flecs_id_flags(world, EcsAny as ecs_id_t);
+        result |= flecs_id_flags(world, EcsAny as ecs_id_t as ecs_id_t);
     }
     if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK == ECS_PAIR as ::core::ffi::c_ulonglong
         || id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
@@ -3538,37 +3557,37 @@ pub unsafe extern "C" fn flecs_id_flags_get(
         let mut second: ecs_entity_t = id as uint32_t as ecs_entity_t;
         if id
             != ECS_PAIR
-                | (first << 32 as ::core::ffi::c_int)
+                | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
         {
             result |= flecs_id_flags(
                 world,
                 ECS_PAIR
-                    | (first << 32 as ::core::ffi::c_int)
+                    | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
         }
         if id
             != ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int)
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(second as uint32_t as ecs_id_t)
         {
             result |= flecs_id_flags(
                 world,
                 ECS_PAIR
-                    | (EcsWildcard << 32 as ::core::ffi::c_int)
+                    | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(second as uint32_t as ecs_id_t),
             );
         }
         if id
             != ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int)
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
         {
             result |= flecs_id_flags(
                 world,
                 ECS_PAIR
-                    | (EcsWildcard << 32 as ::core::ffi::c_int)
+                    | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
         }
@@ -3577,7 +3596,7 @@ pub unsafe extern "C" fn flecs_id_flags_get(
                 as ecs_flags32_t;
         }
     } else if id != EcsWildcard {
-        result |= flecs_id_flags(world, EcsWildcard as ecs_id_t);
+        result |= flecs_id_flags(world, EcsWildcard as ecs_id_t as ecs_id_t);
     }
     return result;
 }
@@ -3651,7 +3670,7 @@ pub unsafe extern "C" fn flecs_component_delete_sparse(
     }
     let mut entities: *const uint64_t = flecs_sparse_ids((*cr).sparse as *const ecs_sparse_t);
     let mut to_delete: *mut ecs_entity_t = ecs_os_api.malloc_.expect("non-null function pointer")(
-        ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t * count as ecs_size_t,
+        ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t * count as ecs_size_t as ecs_size_t,
     ) as *mut ecs_entity_t;
     memcpy(
         to_delete as *mut ::core::ffi::c_void,
@@ -3724,14 +3743,14 @@ pub unsafe extern "C" fn flecs_components_on_isa_change(
                 flecs_assert_relation_unused(world, component, EcsIsA);
             }
             let mut cr: *mut ecs_component_record_t =
-                flecs_components_get(world, component as ecs_id_t);
+                flecs_components_get(world, component as ecs_id_t as ecs_id_t);
             if !cr.is_null() {
                 flecs_component_set_has_bases(cr, has_bases);
             }
             cr = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (component << 32 as ::core::ffi::c_int)
+                    | ((component as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
             if !cr.is_null() {
@@ -3954,7 +3973,7 @@ unsafe extern "C" fn flecs_entities_update_childof_depth(
                     ecs_get_stage(world, 0 as int32_t),
                     tgt,
                     ECS_VALUE_PAIR
-                        | (EcsParentDepth << 32 as ::core::ffi::c_int)
+                        | ((EcsParentDepth as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(depth as uint32_t as ecs_id_t),
                 );
             }
@@ -3962,7 +3981,7 @@ unsafe extern "C" fn flecs_entities_update_childof_depth(
                 let mut tgt_cr: *mut ecs_component_record_t = flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(tgt as uint32_t as ecs_id_t),
                 );
                 if !tgt_cr.is_null() {
@@ -3999,7 +4018,7 @@ unsafe extern "C" fn flecs_entities_update_childof_depth(
             let mut tgt_cr_0: *mut ecs_component_record_t = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(tgt_0 as uint32_t as ecs_id_t),
             );
             if !tgt_cr_0.is_null() {
@@ -4251,7 +4270,7 @@ pub unsafe extern "C" fn flecs_component_update_childof_depth(
             let mut cr_parent: *mut ecs_component_record_t = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(parent as uint32_t as ecs_id_t),
             );
             if cr_parent.is_null() {

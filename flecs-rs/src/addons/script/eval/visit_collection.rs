@@ -1950,7 +1950,7 @@ pub unsafe extern "C" fn flecs_script_meta_type_member(
     mut index: int32_t,
 ) -> *const ecs_member_t {
     let mut st: *const EcsStruct =
-        ecs_get_id(world, kind, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        ecs_get_id(world, kind, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct;
     if st.is_null() {
         return ::core::ptr::null::<ecs_member_t>();
     }
@@ -1990,8 +1990,11 @@ unsafe extern "C" fn flecs_script_meta_type_visit(
     {
         return 0 as ::core::ffi::c_int;
     }
-    let mut st: *const EcsStruct =
-        ecs_get_id(world, (*ctx).kind, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+    let mut st: *const EcsStruct = ecs_get_id(
+        world,
+        (*ctx).kind,
+        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsStruct;
     if st.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2124,7 +2127,7 @@ unsafe extern "C" fn flecs_script_meta_type_layout_check(
     let mut comp: *const EcsComponent = ecs_get_id(
         (*ctx).world,
         (*ctx).entity,
-        FLECS_IDEcsComponentID_ as ecs_id_t,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsComponent;
     if comp.is_null() || (*comp).size <= 0 as ecs_size_t {
         flecs_script_eval_error_(
@@ -2165,7 +2168,7 @@ pub unsafe extern "C" fn flecs_script_vector_visit(
     ecs_set_id(
         (*ctx).world,
         (*ctx).entity,
-        FLECS_IDEcsVectorID_ as ecs_id_t,
+        FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsVector>() as size_t,
         &raw mut vector as *const ::core::ffi::c_void,
     );
@@ -2212,7 +2215,7 @@ pub unsafe extern "C" fn flecs_script_array_visit(
     ecs_set_id(
         (*ctx).world,
         (*ctx).entity,
-        FLECS_IDEcsArrayID_ as ecs_id_t,
+        FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsArray>() as size_t,
         &raw mut array as *const ::core::ffi::c_void,
     );
@@ -2258,7 +2261,7 @@ pub unsafe extern "C" fn flecs_script_map_visit(
     ecs_set_id(
         (*ctx).world,
         (*ctx).entity,
-        FLECS_IDEcsMapID_ as ecs_id_t,
+        FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMap>() as size_t,
         &raw mut map as *const ::core::ffi::c_void,
     );
@@ -2304,7 +2307,7 @@ pub unsafe extern "C" fn flecs_script_primitive_visit(
     ecs_set_id(
         (*ctx).world,
         (*ctx).entity,
-        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPrimitive>() as size_t,
         &raw mut primitive as *const ::core::ffi::c_void,
     );

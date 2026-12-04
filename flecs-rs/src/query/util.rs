@@ -2082,7 +2082,8 @@ pub unsafe extern "C" fn flecs_query_write_ctx(
     mut ctx: *mut ecs_query_compile_ctx_t,
     mut cond_write: bool,
 ) {
-    let mut is_written: bool = flecs_query_is_written(var_id, (*ctx).written as uint64_t);
+    let mut is_written: bool =
+        flecs_query_is_written(var_id, (*ctx).written as uint64_t as uint64_t);
     flecs_query_write(var_id, &raw mut (*ctx).written);
     if !is_written {
         if cond_write {
@@ -2412,7 +2413,7 @@ unsafe extern "C" fn flecs_query_plan_w_profile(
             indent += 1;
         }
         if (*op).kind as ::core::ffi::c_int == EcsQueryTriv as ::core::ffi::c_int {
-            flecs_query_str_append_bitset(buf, (*op).src.entity as ecs_flags64_t);
+            flecs_query_str_append_bitset(buf, (*op).src.entity as ecs_flags64_t as ecs_flags64_t);
         }
         if (*op).kind as ::core::ffi::c_int == EcsQueryIfSet as ::core::ffi::c_int {
             ecs_strbuf_append(
@@ -2435,7 +2436,10 @@ unsafe extern "C" fn flecs_query_plan_w_profile(
                 }
                 if is_toggle {
                     if (*op).first.entity != 0 {
-                        flecs_query_str_append_bitset(buf, (*op).first.entity as ecs_flags64_t);
+                        flecs_query_str_append_bitset(
+                            buf,
+                            (*op).first.entity as ecs_flags64_t as ecs_flags64_t,
+                        );
                     }
                     if (*op).second.entity != 0 {
                         if (*op).first.entity != 0 {
@@ -2447,7 +2451,10 @@ unsafe extern "C" fn flecs_query_plan_w_profile(
                                     as int32_t,
                             );
                         }
-                        flecs_query_str_append_bitset(buf, (*op).second.entity as ecs_flags64_t);
+                        flecs_query_str_append_bitset(
+                            buf,
+                            (*op).second.entity as ecs_flags64_t as ecs_flags64_t,
+                        );
                     }
                     ecs_strbuf_appendstr(buf, b"\n\0" as *const u8 as *const ::core::ffi::c_char);
                 } else {
@@ -2677,7 +2684,7 @@ unsafe extern "C" fn flecs_query_str_add_id(
     let mut ref_id: ecs_entity_t =
         ((*ref_0).id as ::core::ffi::c_ulonglong & !EcsTermRefFlags) as ecs_entity_t;
     if (*ref_0).id as ::core::ffi::c_ulonglong & EcsIsVariable != 0
-        && !ecs_id_is_wildcard(ref_id as ecs_id_t)
+        && !ecs_id_is_wildcard(ref_id as ecs_id_t as ecs_id_t)
     {
         ecs_strbuf_appendstrn(
             buf,
@@ -2999,7 +3006,7 @@ pub unsafe extern "C" fn flecs_term_to_buf(
         let mut flags: ecs_id_t =
             ((*term).id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK) as ecs_id_t;
         if flags != 0 && flags & ECS_PAIR == 0 {
-            ecs_strbuf_appendstr(buf, ecs_id_flag_str(flags as uint64_t));
+            ecs_strbuf_appendstr(buf, ecs_id_flag_str(flags as uint64_t as uint64_t));
             ecs_strbuf_appendch(buf, '|' as i32 as ::core::ffi::c_char);
         }
         flecs_query_str_add_id(world, buf, term, &raw const (*term).first, false_0 != 0);

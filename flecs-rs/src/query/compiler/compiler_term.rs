@@ -1962,13 +1962,15 @@ unsafe extern "C" fn flecs_query_most_specific_var(
     }
     let mut evar: ecs_var_id_t = flecs_query_find_var_id(query, name, EcsVarEntity);
     if evar as ::core::ffi::c_int != EcsVarNone as ::core::ffi::c_int
-        && flecs_query_is_written(evar, (*ctx).written as uint64_t) as ::core::ffi::c_int != 0
+        && flecs_query_is_written(evar, (*ctx).written as uint64_t as uint64_t)
+            as ::core::ffi::c_int
+            != 0
     {
         return evar;
     }
     let mut tvar: ecs_var_id_t = flecs_query_find_var_id(query, name, EcsVarTable);
     if tvar as ::core::ffi::c_int != EcsVarNone as ::core::ffi::c_int
-        && !flecs_query_is_written(tvar, (*ctx).written as uint64_t)
+        && !flecs_query_is_written(tvar, (*ctx).written as uint64_t as uint64_t)
     {
         return tvar;
     }
@@ -2316,7 +2318,7 @@ unsafe extern "C" fn flecs_query_begin_block_or(
         == EcsPredEq as ::core::ffi::c_ulonglong
         && (*term).second.id as ::core::ffi::c_ulonglong & EcsIsVariable != 0
     {
-        if !flecs_query_is_written((*op).src.var, (*ctx).written as uint64_t) {
+        if !flecs_query_is_written((*op).src.var, (*ctx).written as uint64_t as uint64_t) {
             add_src = false_0 != 0;
         }
     }
@@ -2327,7 +2329,7 @@ unsafe extern "C" fn flecs_query_begin_block_or(
             (*(*ctx).cur).src_or = (*op).src;
         }
         (*(*ctx).cur).src_written_or =
-            flecs_query_is_written((*op).src.var, (*ctx).written as uint64_t);
+            flecs_query_is_written((*op).src.var, (*ctx).written as uint64_t as uint64_t);
     }
 }
 unsafe extern "C" fn flecs_query_end_block_or(
@@ -2710,15 +2712,16 @@ unsafe extern "C" fn flecs_query_compile_ensure_vars(
         let mut var: *mut ecs_query_var_t =
             (*query).vars.offset(var_id as isize) as *mut ecs_query_var_t;
         if (*var).kind as ::core::ffi::c_int == EcsVarEntity as ::core::ffi::c_int
-            && !flecs_query_is_written(var_id, (*ctx).written as uint64_t)
+            && !flecs_query_is_written(var_id, (*ctx).written as uint64_t as uint64_t)
         {
             let mut tvar: ecs_var_id_t = (*var).table_id;
             if tvar as ::core::ffi::c_int != EcsVarNone as ::core::ffi::c_int
-                && flecs_query_is_written(tvar, (*ctx).written as uint64_t) as ::core::ffi::c_int
+                && flecs_query_is_written(tvar, (*ctx).written as uint64_t as uint64_t)
+                    as ::core::ffi::c_int
                     != 0
             {
                 if !(*var).lookup.is_null() {
-                    if !flecs_query_is_written(tvar, (*ctx).written as uint64_t) {
+                    if !flecs_query_is_written(tvar, (*ctx).written as uint64_t as uint64_t) {
                         ecs_log_(
                             -(3 as int32_t),
                             b"/home/runner/work/flecs/flecs/src/query/compiler/compiler_term.c\0"
@@ -2731,7 +2734,10 @@ unsafe extern "C" fn flecs_query_compile_ensure_vars(
                         );
                         return -(1 as ::core::ffi::c_int);
                     }
-                    if !flecs_query_is_written((*var).base_id, (*ctx).written as uint64_t) {
+                    if !flecs_query_is_written(
+                        (*var).base_id,
+                        (*ctx).written as uint64_t as uint64_t,
+                    ) {
                         flecs_query_insert_each(tvar, (*var).base_id, ctx, cond_write);
                     }
                 } else {
@@ -2739,7 +2745,7 @@ unsafe extern "C" fn flecs_query_compile_ensure_vars(
                 }
                 written = true_0 != 0;
             } else if !(*var).lookup.is_null() {
-                if !flecs_query_is_written((*var).base_id, (*ctx).written as uint64_t) {
+                if !flecs_query_is_written((*var).base_id, (*ctx).written as uint64_t as uint64_t) {
                     ecs_log_(
                         -(3 as int32_t),
                         b"/home/runner/work/flecs/flecs/src/query/compiler/compiler_term.c\0"
@@ -2754,7 +2760,8 @@ unsafe extern "C" fn flecs_query_compile_ensure_vars(
             }
         }
         written = written as ::core::ffi::c_int
-            | flecs_query_is_written(var_id, (*ctx).written as uint64_t) as ::core::ffi::c_int
+            | flecs_query_is_written(var_id, (*ctx).written as uint64_t as uint64_t)
+                as ::core::ffi::c_int
             != 0;
     } else {
         written = true_0 != 0;
@@ -2971,11 +2978,12 @@ unsafe extern "C" fn flecs_query_ensure_scope_var(
     let mut var: ecs_var_id_t = (*ref_0).var;
     if (*(*query).vars.offset(var as isize)).kind as ::core::ffi::c_int
         == EcsVarEntity as ::core::ffi::c_int
-        && !flecs_query_is_written(var, (*ctx).written as uint64_t)
+        && !flecs_query_is_written(var, (*ctx).written as uint64_t as uint64_t)
     {
         let mut table_var: ecs_var_id_t = (*(*query).vars.offset(var as isize)).table_id;
         if table_var as ::core::ffi::c_int != EcsVarNone as ::core::ffi::c_int
-            && flecs_query_is_written(table_var, (*ctx).written as uint64_t) as ::core::ffi::c_int
+            && flecs_query_is_written(table_var, (*ctx).written as uint64_t as uint64_t)
+                as ::core::ffi::c_int
                 != 0
         {
             if flecs_query_compile_ensure_vars(
@@ -3292,7 +3300,11 @@ unsafe extern "C" fn flecs_query_compile_begin_member_term(
         );
         return -(1 as ::core::ffi::c_int);
     }
-    if !ecs_has_id(world, component, FLECS_IDEcsComponentID_ as ecs_id_t) {
+    if !ecs_has_id(
+        world,
+        component,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+    ) {
         ecs_log_(
             -(3 as int32_t),
             b"/home/runner/work/flecs/flecs/src/query/compiler/compiler_term.c\0" as *const u8
@@ -3333,8 +3345,11 @@ unsafe extern "C" fn flecs_query_compile_end_member_term(
 ) -> ::core::ffi::c_int {
     let mut component: ecs_entity_t =
         ((*term).first.id as ::core::ffi::c_ulonglong & !EcsTermRefFlags) as ecs_entity_t;
-    let mut comp: *const EcsComponent =
-        ecs_get_id(world, component, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+    let mut comp: *const EcsComponent = ecs_get_id(
+        world,
+        component,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsComponent;
     if comp.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -3372,8 +3387,11 @@ unsafe extern "C" fn flecs_query_compile_end_member_term(
             as *const ::core::ffi::c_char,
     ) as int16_t;
     first_id = ((*term).first.id as ::core::ffi::c_ulonglong & !EcsTermRefFlags) as ecs_entity_t;
-    let mut member: *const EcsMember =
-        ecs_get_id(world, first_id, FLECS_IDEcsMemberID_ as ecs_id_t) as *const EcsMember;
+    let mut member: *const EcsMember = ecs_get_id(
+        world,
+        first_id,
+        FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsMember;
     if member.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -3723,7 +3741,8 @@ pub unsafe extern "C" fn flecs_query_compile_term(
         || (*term).oper as ::core::ffi::c_int == EcsOrFrom as ::core::ffi::c_int
         || (*term).oper as ::core::ffi::c_int == EcsNotFrom as ::core::ffi::c_int
     {
-        let mut type_0: *const ecs_type_t = ecs_get_type(world, (*term).id as ecs_entity_t);
+        let mut type_0: *const ecs_type_t =
+            ecs_get_type(world, (*term).id as ecs_entity_t as ecs_entity_t);
         if type_0.is_null() {
             (*ctx).skipped += 1;
             return 0 as ::core::ffi::c_int;
@@ -3874,7 +3893,8 @@ pub unsafe extern "C" fn flecs_query_compile_term(
             src_is_lookup = !(*(*query).vars.offset(op.src.var as isize))
                 .lookup
                 .is_null();
-            src_written = flecs_query_is_written(op.src.var, (*ctx).written as uint64_t);
+            src_written =
+                flecs_query_is_written(op.src.var, (*ctx).written as uint64_t as uint64_t);
         }
         first_written = false;
         second_written = false;
@@ -4130,7 +4150,7 @@ pub unsafe extern "C" fn flecs_query_compile_term(
                                     );
                                 }
                             }
-                            if !ecs_id_is_wildcard(first_id as ecs_id_t) {
+                            if !ecs_id_is_wildcard(first_id as ecs_id_t as ecs_id_t) {
                                 if first_is_var as ::core::ffi::c_int != 0
                                     && second_is_var as ::core::ffi::c_int != 0
                                     && !first_written

@@ -1534,7 +1534,7 @@ unsafe extern "C" fn flecs_insert_sleep(
     if memcmp(
         &raw mut (*world).info.target_fps as *const ::core::ffi::c_void,
         &raw mut fresh7 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int
     {
         return delta_time;
@@ -1552,7 +1552,7 @@ unsafe extern "C" fn flecs_insert_sleep(
             if !(memcmp(
                 &raw mut sleep_time as *const ::core::ffi::c_void,
                 &raw mut fresh8 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<::core::ffi::c_float>(),
+                ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
             ) == 0 as ::core::ffi::c_int)
             {
                 ecs_sleepf(sleep_time as ::core::ffi::c_double);
@@ -1628,7 +1628,7 @@ unsafe extern "C" fn flecs_start_measure_frame(
         memcmp(
             &raw mut user_delta_time as *const ::core::ffi::c_void,
             &raw mut fresh3 as *const ::core::ffi::c_void,
-            ::core::mem::size_of::<::core::ffi::c_float>(),
+            ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
         ) == 0 as ::core::ffi::c_int
     } {
         let mut t: ecs_time_t = (*world).frame_start_time;
@@ -1641,7 +1641,7 @@ unsafe extern "C" fn flecs_start_measure_frame(
                 if !(memcmp(
                     &raw mut (*world).info.target_fps as *const ::core::ffi::c_void,
                     &raw mut fresh4 as *const ::core::ffi::c_void,
-                    ::core::mem::size_of::<::core::ffi::c_float>(),
+                    ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
                 ) == 0 as ::core::ffi::c_int)
                 {
                     delta_time = 1.0f64 as ::core::ffi::c_float / (*world).info.target_fps;
@@ -1651,7 +1651,7 @@ unsafe extern "C" fn flecs_start_measure_frame(
                     if memcmp(
                         &raw mut delta_time as *const ::core::ffi::c_void,
                         &raw mut fresh5 as *const ::core::ffi::c_void,
-                        ::core::mem::size_of::<::core::ffi::c_float>(),
+                        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
                     ) == 0 as ::core::ffi::c_int
                     {
                         delta_time = user_delta_time;
@@ -1663,7 +1663,7 @@ unsafe extern "C" fn flecs_start_measure_frame(
             if !(memcmp(
                 &raw mut delta_time as *const ::core::ffi::c_void,
                 &raw mut fresh6 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<::core::ffi::c_float>(),
+                ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
             ) == 0 as ::core::ffi::c_int)
             {
                 break;
@@ -1842,7 +1842,7 @@ pub unsafe extern "C" fn ecs_frame_begin(
     if !(!(memcmp(
         &raw mut user_delta_time as *const ::core::ffi::c_void,
         &raw mut fresh0 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int)
         || ecs_os_has_time() as ::core::ffi::c_int != 0)
     {
@@ -1862,7 +1862,7 @@ pub unsafe extern "C" fn ecs_frame_begin(
         if !(memcmp(
             &raw mut user_delta_time as *const ::core::ffi::c_void,
             &raw mut fresh1 as *const ::core::ffi::c_void,
-            ::core::mem::size_of::<::core::ffi::c_float>(),
+            ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
         ) == 0 as ::core::ffi::c_int)
             || ecs_os_has_time() as ::core::ffi::c_int != 0
         {
@@ -1883,7 +1883,7 @@ pub unsafe extern "C" fn ecs_frame_begin(
     if memcmp(
         &raw mut user_delta_time as *const ::core::ffi::c_void,
         &raw mut fresh2 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int
     {
         user_delta_time = delta_time;
@@ -2265,7 +2265,7 @@ pub unsafe extern "C" fn ecs_measure_frame_time(mut world: *mut ecs_world_t, mut
     if memcmp(
         &raw mut (*world).info.target_fps as *const ::core::ffi::c_void,
         &raw mut fresh9 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int
         || enable as ::core::ffi::c_int != 0
     {

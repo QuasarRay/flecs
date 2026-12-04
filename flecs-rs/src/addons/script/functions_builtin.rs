@@ -1654,7 +1654,7 @@ unsafe extern "C" fn flecs_meta_collection_count(
     let mut type_0: *const EcsType = ecs_get_id(
         (*ctx).world,
         (*argv.offset(0 as ::core::ffi::c_int as isize)).type_0,
-        FLECS_IDEcsTypeID_ as ecs_id_t,
+        FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsType;
     let mut count: int32_t = 0 as int32_t;
     match (*type_0).kind as ::core::ffi::c_uint {
@@ -1662,7 +1662,7 @@ unsafe extern "C" fn flecs_meta_collection_count(
             count = (*(ecs_get_id(
                 (*ctx).world,
                 (*argv.offset(0 as ::core::ffi::c_int as isize)).type_0,
-                FLECS_IDEcsArrayID_ as ecs_id_t,
+                FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t,
             ) as *const EcsArray))
                 .count;
         }
@@ -1802,8 +1802,9 @@ unsafe extern "C" fn flecs_meta_core_pair(
         *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut ecs_entity_t);
     let mut second: ecs_entity_t =
         *((*argv.offset(1 as ::core::ffi::c_int as isize)).ptr as *mut ecs_entity_t);
-    *((*result).ptr as *mut ecs_id_t) =
-        ECS_PAIR | (first << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t);
+    *((*result).ptr as *mut ecs_id_t) = ECS_PAIR
+        | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
+            .wrapping_add(second as uint32_t as ecs_id_t);
 }
 unsafe extern "C" fn flecs_meta_entity_doc_name(
     mut ctx: *const ecs_function_ctx_t,

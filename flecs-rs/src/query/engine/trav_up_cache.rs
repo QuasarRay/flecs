@@ -1682,7 +1682,8 @@ unsafe extern "C" fn flecs_trav_up_ensure(
     mut tgt: ecs_entity_t,
 ) -> *mut ecs_trav_up_t {
     let mut trav: *mut *mut ecs_trav_up_t =
-        ecs_map_ensure(&raw mut (*cache).src, tgt as ecs_map_key_t) as *mut *mut ecs_trav_up_t;
+        ecs_map_ensure(&raw mut (*cache).src, tgt as ecs_map_key_t as ecs_map_key_t)
+            as *mut *mut ecs_trav_up_t;
     if (*trav.offset(0 as ::core::ffi::c_int as isize)).is_null() {
         let ref mut fresh1 = *trav.offset(0 as ::core::ffi::c_int as isize);
         *fresh1 = flecs_iter_calloc(
@@ -1796,15 +1797,20 @@ unsafe extern "C" fn flecs_trav_table_up_w(
     };
     let mut flags: ecs_flags32_t = 0;
     let mut current_block: u64;
-    let mut src_record: *mut ecs_record_t =
-        flecs_entity_index_get_any(&raw const (*world).store.entity_index, src as uint64_t);
+    let mut src_record: *mut ecs_record_t = flecs_entity_index_get_any(
+        &raw const (*world).store.entity_index,
+        src as uint64_t as uint64_t,
+    );
     let mut table: *mut ecs_table_t = (*src_record).table;
     if table.is_null() {
         current_block = 17721899385077251913;
     } else {
         type_0 = (*table).type_0;
         if (*cr_with).flags & EcsIdDontFragment as ecs_flags32_t != 0 {
-            if flecs_sparse_has((*cr_with).sparse as *const ecs_sparse_t, src as uint64_t) {
+            if flecs_sparse_has(
+                (*cr_with).sparse as *const ecs_sparse_t,
+                src as uint64_t as uint64_t,
+            ) {
                 (*up).src = src;
                 (*up).tr = ::core::ptr::null_mut::<ecs_table_record_t>();
                 (*up).id = (*cr_with).id;
@@ -1824,7 +1830,7 @@ unsafe extern "C" fn flecs_trav_table_up_w(
                 let mut p: *const EcsParent = ecs_table_get_id(
                     world,
                     table,
-                    FLECS_IDEcsParentID_ as ecs_id_t,
+                    FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
                     ((*src_record).row & 0x7ffffff as uint32_t) as int32_t,
                 ) as *const EcsParent;
                 if p.is_null() {
@@ -1888,14 +1894,14 @@ unsafe extern "C" fn flecs_trav_table_up_w(
                         _ => {
                             if rel
                                 == ECS_PAIR
-                                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
                                 && flags & EcsTableHasParent as ecs_flags32_t != 0
                             {
                                 let mut p_0: *const EcsParent = ecs_table_get_id(
                                     world,
                                     table,
-                                    FLECS_IDEcsParentID_ as ecs_id_t,
+                                    FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
                                     ((*src_record).row & 0x7ffffff as uint32_t) as int32_t,
                                 )
                                     as *const EcsParent;
@@ -2195,7 +2201,10 @@ pub unsafe extern "C" fn flecs_query_up_reachable(
             count: 1 as int32_t,
         });
         parent = (*p).value;
-        r = flecs_entity_index_get_any(&raw mut (*world).store.entity_index, parent as uint64_t);
+        r = flecs_entity_index_get_any(
+            &raw mut (*world).store.entity_index,
+            parent as uint64_t as uint64_t,
+        );
         current_block = 10043043949733653460;
     } else {
         let mut index: int16_t = (*table).childof_index;
@@ -2279,7 +2288,7 @@ pub unsafe extern "C" fn flecs_query_up_reachable(
                 cr_rel = flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(parent as uint32_t as ecs_id_t),
                 );
                 if cr_rel.is_null() {
@@ -2499,7 +2508,7 @@ pub unsafe extern "C" fn flecs_query_get_up_cache(
                 tgt,
                 with,
                 ECS_PAIR
-                    | (trav << 32 as ::core::ffi::c_int)
+                    | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                 cr_with,
                 cr_trav,
@@ -2547,7 +2556,7 @@ pub unsafe extern "C" fn flecs_query_get_up_cache(
             tgt_0,
             with,
             ECS_PAIR
-                | (trav << 32 as ::core::ffi::c_int)
+                | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             cr_with,
             cr_trav,

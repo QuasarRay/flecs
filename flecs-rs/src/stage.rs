@@ -2327,7 +2327,8 @@ pub unsafe extern "C" fn ecs_set_stage_count(
     if stage_count != 0 {
         (*world).stages = ecs_os_api.realloc_.expect("non-null function pointer")(
             (*world).stages as *mut ::core::ffi::c_void,
-            ::core::mem::size_of::<*mut ecs_stage_t>() as ecs_size_t * stage_count as ecs_size_t,
+            ::core::mem::size_of::<*mut ecs_stage_t>() as ecs_size_t
+                * stage_count as ecs_size_t as ecs_size_t,
         ) as *mut *mut ecs_stage_t;
         i = count;
         while i < stage_count {

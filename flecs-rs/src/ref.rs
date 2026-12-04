@@ -1571,7 +1571,7 @@ unsafe extern "C" fn flecs_ref_init(
         table_version_fast: flecs_get_table_version_fast(world, (*table).id),
         table_version: (*table).version,
         ptr: ::core::ptr::null_mut::<::core::ffi::c_void>(),
-        id: id as ecs_entity_t,
+        id: id as ecs_entity_t as ecs_entity_t,
     };
     return record;
 }

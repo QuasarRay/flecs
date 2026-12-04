@@ -1987,7 +1987,7 @@ pub unsafe extern "C" fn flecs_query_var_set_range(
             );
         }
     };
-    if !flecs_query_is_written(var_id, (*op).written as uint64_t) {
+    if !flecs_query_is_written(var_id, (*op).written as uint64_t as uint64_t) {
         ecs_assert_log_(
             7 as int32_t,
             b"flecs_query_is_written(var_id, op->written)\0" as *const u8
@@ -2000,7 +2000,7 @@ pub unsafe extern "C" fn flecs_query_var_set_range(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if flecs_query_is_written(var_id, (*op).written as uint64_t) {
+        if flecs_query_is_written(var_id, (*op).written as uint64_t as uint64_t) {
         } else {
             __assert_fail(
                 b"flecs_query_is_written(var_id, op->written)\0" as *const u8
@@ -2166,7 +2166,7 @@ pub unsafe extern "C" fn flecs_query_var_set_entity(
             );
         }
     };
-    if !flecs_query_is_written(var_id, (*op).written as uint64_t) {
+    if !flecs_query_is_written(var_id, (*op).written as uint64_t as uint64_t) {
         ecs_assert_log_(
             7 as int32_t,
             b"flecs_query_is_written(var_id, op->written)\0" as *const u8
@@ -2179,7 +2179,7 @@ pub unsafe extern "C" fn flecs_query_var_set_entity(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if flecs_query_is_written(var_id, (*op).written as uint64_t) {
+        if flecs_query_is_written(var_id, (*op).written as uint64_t as uint64_t) {
         } else {
             __assert_fail(
                 b"flecs_query_is_written(var_id, op->written)\0" as *const u8
@@ -2232,7 +2232,7 @@ pub unsafe extern "C" fn flecs_query_set_vars_w_var_refs(
                     ctx,
                 );
             } else {
-                flecs_query_var_set_entity(op, var, id as ecs_entity_t, ctx);
+                flecs_query_var_set_entity(op, var, id as ecs_entity_t as ecs_entity_t, ctx);
             }
         }
     }
@@ -2321,14 +2321,16 @@ pub unsafe extern "C" fn flecs_query_op_get_id_w_written(
     }
     if (*op).flags as ::core::ffi::c_int & EcsQueryIsValuePair != 0 {
         return ECS_VALUE_PAIR
-            | (first << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t);
+            | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(second as uint32_t as ecs_id_t);
     } else if flags_2nd as ::core::ffi::c_int & (EcsQueryIsVar | EcsQueryIsEntity) != 0 {
         return ECS_PAIR
-            | (first << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t);
+            | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(second as uint32_t as ecs_id_t);
     } else {
         return flecs_entity_index_get_alive(
             &raw mut (*(*ctx).world).store.entity_index,
-            first as uint64_t,
+            first as uint64_t as uint64_t,
         ) as ecs_id_t;
     };
 }
@@ -2626,8 +2628,9 @@ pub unsafe extern "C" fn flecs_query_set_trav_match(
         return;
     }
     let mut it: *mut ecs_iter_t = (*ctx).it;
-    let mut matched: ecs_id_t =
-        ECS_PAIR | (trav << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t);
+    let mut matched: ecs_id_t = ECS_PAIR
+        | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
+            .wrapping_add(second as uint32_t as ecs_id_t);
     *(*it).ids.offset((*op).field_index as isize) = matched;
     flecs_query_it_set_tr(it, (*op).field_index as int32_t, tr);
     flecs_query_set_vars(op, matched, ctx);
@@ -2646,5 +2649,6 @@ pub unsafe extern "C" fn flecs_query_table_filter(
         b"illegal conversion from value (other) to type uint32_t\0" as *const u8
             as *const ::core::ffi::c_char,
     ) as uint32_t;
-    return (*table).flags & filter_mask & filter as ecs_flags32_t != 0 as uint32_t;
+    return (*table).flags & filter_mask & filter as ecs_flags32_t as ecs_flags32_t
+        != 0 as uint32_t;
 }

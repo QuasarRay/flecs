@@ -2407,7 +2407,7 @@ unsafe extern "C" fn flecs_query_fini(mut impl_0: *mut ecs_query_impl_t) {
                     a,
                     (::core::mem::size_of::<ecs_query_var_t>() as ecs_size_t
                         + ::core::mem::size_of::<*mut ::core::ffi::c_char>() as ecs_size_t)
-                        * (*impl_0).var_size as ecs_size_t,
+                        * (*impl_0).var_size as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2422,7 +2422,7 @@ unsafe extern "C" fn flecs_query_fini(mut impl_0: *mut ecs_query_impl_t) {
             flecs_allocator_get(
                 a,
                 ::core::mem::size_of::<ecs_query_op_t>() as ecs_size_t
-                    * (*impl_0).op_count as ecs_size_t,
+                    * (*impl_0).op_count as ecs_size_t as ecs_size_t,
             )
         } else {
             ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2476,7 +2476,7 @@ unsafe extern "C" fn flecs_query_fini(mut impl_0: *mut ecs_query_impl_t) {
             if !(*impl_0).tokens.is_null() {
                 flecs_allocator_get(
                     &raw mut (*(*impl_0).stage).allocator,
-                    (*impl_0).tokens_len as ecs_size_t,
+                    (*impl_0).tokens_len as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2743,7 +2743,7 @@ pub unsafe extern "C" fn ecs_query_init(
             world,
             entity,
             ECS_PAIR
-                | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
         ) {
             ecs_assert_log_(
@@ -2770,7 +2770,7 @@ pub unsafe extern "C" fn ecs_query_init(
                 world,
                 entity,
                 ECS_PAIR
-                    | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+                    | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
             ) {
             } else {
@@ -2852,7 +2852,7 @@ pub unsafe extern "C" fn ecs_query_update(
         ecs_get_world(world as *const ::core::ffi::c_void) as uintptr_t as *mut ecs_world_t,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
     );
     let mut desc: ecs_query_desc_t = *const_desc;
@@ -3404,7 +3404,7 @@ pub unsafe extern "C" fn ecs_query_get(
         world,
         query,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
     ) as *const EcsPoly;
     if poly_comp.is_null() {

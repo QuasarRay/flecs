@@ -1619,7 +1619,7 @@ pub unsafe extern "C" fn flecs_default_ctor(
     memset(
         ptr,
         0 as ::core::ffi::c_int,
-        ((*ti).size * count as ecs_size_t) as size_t,
+        ((*ti).size * count as ecs_size_t as ecs_size_t) as size_t,
     );
 }
 #[no_mangle]
@@ -1769,7 +1769,7 @@ pub unsafe extern "C" fn flecs_type_info_copy(
                 b"illegal conversion from value (ti->size) to type ecs_size_t\0" as *const u8
                     as *const ::core::ffi::c_char,
             ) as ecs_size_t
-                * count as ecs_size_t) as size_t,
+                * count as ecs_size_t as ecs_size_t) as size_t,
         );
     };
 }
@@ -1828,7 +1828,7 @@ pub unsafe extern "C" fn flecs_type_info_move(
                 b"illegal conversion from value (ti->size) to type ecs_size_t\0" as *const u8
                     as *const ::core::ffi::c_char,
             ) as ecs_size_t
-                * count as ecs_size_t) as size_t,
+                * count as ecs_size_t as ecs_size_t) as size_t,
         );
     };
 }
@@ -1887,7 +1887,7 @@ pub unsafe extern "C" fn flecs_type_info_copy_ctor(
                 b"illegal conversion from value (ti->size) to type ecs_size_t\0" as *const u8
                     as *const ::core::ffi::c_char,
             ) as ecs_size_t
-                * count as ecs_size_t) as size_t,
+                * count as ecs_size_t as ecs_size_t) as size_t,
         );
     };
 }
@@ -1946,7 +1946,7 @@ pub unsafe extern "C" fn flecs_type_info_move_ctor(
                 b"illegal conversion from value (ti->size) to type ecs_size_t\0" as *const u8
                     as *const ::core::ffi::c_char,
             ) as ecs_size_t
-                * count as ecs_size_t) as size_t,
+                * count as ecs_size_t as ecs_size_t) as size_t,
         );
     };
 }
@@ -2005,7 +2005,7 @@ pub unsafe extern "C" fn flecs_type_info_ctor_move_dtor(
                 b"illegal conversion from value (ti->size) to type ecs_size_t\0" as *const u8
                     as *const ::core::ffi::c_char,
             ) as ecs_size_t
-                * count as ecs_size_t) as size_t,
+                * count as ecs_size_t as ecs_size_t) as size_t,
         );
     };
 }
@@ -2064,7 +2064,7 @@ pub unsafe extern "C" fn flecs_type_info_move_dtor(
                 b"illegal conversion from value (ti->size) to type ecs_size_t\0" as *const u8
                     as *const ::core::ffi::c_char,
             ) as ecs_size_t
-                * count as ecs_size_t) as size_t,
+                * count as ecs_size_t as ecs_size_t) as size_t,
         );
     };
 }
@@ -2269,7 +2269,7 @@ unsafe extern "C" fn flecs_default_dtor(
             b"illegal conversion from value (ti->size) to type ecs_size_t\0" as *const u8
                 as *const ::core::ffi::c_char,
         ) as ecs_size_t
-            * count as ecs_size_t) as size_t,
+            * count as ecs_size_t as ecs_size_t) as size_t,
     );
 }
 unsafe extern "C" fn flecs_default_move_w_dtor(
@@ -2798,14 +2798,15 @@ pub unsafe extern "C" fn ecs_set_hooks_id(
         }
     };
     flecs_stage_from_world(&raw mut world);
-    let mut in_use: bool = ecs_id_in_use(world, component as ecs_id_t) as ::core::ffi::c_int != 0
-        || ecs_id_in_use(
-            world,
-            ECS_PAIR
-                | (component << 32 as ::core::ffi::c_int)
-                    .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
-        ) as ::core::ffi::c_int
-            != 0;
+    let mut in_use: bool =
+        ecs_id_in_use(world, component as ecs_id_t as ecs_id_t) as ::core::ffi::c_int != 0
+            || ecs_id_in_use(
+                world,
+                ECS_PAIR
+                    | ((component as ecs_id_t) << 32 as ::core::ffi::c_int)
+                        .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
+            ) as ::core::ffi::c_int
+                != 0;
     let mut ti: *mut ecs_type_info_t = flecs_type_info_ensure(world, component);
     if ti.is_null() {
         ecs_assert_log_(
@@ -2862,9 +2863,11 @@ pub unsafe extern "C" fn ecs_set_hooks_id(
     flags |=
         prev_hooks.flags & ECS_TYPE_HOOKS_ILLEGAL & !flecs_type_hooks_specified(h, false_0 != 0);
     if (*ti).size == 0 {
-        let mut component_ptr: *const EcsComponent =
-            ecs_get_id(world, component, FLECS_IDEcsComponentID_ as ecs_id_t)
-                as *const EcsComponent;
+        let mut component_ptr: *const EcsComponent = ecs_get_id(
+            world,
+            component,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent;
         if component_ptr.is_null() {
             ecs_assert_log_(
                 2 as int32_t,
@@ -3628,8 +3631,10 @@ unsafe extern "C" fn flecs_type_info_get(
             );
         }
     };
-    return ecs_map_get_deref_(&raw const (*world).type_info, component as ecs_map_key_t)
-        as *mut ecs_type_info_t;
+    return ecs_map_get_deref_(
+        &raw const (*world).type_info,
+        component as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_type_info_t;
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_type_info_ensure(
@@ -3717,7 +3722,7 @@ pub unsafe extern "C" fn flecs_type_info_ensure(
         ti_mut = ecs_map_ensure_alloc(
             &raw mut (*world).type_info,
             ::core::mem::size_of::<ecs_type_info_t>() as ecs_size_t,
-            component as ecs_map_key_t,
+            component as ecs_map_key_t as ecs_map_key_t,
         ) as uintptr_t as *mut ecs_type_info_t;
         if ti_mut.is_null() {
             ecs_assert_log_(
@@ -3770,7 +3775,10 @@ pub unsafe extern "C" fn flecs_type_info_init_id(
     mut li: *const ecs_type_hooks_t,
 ) -> bool {
     let mut changed: bool = false_0 != 0;
-    flecs_entity_index_ensure(&raw mut (*world).store.entity_index, component as uint64_t);
+    flecs_entity_index_ensure(
+        &raw mut (*world).store.entity_index,
+        component as uint64_t as uint64_t,
+    );
     let mut ti: *mut ecs_type_info_t = ::core::ptr::null_mut::<ecs_type_info_t>();
     if size == 0 || alignment == 0 {
         if !(size == 0 as ecs_size_t && alignment == 0 as ecs_size_t) {
@@ -3822,7 +3830,10 @@ pub unsafe extern "C" fn flecs_type_info_init_id(
                 );
             }
         };
-        ecs_map_remove_free(&raw mut (*world).type_info, component as ecs_map_key_t);
+        ecs_map_remove_free(
+            &raw mut (*world).type_info,
+            component as ecs_map_key_t as ecs_map_key_t,
+        );
     } else {
         ti = flecs_type_info_ensure(world, component);
         if ti.is_null() {
@@ -3859,17 +3870,18 @@ pub unsafe extern "C" fn flecs_type_info_init_id(
             ecs_set_hooks_id(world, component, li);
         }
     }
-    let mut cr: *mut ecs_component_record_t = flecs_components_get(world, component as ecs_id_t);
+    let mut cr: *mut ecs_component_record_t =
+        flecs_components_get(world, component as ecs_id_t as ecs_id_t);
     if !cr.is_null() {
         changed = changed as ::core::ffi::c_int
             | flecs_component_set_type_info(world, cr, ti) as ::core::ffi::c_int
             != 0;
     }
-    let mut is_tag: bool = ecs_has_id(world, component, EcsPairIsTag as ecs_id_t);
+    let mut is_tag: bool = ecs_has_id(world, component, EcsPairIsTag as ecs_id_t as ecs_id_t);
     cr = flecs_components_get(
         world,
         ECS_PAIR
-            | (component << 32 as ::core::ffi::c_int)
+            | ((component as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
     );
     if !cr.is_null() {
@@ -3904,7 +3916,7 @@ pub unsafe extern "C" fn flecs_type_info_init_id(
     cr = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(component as uint32_t as ecs_id_t),
     );
     if !cr.is_null() {
@@ -3981,11 +3993,15 @@ pub unsafe extern "C" fn flecs_type_info_free(
     if (*world).flags & EcsWorldQuit as ecs_flags32_t != 0 {
         return;
     }
-    let mut ti: *mut ecs_type_info_t =
-        ecs_map_get_deref_(&raw mut (*world).type_info, component as ecs_map_key_t)
-            as *mut ecs_type_info_t;
+    let mut ti: *mut ecs_type_info_t = ecs_map_get_deref_(
+        &raw mut (*world).type_info,
+        component as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_type_info_t;
     if !ti.is_null() {
-        ecs_map_remove(&raw mut (*world).type_info, component as ecs_map_key_t);
+        ecs_map_remove(
+            &raw mut (*world).type_info,
+            component as ecs_map_key_t as ecs_map_key_t,
+        );
         flecs_type_info_release(ti);
     }
 }
@@ -4104,8 +4120,11 @@ pub unsafe extern "C" fn flecs_type_size(
     mut world: *mut ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> ecs_size_t {
-    let mut comp: *const EcsComponent =
-        ecs_get_id(world, type_0, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+    let mut comp: *const EcsComponent = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsComponent;
     if comp.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -4137,7 +4156,7 @@ pub unsafe extern "C" fn ecs_get_hooks_id(
     mut world: *const ecs_world_t,
     mut id: ecs_entity_t,
 ) -> *const ecs_type_hooks_t {
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, id as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, id as ecs_id_t as ecs_id_t);
     if !ti.is_null() {
         return &raw const (*ti).hooks;
     }
@@ -4153,15 +4172,17 @@ pub unsafe extern "C" fn flecs_determine_type_info_for_component(
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong)
     {
         if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK == 0 {
-            return flecs_type_info_get(world, id as ecs_entity_t);
+            return flecs_type_info_get(world, id as ecs_entity_t as ecs_entity_t);
         }
     } else {
         let mut rel: ecs_entity_t = ((id as ::core::ffi::c_ulonglong
             & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
             >> 32 as ::core::ffi::c_int) as uint32_t
             as ecs_entity_t;
-        rel = flecs_entity_index_get_alive(&raw const (*world).store.entity_index, rel as uint64_t)
-            as ecs_entity_t;
+        rel = flecs_entity_index_get_alive(
+            &raw const (*world).store.entity_index,
+            rel as uint64_t as uint64_t,
+        ) as ecs_entity_t;
         if !ecs_is_alive(world, rel) {
             ecs_assert_log_(
                 7 as int32_t,
@@ -4187,7 +4208,7 @@ pub unsafe extern "C" fn flecs_determine_type_info_for_component(
                 );
             }
         };
-        if ecs_owns_id(world, rel, EcsPairIsTag as ecs_id_t) {
+        if ecs_owns_id(world, rel, EcsPairIsTag as ecs_id_t as ecs_id_t) {
             return ::core::ptr::null::<ecs_type_info_t>();
         }
         let mut ti: *const ecs_type_info_t = flecs_type_info_get(world, rel);

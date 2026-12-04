@@ -1872,7 +1872,7 @@ unsafe extern "C" fn flecs_query_children_need_filter(
             if elem.is_null() {
                 break;
             }
-            if (*(*elem).table).flags & filter as ecs_flags32_t != 0 {
+            if (*(*elem).table).flags & filter as ecs_flags32_t as ecs_flags32_t != 0 {
                 return true_0 != 0;
             }
         }
@@ -1997,7 +1997,7 @@ unsafe extern "C" fn flecs_query_tree_with_children(
                     (*ctx).it,
                     (*op).field_index,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add((*op_ctx).tgt as uint32_t as ecs_id_t),
                 );
                 flecs_query_src_set_single(op, row, ctx);
@@ -2094,7 +2094,7 @@ unsafe extern "C" fn flecs_query_tree_with_parent(
             it,
             (*op).field_index,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(parent as uint32_t as ecs_id_t),
         );
         if tgt != EcsWildcard {
@@ -2301,7 +2301,7 @@ unsafe extern "C" fn flecs_query_tree_select_any(
                     op,
                     redo,
                     ctx,
-                    FLECS_IDEcsParentID_ as ecs_id_t,
+                    FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
                     EcsTableNotQueryable as ecs_flags32_t
                         | EcsTableIsPrefab as ecs_flags32_t
                         | EcsTableIsDisabled as ecs_flags32_t,
@@ -2311,7 +2311,7 @@ unsafe extern "C" fn flecs_query_tree_select_any(
                     redo = false_0 != 0;
                 } else {
                     *(*it).ids.offset(field_index as isize) = ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t);
                     return true_0 != 0;
                 }
@@ -2460,7 +2460,7 @@ unsafe extern "C" fn flecs_query_tree_select_wildcard(
                 flecs_query_var_reset((*op).src.var, ctx);
                 if (*op).match_flags as ::core::ffi::c_uint & EcsTermMatchAny != 0 {
                     *(*it).ids.offset(field_index as isize) = ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t);
                 } else {
                     *(*it).ids.offset(field_index as isize) = (*(*op_ctx).cr).id;
@@ -2749,7 +2749,7 @@ pub unsafe extern "C" fn flecs_query_tree_with(
                 it,
                 (*op).field_index,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
             return true_0 != 0;
@@ -2765,7 +2765,7 @@ pub unsafe extern "C" fn flecs_query_tree_with(
                     it,
                     (*op).field_index,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                 );
             } else {
@@ -2773,7 +2773,7 @@ pub unsafe extern "C" fn flecs_query_tree_with(
                     it,
                     (*op).field_index,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(parent as uint32_t as ecs_id_t),
                 );
                 flecs_query_set_vars(op, actual_id, ctx);
@@ -2786,7 +2786,7 @@ pub unsafe extern "C" fn flecs_query_tree_with(
                 it,
                 (*op).field_index,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(parent as uint32_t as ecs_id_t),
             );
             flecs_query_set_vars(op, actual_id_0, ctx);
@@ -2797,7 +2797,7 @@ pub unsafe extern "C" fn flecs_query_tree_with(
                 it,
                 (*op).field_index,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
         } else {
@@ -2810,7 +2810,7 @@ pub unsafe extern "C" fn flecs_query_tree_with(
         let mut cr: *mut ecs_component_record_t = flecs_components_get(
             (*ctx).world,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(tgt as uint32_t as ecs_id_t),
         );
         if cr.is_null() {
@@ -2856,7 +2856,7 @@ unsafe extern "C" fn flecs_query_tree_with_pre(
                 (*ctx).it,
                 (*op).field_index,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
         }
@@ -2867,7 +2867,7 @@ unsafe extern "C" fn flecs_query_tree_with_pre(
             (*ctx).it,
             (*op).field_index,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         );
         return true_0 != 0;
@@ -3303,7 +3303,7 @@ pub unsafe extern "C" fn flecs_query_tree_and_wildcard(
             redo,
             ctx,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         );
     } else {
@@ -3484,7 +3484,7 @@ pub unsafe extern "C" fn flecs_query_tree_up_pre(
             op,
             redo,
             ctx,
-            FLECS_IDEcsParentID_ as ecs_id_t,
+            FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
             EcsTableNotQueryable as ecs_flags32_t
                 | EcsTableIsPrefab as ecs_flags32_t
                 | EcsTableIsDisabled as ecs_flags32_t,

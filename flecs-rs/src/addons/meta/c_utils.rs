@@ -2027,7 +2027,8 @@ unsafe extern "C" fn flecs_meta_c_type(mut p: *mut flecs_meta_c_parser_t) -> ecs
             == EcsBitmaskType as ::core::ffi::c_int as ::core::ffi::c_uint
             && second == 0
             && count == 0
-            && ecs_has_id(world, first, FLECS_IDEcsBitmaskID_ as ecs_id_t) as ::core::ffi::c_int
+            && ecs_has_id(world, first, FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t)
+                as ::core::ffi::c_int
                 != 0
         {
             let mut fresh15: EcsArray = EcsArray {
@@ -2237,9 +2238,9 @@ unsafe extern "C" fn flecs_meta_c_constants(
         world,
         component,
         if bitmask as ::core::ffi::c_int != 0 {
-            FLECS_IDEcsBitmaskID_ as ecs_id_t
+            FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t
         } else {
-            FLECS_IDEcsEnumID_ as ecs_id_t
+            FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t
         },
     );
     if !flecs_meta_c_expect(p, '{' as i32 as ::core::ffi::c_char) {
@@ -2321,7 +2322,7 @@ unsafe extern "C" fn flecs_meta_c_constants(
                     world,
                     e,
                     ECS_PAIR
-                        | (EcsConstant << 32 as ::core::ffi::c_int)
+                        | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(FLECS_IDecs_u32_tID_ as uint32_t as ecs_id_t),
                     ::core::mem::size_of::<ecs_u32_t>() as size_t,
                     &raw mut fresh1 as *const ::core::ffi::c_void,
@@ -2332,7 +2333,7 @@ unsafe extern "C" fn flecs_meta_c_constants(
                     world,
                     e,
                     ECS_PAIR
-                        | (EcsConstant << 32 as ::core::ffi::c_int)
+                        | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(FLECS_IDecs_i32_tID_ as uint32_t as ecs_id_t),
                     ::core::mem::size_of::<ecs_i32_t>() as size_t,
                     &raw mut fresh2 as *const ::core::ffi::c_void,

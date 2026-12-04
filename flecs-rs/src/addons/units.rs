@@ -3659,7 +3659,7 @@ pub unsafe extern "C" fn FlecsUnitsImport(mut world: *mut ecs_world_t) {
         *(*def).id = ecs_entity_init(world, &raw mut fresh0);
         let mut entity: ecs_entity_t = *(*def).id;
         if (*def).module {
-            ecs_add_id(world, entity, EcsModule as ecs_id_t);
+            ecs_add_id(world, entity, EcsModule as ecs_id_t as ecs_id_t);
         }
         if (*def).is_quantity {
             let mut fresh1: ecs_entity_desc_t = ecs_entity_desc_t {

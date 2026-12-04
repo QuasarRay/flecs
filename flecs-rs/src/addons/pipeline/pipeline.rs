@@ -1903,14 +1903,19 @@ unsafe extern "C" fn flecs_pipeline_get_write_state(
         }
     }
     if !ecs_id_is_wildcard(id) {
-        if !ecs_map_get(&raw mut (*write_state).ids, id as ecs_map_key_t).is_null() {
+        if !ecs_map_get(
+            &raw mut (*write_state).ids,
+            id as ecs_map_key_t as ecs_map_key_t,
+        )
+        .is_null()
+        {
             result = WriteStateToStage;
         }
     } else {
         let mut it: ecs_map_iter_t = ecs_map_iter(&raw mut (*write_state).ids);
         while ecs_map_next(&raw mut it) {
             if ecs_id_match(
-                *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_id_t,
+                *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_id_t as ecs_id_t,
                 id,
             ) {
                 return WriteStateToStage;
@@ -1927,7 +1932,7 @@ unsafe extern "C" fn flecs_pipeline_get_write_state(
         while ecs_map_next(&raw mut it_0) {
             if ecs_id_match(
                 id,
-                *it_0.res.offset(0 as ::core::ffi::c_int as isize) as ecs_id_t,
+                *it_0.res.offset(0 as ::core::ffi::c_int as isize) as ecs_id_t as ecs_id_t,
             ) {
                 return WriteStateToStage;
             }
@@ -1949,8 +1954,8 @@ unsafe extern "C" fn flecs_pipeline_set_write_state(
     } else {
         ids = &raw mut (*write_state).ids;
     }
-    *ecs_map_ensure(ids, id as ecs_map_key_t).offset(0 as ::core::ffi::c_int as isize) =
-        true_0 as ecs_map_val_t;
+    *ecs_map_ensure(ids, id as ecs_map_key_t as ecs_map_key_t)
+        .offset(0 as ::core::ffi::c_int as isize) = true_0 as ecs_map_val_t;
 }
 unsafe extern "C" fn flecs_pipeline_reset_write_state(mut write_state: *mut ecs_write_state_t) {
     ecs_map_clear(&raw mut (*write_state).ids);
@@ -2055,7 +2060,7 @@ unsafe extern "C" fn flecs_pipeline_term_system(mut it: *mut ecs_iter_t) -> *mut
         (*it).world,
         (*it).table,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsSystem as uint32_t as ecs_id_t),
     );
     if !(index != -(1 as int32_t)) {
@@ -2161,7 +2166,8 @@ unsafe extern "C" fn flecs_pipeline_build(
     while ecs_query_next(&raw mut it) {
         let mut poly: *mut EcsPoly = flecs_pipeline_term_system(&raw mut it);
         let mut is_active: bool =
-            ecs_table_get_type_index(world, it.table, EcsEmpty as ecs_id_t) == -(1 as int32_t);
+            ecs_table_get_type_index(world, it.table, EcsEmpty as ecs_id_t as ecs_id_t)
+                == -(1 as int32_t);
         let mut i: int32_t = 0;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < it.count {
@@ -2389,7 +2395,7 @@ unsafe extern "C" fn flecs_pipeline_build(
                 world,
                 system,
                 ECS_PAIR
-                    | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                    | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsName as uint32_t as ecs_id_t),
             )
                 as *const EcsDocDescription;
@@ -2694,8 +2700,11 @@ pub unsafe extern "C" fn ecs_run_pipeline(
     if ecs_using_task_threads(world) {
         flecs_create_worker_threads(world);
     }
-    let mut p: *mut EcsPipeline = ecs_get_id(world, pipeline, FLECS_IDEcsPipelineID_ as ecs_id_t)
-        as *const EcsPipeline as uintptr_t as *mut EcsPipeline;
+    let mut p: *mut EcsPipeline = ecs_get_id(
+        world,
+        pipeline,
+        FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPipeline as uintptr_t as *mut EcsPipeline;
     flecs_workers_progress(world, (*p).state, delta_time);
     if ecs_using_task_threads(world) {
         flecs_join_worker_threads(world);
@@ -3024,7 +3033,7 @@ unsafe extern "C" fn flecs_run_startup_systems(mut world: *mut ecs_world_t) {
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsOnStart as uint32_t as ecs_id_t),
     );
     if cr.is_null() || ecs_vec_count(&raw mut (*cr).cache.records) == 0 {
@@ -3054,7 +3063,7 @@ unsafe extern "C" fn flecs_run_startup_systems(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: EcsSystem as ecs_id_t,
+                    id: EcsSystem as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3074,7 +3083,7 @@ unsafe extern "C" fn flecs_run_startup_systems(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: EcsPhase as ecs_id_t,
+                    id: EcsPhase as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: EcsCascade as ecs_entity_t,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3095,7 +3104,7 @@ unsafe extern "C" fn flecs_run_startup_systems(mut world: *mut ecs_world_t) {
                 },
                 ecs_term_t {
                     id: ECS_PAIR
-                        | (EcsDependsOn << 32 as ::core::ffi::c_int)
+                        | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsOnStart as uint32_t as ecs_id_t),
                     src: ecs_term_ref_t {
                         id: (EcsSelf | EcsUp) as ecs_entity_t,
@@ -3116,7 +3125,7 @@ unsafe extern "C" fn flecs_run_startup_systems(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: EcsDisabled as ecs_id_t,
+                    id: EcsDisabled as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: EcsUp as ecs_entity_t,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3136,7 +3145,7 @@ unsafe extern "C" fn flecs_run_startup_systems(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: EcsDisabled as ecs_id_t,
+                    id: EcsDisabled as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: EcsUp as ecs_entity_t,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3757,8 +3766,11 @@ unsafe extern "C" fn flecs_run_startup_systems(mut world: *mut ecs_world_t) {
             );
         }
     };
-    let mut p: *const EcsPipeline =
-        ecs_get_id(world, start_pip, FLECS_IDEcsPipelineID_ as ecs_id_t) as *const EcsPipeline;
+    let mut p: *const EcsPipeline = ecs_get_id(
+        world,
+        start_pip,
+        FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPipeline;
     if p.is_null() {
         ecs_assert_log_(
             1 as int32_t,
@@ -3824,9 +3836,11 @@ pub unsafe extern "C" fn ecs_progress(
         delta_time as ::core::ffi::c_double,
     );
     ecs_log_push_(3 as int32_t);
-    let mut p: *const EcsPipeline =
-        ecs_get_id(world, (*world).pipeline, FLECS_IDEcsPipelineID_ as ecs_id_t)
-            as *const EcsPipeline;
+    let mut p: *const EcsPipeline = ecs_get_id(
+        world,
+        (*world).pipeline,
+        FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPipeline;
     if p.is_null() {
         ecs_assert_log_(
             1 as int32_t,
@@ -3913,7 +3927,11 @@ pub unsafe extern "C" fn ecs_set_pipeline(mut world: *mut ecs_world_t, mut pipel
             );
         }
     };
-    if (ecs_get_id(world, pipeline, FLECS_IDEcsPipelineID_ as ecs_id_t) as *const EcsPipeline)
+    if (ecs_get_id(
+        world,
+        pipeline,
+        FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPipeline)
         .is_null()
     {
         ecs_assert_log_(
@@ -3928,7 +3946,11 @@ pub unsafe extern "C" fn ecs_set_pipeline(mut world: *mut ecs_world_t, mut pipel
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !(ecs_get_id(world, pipeline, FLECS_IDEcsPipelineID_ as ecs_id_t) as *const EcsPipeline)
+        if !(ecs_get_id(
+            world,
+            pipeline,
+            FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsPipeline)
             .is_null()
         {
         } else {
@@ -4064,7 +4086,7 @@ unsafe extern "C" fn flecs_pipeline_init(
     ecs_set_id(
         world,
         entity,
-        FLECS_IDEcsPipelineID_ as ecs_id_t,
+        FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsPipeline>() as size_t,
         &raw mut fresh0 as *const ::core::ffi::c_void,
     );
@@ -4170,7 +4192,11 @@ pub unsafe extern "C" fn ecs_pipeline_init(
         result = ecs_new(world);
         entity_created = true_0 != 0;
     } else {
-        if ecs_has_id(world, result, FLECS_IDEcsPipelineID_ as ecs_id_t) {
+        if ecs_has_id(
+            world,
+            result,
+            FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+        ) {
             ecs_assert_log_(
                 1 as int32_t,
                 b"!ecs_has(world, result, EcsPipeline)\0" as *const u8
@@ -4191,7 +4217,11 @@ pub unsafe extern "C" fn ecs_pipeline_init(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_2: {
-            if !ecs_has_id(world, result, FLECS_IDEcsPipelineID_ as ecs_id_t) {
+            if !ecs_has_id(
+                world,
+                result,
+                FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+            ) {
             } else {
                 __assert_fail(
                     b"!ecs_has_id(world, result, FLECS_IDEcsPipelineID_)\0" as *const u8
@@ -4356,8 +4386,11 @@ pub unsafe extern "C" fn ecs_pipeline_update(
             );
         }
     };
-    let mut p: *mut EcsPipeline = ecs_get_id(world, pipeline, FLECS_IDEcsPipelineID_ as ecs_id_t)
-        as *const EcsPipeline as uintptr_t as *mut EcsPipeline;
+    let mut p: *mut EcsPipeline = ecs_get_id(
+        world,
+        pipeline,
+        FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPipeline as uintptr_t as *mut EcsPipeline;
     if !p.is_null() && !(*p).state.is_null() {
         flecs_pipeline_state_free(world, (*p).state);
         (*p).state = ::core::ptr::null_mut::<ecs_pipeline_state_t>();
@@ -4413,13 +4446,13 @@ unsafe extern "C" fn flecs_bootstrap_phase_(
     mut phase: ecs_entity_t,
     mut depends_on: ecs_entity_t,
 ) {
-    ecs_add_id(world, phase, EcsPhase as ecs_id_t);
+    ecs_add_id(world, phase, EcsPhase as ecs_id_t as ecs_id_t);
     if depends_on != 0 {
         ecs_add_id(
             world,
             phase,
             ECS_PAIR
-                | (EcsDependsOn << 32 as ::core::ffi::c_int)
+                | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(depends_on as uint32_t as ecs_id_t),
         );
     }
@@ -4530,8 +4563,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsPhase,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4645,56 +4681,56 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         phase_1,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_0 as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         phase_2,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_1 as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         phase_3,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_2 as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         phase_4,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_3 as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         phase_5,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_4 as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         phase_6,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_5 as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         phase_7,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_6 as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         phase_8,
         ECS_PAIR
-            | (EcsDependsOn << 32 as ::core::ffi::c_int)
+            | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(phase_7 as uint32_t as ecs_id_t),
     );
     ecs_make_alive(world, EcsOnStart);
@@ -4702,8 +4738,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsOnStart,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4720,8 +4759,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsPreFrame,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4738,8 +4780,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsOnLoad,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4756,8 +4801,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsPostLoad,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4774,8 +4822,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsPreUpdate,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4793,8 +4844,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsOnUpdate,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4811,8 +4865,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsOnValidate,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4830,8 +4887,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsPostUpdate,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4849,8 +4909,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsPreStore,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4867,8 +4930,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsOnStore,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4885,8 +4951,11 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
         world,
         EcsPostFrame,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -4966,7 +5035,7 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: EcsSystem as ecs_id_t,
+                    id: EcsSystem as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -4986,7 +5055,7 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: EcsPhase as ecs_id_t,
+                    id: EcsPhase as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: ((1 as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int)
                             as ecs_entity_t,
@@ -5008,7 +5077,7 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
                 },
                 ecs_term_t {
                     id: ECS_PAIR
-                        | (EcsDependsOn << 32 as ::core::ffi::c_int)
+                        | ((EcsDependsOn as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsOnStart as uint32_t as ecs_id_t),
                     src: ecs_term_ref_t {
                         id: ((1 as ::core::ffi::c_ulonglong) << 63 as ::core::ffi::c_int
@@ -5031,7 +5100,7 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: EcsDisabled as ecs_id_t,
+                    id: EcsDisabled as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: ((1 as ::core::ffi::c_ulonglong) << 62 as ::core::ffi::c_int)
                             as ecs_entity_t,
@@ -5052,7 +5121,7 @@ pub unsafe extern "C" fn FlecsPipelineImport(mut world: *mut ecs_world_t) {
                     flags_: 0,
                 },
                 ecs_term_t {
-                    id: EcsDisabled as ecs_id_t,
+                    id: EcsDisabled as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: ((1 as ::core::ffi::c_ulonglong) << 62 as ::core::ffi::c_int)
                             as ecs_entity_t,

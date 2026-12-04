@@ -1941,7 +1941,7 @@ unsafe extern "C" fn flecs_cmd_new_batched(
         entry = flecs_sparse_get(
             &raw mut (*commands).entries,
             ::core::mem::size_of::<ecs_cmd_entry_t>() as ecs_size_t,
-            e as uint64_t,
+            e as uint64_t as uint64_t,
         ) as *mut ecs_cmd_entry_t;
     }
     let mut cmd: *mut ecs_cmd_t = flecs_cmd_new(stage);
@@ -1973,7 +1973,7 @@ unsafe extern "C" fn flecs_cmd_new_batched(
         entry = flecs_sparse_ensure_fast(
             &raw mut (*(*stage).cmd).entries,
             ::core::mem::size_of::<ecs_cmd_entry_t>() as ecs_size_t,
-            e as uint64_t,
+            e as uint64_t as uint64_t,
         ) as *mut ecs_cmd_entry_t;
         (*cmd).entry = entry;
         (*entry).first = cur;
@@ -2164,7 +2164,8 @@ pub unsafe extern "C" fn flecs_defer_bulk_new(
 ) -> bool {
     if flecs_defer_cmd(stage, deferred) {
         let mut ids: *mut ecs_entity_t = ecs_os_api.malloc_.expect("non-null function pointer")(
-            count as ecs_size_t * ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t,
+            count as ecs_size_t as ecs_size_t
+                * ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t,
         ) as *mut ecs_entity_t;
         let mut i: ::core::ffi::c_int = 0;
         i = 0 as ::core::ffi::c_int;
@@ -2288,7 +2289,7 @@ unsafe extern "C" fn flecs_cmd_entry_get(
         flecs_sparse_get(
             &raw mut (*commands).entries,
             ::core::mem::size_of::<ecs_cmd_entry_t>() as ecs_size_t,
-            entity as uint64_t,
+            entity as uint64_t as uint64_t,
         ) as *mut ecs_cmd_entry_t
     };
     if entry.is_null() || (*entry).first == -(1 as int32_t) {
@@ -2361,7 +2362,8 @@ unsafe extern "C" fn flecs_defer_get_existing(
     mut id: ecs_id_t,
     mut size: ecs_size_t,
 ) -> flecs_component_ptr_t {
-    let mut ptr: flecs_component_ptr_t = flecs_get_mut(world, entity, id as ecs_entity_t, r, size);
+    let mut ptr: flecs_component_ptr_t =
+        flecs_get_mut(world, entity, id as ecs_entity_t as ecs_entity_t, r, size);
     if ptr.ti.is_null() {
         let mut cr: *mut ecs_component_record_t = flecs_components_get(world, id);
         if cr.is_null() {
@@ -2919,7 +2921,8 @@ pub unsafe extern "C" fn flecs_defer_cpp_assign(
             );
         }
     };
-    let mut ptr: flecs_component_ptr_t = flecs_get_mut(world, entity, id as ecs_entity_t, r, size);
+    let mut ptr: flecs_component_ptr_t =
+        flecs_get_mut(world, entity, id as ecs_entity_t as ecs_entity_t, r, size);
     if ptr.ptr.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2990,7 +2993,7 @@ pub unsafe extern "C" fn flecs_enqueue(
         (*type_cmd).count = id_count;
         (*type_cmd).array = flecs_stack_alloc(
             stack,
-            ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * id_count as ecs_size_t,
+            ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * id_count as ecs_size_t as ecs_size_t,
             ::core::mem::align_of::<ecs_id_t>() as int64_t as ecs_size_t,
         ) as *mut ecs_id_t;
         memcpy(
@@ -3032,7 +3035,8 @@ pub unsafe extern "C" fn flecs_enqueue(
                 );
             }
         };
-        let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, (*desc).event as ecs_id_t);
+        let mut ti: *const ecs_type_info_t =
+            ecs_get_type_info(world, (*desc).event as ecs_id_t as ecs_id_t);
         if ti.is_null() {
             ecs_assert_log_(
                 2 as int32_t,
@@ -3102,7 +3106,7 @@ unsafe extern "C" fn flecs_flush_bulk_new(mut world: *mut ecs_world_t, mut cmd: 
         while i < count {
             let mut r: *mut ecs_record_t = flecs_entity_index_ensure(
                 &raw mut (*world).store.entity_index,
-                *entities.offset(i as isize) as uint64_t,
+                *entities.offset(i as isize) as uint64_t as uint64_t,
             );
             if (*r).table.is_null() {
                 flecs_add_to_root_table(world, *entities.offset(i as isize));
@@ -3152,7 +3156,8 @@ unsafe extern "C" fn flecs_free_cmd_event(
     if !(*desc).ids.is_null() {
         flecs_stack_free(
             (*(*desc).ids).array as *mut ::core::ffi::c_void,
-            ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * (*(*desc).ids).count as ecs_size_t,
+            ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                * (*(*desc).ids).count as ecs_size_t as ecs_size_t,
         );
     }
     flecs_stack_free(
@@ -3160,7 +3165,8 @@ unsafe extern "C" fn flecs_free_cmd_event(
         ::core::mem::size_of::<ecs_type_t>() as ecs_size_t,
     );
     if !(*desc).param.is_null() {
-        let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, (*desc).event as ecs_id_t);
+        let mut ti: *const ecs_type_info_t =
+            ecs_get_type_info(world, (*desc).event as ecs_id_t as ecs_id_t);
         if ti.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -3248,16 +3254,22 @@ unsafe extern "C" fn flecs_remove_invalid(
             & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
             >> 32 as ::core::ffi::c_int) as uint32_t
             as ecs_entity_t;
-        if !flecs_entity_index_is_valid(&raw mut (*world).store.entity_index, rel as uint64_t) {
+        if !flecs_entity_index_is_valid(
+            &raw mut (*world).store.entity_index,
+            rel as uint64_t as uint64_t,
+        ) {
             *id_out = 0 as ecs_id_t;
             return true_0 != 0;
         } else {
             let mut tgt: ecs_entity_t = id as uint32_t as ecs_entity_t;
-            if !flecs_entity_index_is_valid(&raw mut (*world).store.entity_index, tgt as uint64_t) {
+            if !flecs_entity_index_is_valid(
+                &raw mut (*world).store.entity_index,
+                tgt as uint64_t as uint64_t,
+            ) {
                 let mut cr: *mut ecs_component_record_t = flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (rel << 32 as ::core::ffi::c_int)
+                        | ((rel as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                 );
                 if !cr.is_null() {
@@ -3285,7 +3297,10 @@ unsafe extern "C" fn flecs_remove_invalid(
         }
     } else {
         id = (id as ::core::ffi::c_ulonglong & ECS_COMPONENT_MASK) as ecs_id_t;
-        if !flecs_entity_index_is_valid(&raw mut (*world).store.entity_index, id as uint64_t) {
+        if !flecs_entity_index_is_valid(
+            &raw mut (*world).store.entity_index,
+            id as uint64_t as uint64_t,
+        ) {
             *id_out = 0 as ecs_id_t;
             return true_0 != 0;
         }
@@ -3302,7 +3317,7 @@ unsafe extern "C" fn flecs_cmd_parent_is_alive(
     let mut p: *const EcsParent = (*cmd).is._1.value as *const EcsParent;
     return flecs_entity_index_is_alive(
         &raw mut (*world).store.entity_index,
-        (*p).value as uint64_t,
+        (*p).value as uint64_t as uint64_t,
     );
 }
 unsafe extern "C" fn flecs_cmd_table_has_id(
@@ -3652,7 +3667,7 @@ unsafe extern "C" fn flecs_cmd_batch_for_entity(
                     let mut dst: flecs_component_ptr_t = flecs_get_mut(
                         world,
                         entity,
-                        (*cmd_0).id as ecs_entity_t,
+                        (*cmd_0).id as ecs_entity_t as ecs_entity_t,
                         r,
                         (*cmd_0).is._1.size,
                     );
@@ -3685,7 +3700,7 @@ unsafe extern "C" fn flecs_cmd_batch_for_entity(
                             dst = flecs_get_mut(
                                 world,
                                 entity,
-                                (*cmd_0).id as ecs_entity_t,
+                                (*cmd_0).id as ecs_entity_t as ecs_entity_t,
                                 r,
                                 (*cmd_0).is._1.size,
                             );
@@ -3985,7 +4000,7 @@ pub unsafe extern "C" fn flecs_commands_flush(
                     e = (*cmd).entity;
                     is_alive = flecs_entity_index_is_alive(
                         &raw mut (*world).store.entity_index,
-                        e as uint64_t,
+                        e as uint64_t as uint64_t,
                     );
                     if (*cmd).next_for_entity < 0 as int32_t {
                         diff.added_flags = 0 as ecs_flags32_t;
@@ -4012,7 +4027,7 @@ pub unsafe extern "C" fn flecs_commands_flush(
                             );
                             is_alive = flecs_entity_index_is_alive(
                                 &raw mut (*world).store.entity_index,
-                                e as uint64_t,
+                                e as uint64_t as uint64_t,
                             );
                         } else {
                             (*world).info.cmd.discard_count += 1;
@@ -4108,12 +4123,12 @@ pub unsafe extern "C" fn flecs_commands_flush(
                                 0 => {
                                     if flecs_entity_index_is_alive(
                                         &raw mut (*world).store.entity_index,
-                                        id as uint64_t,
+                                        id as uint64_t as uint64_t,
                                     ) {
                                         ecs_clone(
                                             world,
                                             e,
-                                            id as ecs_entity_t,
+                                            id as ecs_entity_t as ecs_entity_t,
                                             (*cmd).is._1.clone_value,
                                         );
                                         (*world).info.cmd.other_count += 1;
@@ -4261,13 +4276,17 @@ pub unsafe extern "C" fn flecs_commands_flush(
                                     let mut keep_alive: bool = true_0 != 0;
                                     ecs_make_alive(world, e);
                                     if (*cmd).id != 0 {
-                                        if ecs_is_alive(world, (*cmd).id as ecs_entity_t) {
+                                        if ecs_is_alive(
+                                            world,
+                                            (*cmd).id as ecs_entity_t as ecs_entity_t,
+                                        ) {
                                             if ecs_get_parent(world, e) != (*cmd).id {
                                                 ecs_add_id(
                                                     world,
                                                     e,
                                                     ECS_PAIR
-                                                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                                                        | ((EcsChildOf as ecs_id_t)
+                                                            << 32 as ::core::ffi::c_int)
                                                             .wrapping_add(
                                                                 (*cmd).id as uint32_t as ecs_id_t,
                                                             ),

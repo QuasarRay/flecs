@@ -1776,7 +1776,11 @@ unsafe extern "C" fn MonitorStats(mut it: *mut ecs_iter_t) {
                 cur += 1;
             }
             res = *qit.entities.offset(cur as isize);
-            stats = ecs_map_ensure_alloc(stats_map, (*ctx).api.stats_size, res as ecs_map_key_t);
+            stats = ecs_map_ensure_alloc(
+                stats_map,
+                (*ctx).api.stats_size,
+                res as ecs_map_key_t as ecs_map_key_t,
+            );
             (*ctx).api.set_t.expect("non-null function pointer")(
                 stats,
                 t_last % ECS_STAT_WINDOW as int32_t,
@@ -1868,7 +1872,7 @@ unsafe extern "C" fn ReduceStats(mut it: *mut ecs_iter_t) {
             dst = ecs_map_ensure_alloc(
                 dst_map as *mut ecs_map_t,
                 (*ctx).api.stats_size,
-                *mit.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t,
+                *mit.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t,
             );
         }
         if (*dst_hdr).reduce_count != 0 as int32_t {
@@ -2638,7 +2642,7 @@ pub unsafe extern "C" fn flecs_stats_api_import(
                 terms: [
                     ecs_term_t {
                         id: ECS_PAIR
-                            | (kind << 32 as ::core::ffi::c_int)
+                            | ((kind as ecs_id_t) << 32 as ::core::ffi::c_int)
                                 .wrapping_add(periods[i as usize].period as uint32_t as ecs_id_t),
                         src: ecs_term_ref_t {
                             id: EcsWorld,
@@ -3332,7 +3336,7 @@ pub unsafe extern "C" fn flecs_stats_api_import(
         };
         if i != 0 {
             desc.query.terms[1 as ::core::ffi::c_int as usize].id = ECS_PAIR
-                | (kind << 32 as ::core::ffi::c_int)
+                | ((kind as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(periods[i as usize].source as uint32_t as ecs_id_t);
             desc.query.terms[1 as ::core::ffi::c_int as usize].src.id = EcsWorld;
         }
@@ -3349,7 +3353,7 @@ pub unsafe extern "C" fn flecs_stats_api_import(
             world,
             EcsWorld,
             ECS_PAIR
-                | (kind << 32 as ::core::ffi::c_int)
+                | ((kind as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(periods[i_0 as usize].period as uint32_t as ecs_id_t),
         );
         i_0 += 1;
@@ -3478,7 +3482,7 @@ pub unsafe extern "C" fn FlecsStatsImport(mut world: *mut ecs_world_t) {
     ecs_add_id(
         world,
         FLECS_IDEcsWorldMemoryID_,
-        FLECS_IDEcsWorldMemoryID_ as ecs_id_t,
+        FLECS_IDEcsWorldMemoryID_ as ecs_id_t as ecs_id_t,
     );
     if ecs_os_has_time() {
         ecs_measure_frame_time(world, true_0 != 0);

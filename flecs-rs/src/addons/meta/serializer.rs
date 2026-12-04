@@ -1803,8 +1803,11 @@ unsafe extern "C" fn flecs_meta_serialize_scope(
     if op.kind as ::core::ffi::c_uint
         == EcsOpPushStruct as ::core::ffi::c_int as ::core::ffi::c_uint
     {
-        let mut st: *const EcsStruct =
-            ecs_get_id(world, op.type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        let mut st: *const EcsStruct = ecs_get_id(
+            world,
+            op.type_0,
+            FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsStruct;
         if st.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -1850,7 +1853,7 @@ unsafe extern "C" fn flecs_meta_serialize_scope(
                 let mut array: ecs_meta_op_t = ecs_meta_op_t {
                     kind: EcsOpPushArray,
                     underlying_kind: EcsOpPushStruct,
-                    offset: (*m).offset as ecs_size_t,
+                    offset: (*m).offset as ecs_size_t as ecs_size_t,
                     name: ::core::ptr::null::<::core::ffi::c_char>(),
                     elem_size: flecs_type_size(world, (*m).type_0),
                     op_count: 0,
@@ -1866,7 +1869,7 @@ unsafe extern "C" fn flecs_meta_serialize_scope(
                 ret = flecs_meta_serialize_type(
                     world,
                     (*m).type_0,
-                    (*m).offset as ecs_size_t,
+                    (*m).offset as ecs_size_t as ecs_size_t,
                     ops,
                     false_0 != 0,
                 );
@@ -1929,7 +1932,7 @@ unsafe extern "C" fn flecs_meta_serialize_scope(
         underlying_kind: EcsOpPushStruct,
         offset: 0,
         name: ::core::ptr::null::<::core::ffi::c_char>(),
-        elem_size: array_count as ecs_size_t,
+        elem_size: array_count as ecs_size_t as ecs_size_t,
         op_count: 1 as int16_t,
         member_index: 0,
         type_0: op.type_0,
@@ -1967,7 +1970,7 @@ unsafe extern "C" fn flecs_meta_serialize_type(
     mut root: bool,
 ) -> ::core::ffi::c_int {
     let mut t: *const EcsType =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if t.is_null() {
         ecs_log_(
             -(3 as int32_t),
@@ -1994,7 +1997,7 @@ unsafe extern "C" fn flecs_meta_serialize_type(
         op_count: 1 as int16_t,
         member_index: 0,
         type_0: type_0,
-        type_info: ecs_get_type_info(world, type_0 as ecs_id_t),
+        type_info: ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t),
         is: C2RustUnnamed_6 {
             members: ::core::ptr::null_mut::<ecs_hashmap_t>(),
         },
@@ -2028,9 +2031,11 @@ unsafe extern "C" fn flecs_meta_serialize_type(
     let mut array_count: int32_t = 0 as int32_t;
     match (*t).kind as ::core::ffi::c_uint {
         0 => {
-            let mut p: *const EcsPrimitive =
-                ecs_get_id(world, type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t)
-                    as *const EcsPrimitive;
+            let mut p: *const EcsPrimitive = ecs_get_id(
+                world,
+                type_0,
+                FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsPrimitive;
             if p.is_null() {
                 ecs_log_(
                     -(3 as int32_t),
@@ -2052,9 +2057,11 @@ unsafe extern "C" fn flecs_meta_serialize_type(
             op.kind = flecs_meta_primitive_to_op_kind((*p).kind);
         }
         2 | 1 => {
-            let mut c: *const EcsConstants =
-                ecs_get_id(world, type_0, FLECS_IDEcsConstantsID_ as ecs_id_t)
-                    as *const EcsConstants;
+            let mut c: *const EcsConstants = ecs_get_id(
+                world,
+                type_0,
+                FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsConstants;
             if c.is_null() {
                 ecs_assert_log_(
                     2 as int32_t,
@@ -2110,7 +2117,8 @@ unsafe extern "C" fn flecs_meta_serialize_type(
                 == EcsEnumType as ::core::ffi::c_int as ::core::ffi::c_uint
             {
                 let mut e: *const EcsEnum =
-                    ecs_get_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t) as *const EcsEnum;
+                    ecs_get_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsEnum;
                 if e.is_null() {
                     ecs_assert_log_(
                         2 as int32_t,
@@ -2139,7 +2147,7 @@ unsafe extern "C" fn flecs_meta_serialize_type(
                 let mut p_0: *const EcsPrimitive = ecs_get_id(
                     world,
                     (*e).underlying_type,
-                    FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+                    FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
                 ) as *const EcsPrimitive;
                 if p_0.is_null() {
                     ecs_assert_log_(
@@ -2219,7 +2227,8 @@ unsafe extern "C" fn flecs_meta_serialize_type(
         4 => {
             if root {
                 let mut a: *const EcsArray =
-                    ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
+                    ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsArray;
                 if a.is_null() {
                     return -(1 as ::core::ffi::c_int);
                 }
@@ -2233,7 +2242,8 @@ unsafe extern "C" fn flecs_meta_serialize_type(
         5 => {
             if root {
                 let mut v: *const EcsVector =
-                    ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t) as *const EcsVector;
+                    ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsVector;
                 if v.is_null() {
                     return -(1 as ::core::ffi::c_int);
                 }
@@ -2244,14 +2254,15 @@ unsafe extern "C" fn flecs_meta_serialize_type(
         7 => {
             if root {
                 let mut m: *const EcsMap =
-                    ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t) as *const EcsMap;
+                    ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsMap;
                 if m.is_null() {
                     return -(1 as ::core::ffi::c_int);
                 }
                 let mut key: *const EcsTypeSerializer = ecs_get_id(
                     world,
                     (*m).key_type,
-                    FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
+                    FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
                 )
                     as *const EcsTypeSerializer;
                 if key.is_null() || ecs_vec_count(&raw const (*key).ops) == 0 {
@@ -2272,7 +2283,8 @@ unsafe extern "C" fn flecs_meta_serialize_type(
         }
         6 => {
             let mut o: *const EcsOpaque =
-                ecs_get_id(world, type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t) as *const EcsOpaque;
+                ecs_get_id(world, type_0, FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsOpaque;
             if o.is_null() {
                 ecs_assert_log_(
                     7 as int32_t,
@@ -2297,8 +2309,11 @@ unsafe extern "C" fn flecs_meta_serialize_type(
                     );
                 }
             };
-            let mut as_0: *const EcsType =
-                ecs_get_id(world, (*o).as_type, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+            let mut as_0: *const EcsType = ecs_get_id(
+                world,
+                (*o).as_type,
+                FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsType;
             if as_0.is_null() {
                 ecs_assert_log_(
                     7 as int32_t,
@@ -2386,7 +2401,7 @@ pub unsafe extern "C" fn flecs_meta_type_serializer_init(mut it: *mut ecs_iter_t
             b"vec<ecs_meta_op_t>\0" as *const u8 as *const ::core::ffi::c_char,
         );
         let mut type_ptr: *const EcsType =
-            ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+            ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
         if type_ptr.is_null() {
             let mut path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                 world,
@@ -2423,7 +2438,7 @@ pub unsafe extern "C" fn flecs_meta_type_serializer_init(mut it: *mut ecs_iter_t
                 let mut ptr: *mut EcsTypeSerializer = ecs_ensure_id(
                     (*it).stage,
                     type_0,
-                    FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
+                    FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
                     ::core::mem::size_of::<EcsTypeSerializer>() as size_t,
                 ) as *mut EcsTypeSerializer;
                 if !(*ptr).ops.array.is_null() {
@@ -2434,7 +2449,7 @@ pub unsafe extern "C" fn flecs_meta_type_serializer_init(mut it: *mut ecs_iter_t
                 ecs_modified_id(
                     (*it).stage,
                     type_0,
-                    FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
+                    FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
                 );
             }
         }
@@ -2446,9 +2461,11 @@ pub unsafe extern "C" fn ecs_meta_serializer_to_str(
     mut world: *mut ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> *mut ::core::ffi::c_char {
-    let mut ptr: *const EcsTypeSerializer =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer;
+    let mut ptr: *const EcsTypeSerializer = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsTypeSerializer;
     if ptr.is_null() {
         return ::core::ptr::null_mut::<::core::ffi::c_char>();
     }
@@ -2473,7 +2490,7 @@ pub unsafe extern "C" fn ecs_meta_serializer_to_str(
         );
         if (*op).type_0 != 0 {
             let mut type_str: *mut ::core::ffi::c_char =
-                ecs_id_str(world, (*op).type_0 as ecs_id_t);
+                ecs_id_str(world, (*op).type_0 as ecs_id_t as ecs_id_t);
             ecs_strbuf_append(
                 &raw mut buf,
                 b"%s \0" as *const u8 as *const ::core::ffi::c_char,

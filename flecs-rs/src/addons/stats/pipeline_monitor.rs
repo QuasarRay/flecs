@@ -1918,7 +1918,7 @@ pub unsafe extern "C" fn FlecsPipelineMonitorImport(mut world: *mut ecs_world_t)
         ),
         stats_size: ::core::mem::size_of::<ecs_pipeline_stats_t>() as ecs_size_t,
         monitor_component_id: FLECS_IDEcsPipelineStatsID_,
-        query_component_id: FLECS_IDEcsPipelineID_ as ecs_id_t,
+        query_component_id: FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
         is_pointer: false,
     };
     flecs_stats_api_import(world, &raw mut api);

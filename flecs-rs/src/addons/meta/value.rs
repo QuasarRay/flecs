@@ -1578,7 +1578,7 @@ unsafe extern "C" fn flecs_value_type_info(
     mut world: *const ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> *const ecs_type_info_t {
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2469,7 +2469,8 @@ unsafe extern "C" fn flecs_value_cmp(
             -(1 as ::core::ffi::c_int)
         };
     }
-    let mut value_ti: *const ecs_type_info_t = ecs_get_type_info(world, (*a).type_0 as ecs_id_t);
+    let mut value_ti: *const ecs_type_info_t =
+        ecs_get_type_info(world, (*a).type_0 as ecs_id_t as ecs_id_t);
     if value_ti.is_null() {
         ecs_assert_log_(
             7 as int32_t,

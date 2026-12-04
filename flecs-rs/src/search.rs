@@ -1591,7 +1591,7 @@ unsafe extern "C" fn flecs_component_inherits_from(
     }
     let mut r: *mut ecs_record_t = flecs_entity_index_get_any(
         &raw const (*world).store.entity_index,
-        component as uint64_t,
+        component as uint64_t as uint64_t,
     );
     let mut table: *mut ecs_table_t = if !r.is_null() {
         (*r).table
@@ -1680,8 +1680,8 @@ unsafe extern "C" fn flecs_id_match_inherited(
     }
     return flecs_component_inherits_from(
         world,
-        type_id as ecs_entity_t,
-        id as ecs_entity_t,
+        type_id as ecs_entity_t as ecs_entity_t,
+        id as ecs_entity_t as ecs_entity_t,
         0 as int32_t,
     );
 }
@@ -1784,7 +1784,7 @@ pub unsafe extern "C" fn flecs_type_can_inherit_id(
             let mut cr_wc: *mut ecs_component_record_t = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (er << 32 as ::core::ffi::c_int)
+                    | ((er as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
             if !cr_wc.is_null() {
@@ -1814,8 +1814,10 @@ unsafe extern "C" fn flecs_table_search_relation_for_tgt(
     mut tr_out: *mut *mut ecs_table_record_t,
 ) -> int32_t {
     let mut current_block: u64;
-    let mut r: *mut ecs_record_t =
-        flecs_entity_index_get_any(&raw const (*world).store.entity_index, tgt as uint64_t);
+    let mut r: *mut ecs_record_t = flecs_entity_index_get_any(
+        &raw const (*world).store.entity_index,
+        tgt as uint64_t as uint64_t,
+    );
     if r.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -1843,7 +1845,7 @@ unsafe extern "C" fn flecs_table_search_relation_for_tgt(
     let mut result: int32_t = -(1 as int32_t);
     if (*cr).flags & EcsIdDontFragment as ecs_flags32_t != 0 {
         let mut sparse: *mut ecs_sparse_t = (*cr).sparse as *mut ecs_sparse_t;
-        if !flecs_sparse_get(sparse, (*sparse).size, tgt as uint64_t).is_null() {
+        if !flecs_sparse_get(sparse, (*sparse).size, tgt as uint64_t as uint64_t).is_null() {
             result = -(2 as ::core::ffi::c_int) as int32_t;
             current_block = 2705562172435216592;
         } else {
@@ -2000,7 +2002,7 @@ unsafe extern "C" fn flecs_table_search_relation(
         }
         if rel
             == ECS_PAIR
-                | (EcsIsA << 32 as ::core::ffi::c_int)
+                | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
         {
             return -(1 as int32_t);
@@ -2008,7 +2010,7 @@ unsafe extern "C" fn flecs_table_search_relation(
     }
     if rel
         == ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
     {
         cr_r = (*world).cr_childof_wildcard;
@@ -2138,7 +2140,7 @@ pub unsafe extern "C" fn ecs_search_relation_for_entity(
         0 as int32_t,
         id,
         cr,
-        rel as ecs_id_t,
+        rel as ecs_id_t as ecs_id_t,
         ::core::ptr::null_mut::<ecs_component_record_t>(),
         self_0,
         tgt_out,
@@ -2263,7 +2265,8 @@ pub unsafe extern "C" fn ecs_search_relation(
         id,
         cr,
         ECS_PAIR
-            | (rel << 32 as ::core::ffi::c_int).wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
+            | ((rel as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         ::core::ptr::null_mut::<ecs_component_record_t>(),
         flags as ::core::ffi::c_ulonglong & EcsSelf != 0,
         tgt_out,
@@ -2590,7 +2593,7 @@ pub unsafe extern "C" fn flecs_relation_depth(
             let mut cr_wc_0: *mut ecs_component_record_t = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsParentDepth << 32 as ::core::ffi::c_int)
+                    | ((EcsParentDepth as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
             if cr_wc_0.is_null() {
@@ -2650,7 +2653,8 @@ pub unsafe extern "C" fn flecs_relation_depth(
     let mut cr_0: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (r << 32 as ::core::ffi::c_int).wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
+            | ((r as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
     );
     if cr_0.is_null() {
         return 0 as int32_t;

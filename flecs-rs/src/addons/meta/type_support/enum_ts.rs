@@ -2079,7 +2079,7 @@ unsafe extern "C" fn flecs_constants_remove(mut ptr: *mut EcsConstants, mut enti
             constants.offset(i as isize) as *mut ecs_enum_constant_t;
         if (*c).constant == entity {
             let mut key: ecs_map_key_t =
-                (*c).value as ecs_map_key_t | (*c).value_unsigned as ecs_map_key_t;
+                (*c).value as ecs_map_key_t | (*c).value_unsigned as ecs_map_key_t as ecs_map_key_t;
             ecs_os_api.free_.expect("non-null function pointer")(
                 (*c).name as uintptr_t as *mut ::core::ffi::c_char as *mut ::core::ffi::c_void,
             );
@@ -2102,7 +2102,8 @@ unsafe extern "C" fn flecs_constants_insert(
     mut value: int64_t,
     mut value_unsigned: uint64_t,
 ) -> ::core::ffi::c_int {
-    let mut key: ecs_map_key_t = value as ecs_map_key_t | value_unsigned as ecs_map_key_t;
+    let mut key: ecs_map_key_t =
+        value as ecs_map_key_t | value_unsigned as ecs_map_key_t as ecs_map_key_t;
     let mut c: *mut ecs_enum_constant_t =
         ecs_map_get_deref_((*ptr).constants, key) as *mut ecs_enum_constant_t;
     if !c.is_null() {
@@ -2164,13 +2165,13 @@ unsafe extern "C" fn flecs_add_constant_to_enum(
     let mut eptr: *mut EcsEnum = ecs_ensure_id(
         world,
         type_0,
-        FLECS_IDEcsEnumID_ as ecs_id_t,
+        FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsEnum>() as size_t,
     ) as *mut EcsEnum;
     let mut ptr: *mut EcsConstants = ecs_ensure_id(
         world,
         type_0,
-        FLECS_IDEcsConstantsID_ as ecs_id_t,
+        FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsConstants>() as size_t,
     ) as *mut EcsConstants;
     let mut ut: ecs_entity_t = (*eptr).underlying_type;
@@ -2207,7 +2208,8 @@ unsafe extern "C" fn flecs_add_constant_to_enum(
         }
     };
     let mut p: *const EcsPrimitive =
-        ecs_get_id(world, ut, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+        ecs_get_id(world, ut, FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t)
+            as *const EcsPrimitive;
     if p.is_null() {
         let mut path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
@@ -2250,7 +2252,7 @@ unsafe extern "C" fn flecs_add_constant_to_enum(
             world,
             e,
             ECS_PAIR
-                | (EcsConstant << 32 as ::core::ffi::c_int)
+                | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(ut as uint32_t as ecs_id_t),
         );
         if v.ptr.is_null() {
@@ -2258,7 +2260,7 @@ unsafe extern "C" fn flecs_add_constant_to_enum(
             let mut expect_pair: *mut ::core::ffi::c_char = ecs_id_str(
                 world,
                 ECS_PAIR
-                    | (EcsConstant << 32 as ::core::ffi::c_int)
+                    | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(ut as uint32_t as ecs_id_t),
             );
             let mut path_0: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
@@ -2371,7 +2373,7 @@ unsafe extern "C" fn flecs_add_constant_to_enum(
         return -(1 as ::core::ffi::c_int);
     }
     if !value_set {
-        let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, ut as ecs_id_t);
+        let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, ut as ecs_id_t as ecs_id_t);
         if ti.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -2400,7 +2402,7 @@ unsafe extern "C" fn flecs_add_constant_to_enum(
             ecs_get_stage(world, 0 as int32_t),
             e,
             ECS_PAIR
-                | (EcsConstant << 32 as ::core::ffi::c_int)
+                | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(ut as uint32_t as ecs_id_t),
             flecs_ito_(
                 ::core::mem::size_of::<size_t>() as size_t,
@@ -2464,8 +2466,12 @@ unsafe extern "C" fn flecs_add_constant_to_enum(
             return -(1 as ::core::ffi::c_int);
         }
     }
-    ecs_modified_id(world, type_0, FLECS_IDEcsConstantsID_ as ecs_id_t);
-    ecs_modified_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t);
+    ecs_modified_id(
+        world,
+        type_0,
+        FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t,
+    );
+    ecs_modified_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t);
     return 0 as ::core::ffi::c_int;
 }
 unsafe extern "C" fn flecs_add_constant_to_bitmask(
@@ -2474,11 +2480,11 @@ unsafe extern "C" fn flecs_add_constant_to_bitmask(
     mut e: ecs_entity_t,
     mut constant_id: ecs_id_t,
 ) -> ::core::ffi::c_int {
-    ecs_add_id(world, type_0, FLECS_IDEcsBitmaskID_ as ecs_id_t);
+    ecs_add_id(world, type_0, FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t);
     let mut ptr: *mut EcsConstants = ecs_ensure_id(
         world,
         type_0,
-        FLECS_IDEcsConstantsID_ as ecs_id_t,
+        FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsConstants>() as size_t,
     ) as *mut EcsConstants;
     flecs_constants_remove(ptr, e);
@@ -2508,7 +2514,7 @@ unsafe extern "C" fn flecs_add_constant_to_bitmask(
             ecs_get_stage(world, 0 as int32_t),
             e,
             ECS_PAIR
-                | (EcsConstant << 32 as ::core::ffi::c_int)
+                | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(FLECS_IDecs_u32_tID_ as uint32_t as ecs_id_t),
         ) as *const uint32_t;
         if value_ptr.is_null() {
@@ -2552,7 +2558,7 @@ unsafe extern "C" fn flecs_add_constant_to_bitmask(
         ecs_get_stage(world, 0 as int32_t),
         e,
         ECS_PAIR
-            | (EcsConstant << 32 as ::core::ffi::c_int)
+            | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(FLECS_IDecs_u32_tID_ as uint32_t as ecs_id_t),
         ::core::mem::size_of::<ecs_u32_t>() as size_t,
     ) as *mut ecs_u32_t;
@@ -2584,7 +2590,7 @@ unsafe extern "C" fn flecs_add_constant_to_bitmask(
     cptr = ecs_ensure_id(
         ecs_get_stage(world, 0 as int32_t),
         e,
-        type_0 as ecs_id_t,
+        type_0 as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<uint32_t>() as size_t,
     ) as *mut ecs_u32_t;
     *cptr.offset(0 as ::core::ffi::c_int as isize) = value as ecs_u32_t;
@@ -2606,9 +2612,11 @@ unsafe extern "C" fn flecs_add_enum(mut it: *mut ecs_iter_t) {
             *fresh16 = FLECS_IDecs_i32_tID_;
             underlying_type = *fresh16;
         }
-        let mut uc: *const EcsComponent =
-            ecs_get_id(world, underlying_type, FLECS_IDEcsComponentID_ as ecs_id_t)
-                as *const EcsComponent;
+        let mut uc: *const EcsComponent = ecs_get_id(
+            world,
+            underlying_type,
+            FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsComponent;
         if uc.is_null() {
             let mut str: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                 world,
@@ -2629,9 +2637,9 @@ unsafe extern "C" fn flecs_add_enum(mut it: *mut ecs_iter_t) {
             ecs_os_api.free_.expect("non-null function pointer")(str as *mut ::core::ffi::c_void);
         } else if !(flecs_init_type((*it).stage, e, EcsEnumType, (*uc).size, (*uc).alignment) != 0)
         {
-            ecs_add_id((*it).stage, e, EcsExclusive as ecs_id_t);
-            ecs_add_id((*it).stage, e, EcsOneOf as ecs_id_t);
-            ecs_add_id((*it).stage, e, EcsPairIsTag as ecs_id_t);
+            ecs_add_id((*it).stage, e, EcsExclusive as ecs_id_t as ecs_id_t);
+            ecs_add_id((*it).stage, e, EcsOneOf as ecs_id_t as ecs_id_t);
+            ecs_add_id((*it).stage, e, EcsPairIsTag as ecs_id_t as ecs_id_t);
         }
         i += 1;
     }
@@ -2669,9 +2677,9 @@ unsafe extern "C" fn flecs_add_constant(mut it: *mut ecs_iter_t) {
                 b"missing parent for constant '%s'\0" as *const u8 as *const ::core::ffi::c_char,
                 ecs_get_name(world, e),
             );
-        } else if ecs_has_id(world, parent, FLECS_IDEcsEnumID_ as ecs_id_t) {
+        } else if ecs_has_id(world, parent, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t) {
             flecs_add_constant_to_enum(world, parent, e, (*it).event_id);
-        } else if ecs_has_id(world, parent, FLECS_IDEcsBitmaskID_ as ecs_id_t) {
+        } else if ecs_has_id(world, parent, FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t) {
             flecs_add_constant_to_bitmask(world, parent, e, (*it).event_id);
         }
         i += 1;
@@ -2719,8 +2727,11 @@ pub unsafe extern "C" fn ecs_enum_init(
             );
         }
     };
-    let mut p: *const EcsPrimitive =
-        ecs_get_id(world, underlying, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut p: *const EcsPrimitive = ecs_get_id(
+        world,
+        underlying,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     if p.is_null() {
         let mut path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
@@ -2753,11 +2764,11 @@ pub unsafe extern "C" fn ecs_enum_init(
     let mut enum_data: *mut EcsEnum = ecs_ensure_id(
         world,
         t,
-        FLECS_IDEcsEnumID_ as ecs_id_t,
+        FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsEnum>() as size_t,
     ) as *mut EcsEnum;
     (*enum_data).underlying_type = underlying;
-    ecs_modified_id(world, t, FLECS_IDEcsEnumID_ as ecs_id_t);
+    ecs_modified_id(world, t, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t);
     let mut old_scope: ecs_entity_t = ecs_set_scope(world, t);
     let mut i: ::core::ffi::c_int = 0;
     i = 0 as ::core::ffi::c_int;
@@ -2780,9 +2791,10 @@ pub unsafe extern "C" fn ecs_enum_init(
         };
         let mut c: ecs_entity_t = ecs_entity_init(world, &raw mut fresh0);
         if (*m_desc).value == 0 && (*m_desc).value_unsigned == 0 {
-            ecs_add_id(world, c, EcsConstant as ecs_id_t);
+            ecs_add_id(world, c, EcsConstant as ecs_id_t as ecs_id_t);
         } else {
-            let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, underlying as ecs_id_t);
+            let mut ti: *const ecs_type_info_t =
+                ecs_get_type_info(world, underlying as ecs_id_t as ecs_id_t);
             if ti.is_null() {
                 ecs_assert_log_(
                     2 as int32_t,
@@ -2811,7 +2823,7 @@ pub unsafe extern "C" fn ecs_enum_init(
                 world,
                 c,
                 ECS_PAIR
-                    | (EcsConstant << 32 as ::core::ffi::c_int)
+                    | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(underlying as uint32_t as ecs_id_t),
                 flecs_ito_(
                     ::core::mem::size_of::<size_t>() as size_t,
@@ -2933,7 +2945,7 @@ pub unsafe extern "C" fn ecs_enum_init(
                     world,
                     c,
                     ECS_PAIR
-                        | (EcsConstant << 32 as ::core::ffi::c_int)
+                        | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(underlying as uint32_t as ecs_id_t),
                 );
             }
@@ -2970,7 +2982,7 @@ pub unsafe extern "C" fn ecs_bitmask_init(
     if t == 0 {
         t = ecs_new_low_id(world);
     }
-    ecs_add_id(world, t, FLECS_IDEcsBitmaskID_ as ecs_id_t);
+    ecs_add_id(world, t, FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t);
     let mut old_scope: ecs_entity_t = ecs_set_scope(world, t);
     let mut i: ::core::ffi::c_int = 0;
     i = 0 as ::core::ffi::c_int;
@@ -2993,7 +3005,7 @@ pub unsafe extern "C" fn ecs_bitmask_init(
         };
         let mut c: ecs_entity_t = ecs_entity_init(world, &raw mut fresh1);
         if (*m_desc).value == 0 {
-            ecs_add_id(world, c, EcsConstant as ecs_id_t);
+            ecs_add_id(world, c, EcsConstant as ecs_id_t as ecs_id_t);
         } else {
             let mut fresh2: ecs_u32_t = (flecs_ito_
                 as unsafe extern "C" fn(
@@ -3006,7 +3018,7 @@ pub unsafe extern "C" fn ecs_bitmask_init(
                 ::core::mem::size_of::<uint32_t>() as size_t,
                 0 as ::core::ffi::c_int != 0,
                 0 as ::core::ffi::c_int != 0,
-                (*m_desc).value,
+                (*m_desc).value as uint64_t,
                 b"illegal conversion from value (m_desc->value) to type uint32_t\0" as *const u8
                     as *const ::core::ffi::c_char,
             ) as uint32_t;
@@ -3014,7 +3026,7 @@ pub unsafe extern "C" fn ecs_bitmask_init(
                 world,
                 c,
                 ECS_PAIR
-                    | (EcsConstant << 32 as ::core::ffi::c_int)
+                    | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(FLECS_IDecs_u32_tID_ as uint32_t as ecs_id_t),
                 ::core::mem::size_of::<ecs_u32_t>() as size_t,
                 &raw mut fresh2 as *const ::core::ffi::c_void,
@@ -3092,8 +3104,11 @@ pub unsafe extern "C" fn ecs_constant_to_entity_id(
             );
         }
     };
-    let mut ptr: *const EcsConstants =
-        ecs_get_id(world, type_0, FLECS_IDEcsConstantsID_ as ecs_id_t) as *const EcsConstants;
+    let mut ptr: *const EcsConstants = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsConstants;
     if ptr.is_null() || (*ptr).constants.is_null() {
         return 0 as ecs_entity_t;
     }
@@ -3121,7 +3136,7 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
         world,
         enum_component,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh4: ecs_component_desc_t = ecs_component_desc_t {
@@ -3175,7 +3190,7 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
         world,
         bitmask,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh6: ecs_component_desc_t = ecs_component_desc_t {
@@ -3229,7 +3244,7 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
         world,
         constants,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh8: ecs_component_desc_t = ecs_component_desc_t {
@@ -3383,14 +3398,14 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
         world,
         FLECS_IDEcsEnumID_,
         ECS_PAIR
-            | (EcsWith << 32 as ::core::ffi::c_int)
+            | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(FLECS_IDEcsConstantsID_ as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         FLECS_IDEcsBitmaskID_,
         ECS_PAIR
-            | (EcsWith << 32 as ::core::ffi::c_int)
+            | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(FLECS_IDEcsConstantsID_ as uint32_t as ecs_id_t),
     );
     let mut fresh12: ecs_observer_desc_t = ecs_observer_desc_t {
@@ -3400,7 +3415,7 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsEnumID_ as ecs_id_t,
+                    id: FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -4081,7 +4096,7 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsBitmaskID_ as ecs_id_t,
+                    id: FLECS_IDEcsBitmaskID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -4762,7 +4777,7 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: EcsConstant as ecs_id_t,
+                    id: EcsConstant as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -5444,7 +5459,7 @@ pub unsafe extern "C" fn flecs_meta_enum_init(mut world: *mut ecs_world_t) {
             terms: [
                 ecs_term_t {
                     id: ECS_PAIR
-                        | (EcsConstant << 32 as ::core::ffi::c_int)
+                        | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                     src: ecs_term_ref_t {
                         id: 0,

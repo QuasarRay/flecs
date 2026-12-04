@@ -1937,7 +1937,7 @@ unsafe extern "C" fn flecs_script_input_state(
     return ecs_get_mut_id(
         world,
         FLECS_IDEcsScriptInputStateID_,
-        FLECS_IDEcsScriptInputStateID_ as ecs_id_t,
+        FLECS_IDEcsScriptInputStateID_ as ecs_id_t as ecs_id_t,
     ) as *mut EcsScriptInputState;
 }
 unsafe extern "C" fn flecs_script_input_wait(
@@ -1954,7 +1954,7 @@ unsafe extern "C" fn flecs_script_input_wait(
         let mut msg: [::core::ffi::c_char; 64] = [0; 64];
         snprintf(
             &raw mut msg as *mut ::core::ffi::c_char,
-            ::core::mem::size_of::<[::core::ffi::c_char; 64]>(),
+            ::core::mem::size_of::<[::core::ffi::c_char; 64]>() as size_t,
             b"on.%s expects an entity\0" as *const u8 as *const ::core::ffi::c_char,
             flecs_script_input_names[kind as usize],
         );
@@ -2326,14 +2326,14 @@ pub unsafe extern "C" fn ecs_script_mouse_event(
     if memcmp(
         &raw mut e.delta_x as *const ::core::ffi::c_void,
         &raw mut fresh0 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int
         && {
             let mut fresh1: uint64_t = 0 as ::core::ffi::c_int as uint64_t;
             memcmp(
                 &raw mut e.delta_y as *const ::core::ffi::c_void,
                 &raw mut fresh1 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<::core::ffi::c_float>(),
+                ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
             ) == 0 as ::core::ffi::c_int
         }
     {
@@ -2794,7 +2794,7 @@ pub unsafe extern "C" fn ecs_script_get_focus(mut world: *const ecs_world_t) -> 
     let mut state: *const EcsScriptInputState = ecs_get_id(
         world,
         FLECS_IDEcsScriptInputStateID_,
-        FLECS_IDEcsScriptInputStateID_ as ecs_id_t,
+        FLECS_IDEcsScriptInputStateID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsScriptInputState;
     if state.is_null() {
         ecs_assert_log_(
@@ -2884,7 +2884,7 @@ pub unsafe extern "C" fn ecs_script_get_mouse_state(
     let mut state: *const EcsScriptInputState = ecs_get_id(
         world,
         FLECS_IDEcsScriptInputStateID_,
-        FLECS_IDEcsScriptInputStateID_ as ecs_id_t,
+        FLECS_IDEcsScriptInputStateID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsScriptInputState;
     if state.is_null() {
         ecs_assert_log_(
@@ -3011,7 +3011,7 @@ pub unsafe extern "C" fn ecs_script_event_listeners(
     let mut state: *const EcsScriptInputState = ecs_get_id(
         world,
         FLECS_IDEcsScriptInputStateID_,
-        FLECS_IDEcsScriptInputStateID_ as ecs_id_t,
+        FLECS_IDEcsScriptInputStateID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsScriptInputState;
     if state.is_null() {
         ecs_assert_log_(
@@ -5665,6 +5665,6 @@ pub unsafe extern "C" fn FlecsScriptInputImport(mut world: *mut ecs_world_t) {
     ecs_add_id(
         world,
         FLECS_IDEcsScriptInputStateID_,
-        FLECS_IDEcsScriptInputStateID_ as ecs_id_t,
+        FLECS_IDEcsScriptInputStateID_ as ecs_id_t as ecs_id_t,
     );
 }

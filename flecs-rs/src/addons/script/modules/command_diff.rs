@@ -546,7 +546,8 @@ unsafe extern "C" fn flecs_command_diff_ops(
     } else if n != 0 || m != 0 {
         let mut lcs: *mut int32_t = ecs_os_api.calloc_.expect("non-null function pointer")(
             ::core::mem::size_of::<int32_t>() as ecs_size_t
-                * ((n as ecs_size_t + 1 as ecs_size_t) * (m as ecs_size_t + 1 as ecs_size_t)),
+                * ((n as ecs_size_t as ecs_size_t + 1 as ecs_size_t)
+                    * (m as ecs_size_t as ecs_size_t + 1 as ecs_size_t)),
         ) as *mut int32_t;
         i = n - 1 as int32_t;
         while i >= 0 as int32_t {

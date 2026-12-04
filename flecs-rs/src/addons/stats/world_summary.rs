@@ -2354,7 +2354,7 @@ pub unsafe extern "C" fn FlecsWorldSummaryImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsWorldSummaryID_ as ecs_id_t,
+                    id: FLECS_IDEcsWorldSummaryID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3035,7 +3035,7 @@ pub unsafe extern "C" fn FlecsWorldSummaryImport(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsWorldSummaryID_ as ecs_id_t,
+                    id: FLECS_IDEcsWorldSummaryID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3753,16 +3753,20 @@ pub unsafe extern "C" fn FlecsWorldSummaryImport(mut world: *mut ecs_world_t) {
     ecs_set_id(
         world,
         EcsWorld,
-        FLECS_IDEcsWorldSummaryID_ as ecs_id_t,
+        FLECS_IDEcsWorldSummaryID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsWorldSummary>() as size_t,
         &raw mut fresh4 as *const ::core::ffi::c_void,
     );
     let mut summary: *mut EcsWorldSummary = ecs_ensure_id(
         world,
         EcsWorld,
-        FLECS_IDEcsWorldSummaryID_ as ecs_id_t,
+        FLECS_IDEcsWorldSummaryID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsWorldSummary>() as size_t,
     ) as *mut EcsWorldSummary;
     flecs_copy_world_summary(world, summary);
-    ecs_modified_id(world, EcsWorld, FLECS_IDEcsWorldSummaryID_ as ecs_id_t);
+    ecs_modified_id(
+        world,
+        EcsWorld,
+        FLECS_IDEcsWorldSummaryID_ as ecs_id_t as ecs_id_t,
+    );
 }

@@ -1757,8 +1757,11 @@ pub unsafe extern "C" fn flecs_script_struct_member_is_inherited(
     mut struct_type: ecs_entity_t,
     mut name: *const ::core::ffi::c_char,
 ) -> bool {
-    let mut st: *const EcsStruct =
-        ecs_get_id(world, struct_type, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+    let mut st: *const EcsStruct = ecs_get_id(
+        world,
+        struct_type,
+        FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsStruct;
     if st.is_null() {
         return false_0 != 0;
     }
@@ -1788,13 +1791,19 @@ pub unsafe extern "C" fn flecs_script_struct_visit(
             == EcsExprEmptyInitializer as ::core::ffi::c_int as ::core::ffi::c_uint
         || ecs_vec_count(&raw mut (*node).elements) == 0
     {
-        let mut st: *const EcsStruct =
-            ecs_get_id(world, (*ctx).entity, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        let mut st: *const EcsStruct = ecs_get_id(
+            world,
+            (*ctx).entity,
+            FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsStruct;
         if !st.is_null()
             && (flecs_struct_inherited_count(world, (*ctx).entity, st) > 0 as int32_t
                 || ecs_vec_count(&raw const (*st).members) == 0
-                    && ecs_has_id(world, (*ctx).entity, FLECS_IDEcsTypeID_ as ecs_id_t)
-                        as ::core::ffi::c_int
+                    && ecs_has_id(
+                        world,
+                        (*ctx).entity,
+                        FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+                    ) as ::core::ffi::c_int
                         != 0)
         {
             return 0 as ::core::ffi::c_int;
@@ -1896,7 +1905,11 @@ pub unsafe extern "C" fn flecs_script_struct_visit(
         if !is_init && member.type_0 == 0
             || member.type_0 != 0
                 && (!ecs_is_valid(world, member.type_0)
-                    || !ecs_has_id(world, member.type_0, FLECS_IDEcsTypeID_ as ecs_id_t))
+                    || !ecs_has_id(
+                        world,
+                        member.type_0,
+                        FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+                    ))
         {
             flecs_expr_visit_error_(
                 script,
@@ -1932,15 +1945,17 @@ pub unsafe extern "C" fn flecs_script_struct_visit(
         ecs_set_id(
             world,
             m,
-            FLECS_IDEcsMemberID_ as ecs_id_t,
+            FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMember>() as size_t,
             &raw mut member as *const ::core::ffi::c_void,
         );
         i += 1;
     }
-    let mut comp: *const EcsComponent =
-        ecs_get_id(world, (*ctx).entity, FLECS_IDEcsComponentID_ as ecs_id_t)
-            as *const EcsComponent;
+    let mut comp: *const EcsComponent = ecs_get_id(
+        world,
+        (*ctx).entity,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsComponent;
     if comp.is_null() || (*comp).size <= 0 as ecs_size_t {
         flecs_script_eval_error_(
             v,

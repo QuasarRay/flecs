@@ -1507,7 +1507,7 @@ unsafe extern "C" fn flecs_table_cache_move(
     {
         let mut idx: *mut ecs_map_val_t = ecs_map_get(
             &raw mut (*cache).index,
-            (*(*records.offset(dst as isize)).table).id as ecs_map_key_t,
+            (*(*records.offset(dst as isize)).table).id as ecs_map_key_t as ecs_map_key_t,
         );
         if idx.is_null() {
             ecs_assert_log_(
@@ -1564,11 +1564,11 @@ unsafe extern "C" fn flecs_table_cache_swap(
     {
         let mut a_idx: *mut ecs_map_val_t = ecs_map_get(
             &raw mut (*cache).index,
-            (*(*records.offset(a as isize)).table).id as ecs_map_key_t,
+            (*(*records.offset(a as isize)).table).id as ecs_map_key_t as ecs_map_key_t,
         );
         let mut b_idx: *mut ecs_map_val_t = ecs_map_get(
             &raw mut (*cache).index,
-            (*(*records.offset(b as isize)).table).id as ecs_map_key_t,
+            (*(*records.offset(b as isize)).table).id as ecs_map_key_t as ecs_map_key_t,
         );
         if a_idx.is_null() {
             ecs_assert_log_(
@@ -1647,8 +1647,10 @@ unsafe extern "C" fn flecs_table_cache_find(
         false_0
     } != 0
     {
-        let mut r: *mut ecs_map_val_t =
-            ecs_map_get(&raw const (*cache).index, (*table).id as ecs_map_key_t);
+        let mut r: *mut ecs_map_val_t = ecs_map_get(
+            &raw const (*cache).index,
+            (*table).id as ecs_map_key_t as ecs_map_key_t,
+        );
         if r.is_null() {
             return -(1 as int32_t);
         }
@@ -1656,7 +1658,7 @@ unsafe extern "C" fn flecs_table_cache_find(
             ::core::mem::size_of::<int32_t>() as size_t,
             flecs_signed_int32_t__ != 0,
             false_0 != 0,
-            *r,
+            *r as uint64_t,
             b"illegal conversion from value (*r) to type int32_t\0" as *const u8
                 as *const ::core::ffi::c_char,
         ) as int32_t;
@@ -1926,7 +1928,7 @@ pub unsafe extern "C" fn ecs_table_cache_insert(
     {
         ecs_map_insert(
             &raw mut (*cache).index,
-            (*table).id as ecs_map_key_t,
+            (*table).id as ecs_map_key_t as ecs_map_key_t,
             flecs_ito_(
                 ::core::mem::size_of::<uint64_t>() as size_t,
                 flecs_signed_uint64_t__ != 0,
@@ -1934,7 +1936,7 @@ pub unsafe extern "C" fn ecs_table_cache_insert(
                 index as uint64_t,
                 b"illegal conversion from value (index) to type uint64_t\0" as *const u8
                     as *const ::core::ffi::c_char,
-            ),
+            ) as ecs_map_val_t,
         );
     } else if index + 1 as int32_t > FLECS_TABLE_CACHE_INDEX_THRESHOLD as int32_t {
         ecs_map_init(&raw mut (*cache).index, (*cache).index.allocator);
@@ -1945,7 +1947,7 @@ pub unsafe extern "C" fn ecs_table_cache_insert(
         while i <= index {
             ecs_map_insert(
                 &raw mut (*cache).index,
-                (*(*records.offset(i as isize)).table).id as ecs_map_key_t,
+                (*(*records.offset(i as isize)).table).id as ecs_map_key_t as ecs_map_key_t,
                 flecs_ito_(
                     ::core::mem::size_of::<uint64_t>() as size_t,
                     flecs_signed_uint64_t__ != 0,
@@ -1953,7 +1955,7 @@ pub unsafe extern "C" fn ecs_table_cache_insert(
                     i as uint64_t,
                     b"illegal conversion from value (i) to type uint64_t\0" as *const u8
                         as *const ::core::ffi::c_char,
-                ),
+                ) as ecs_map_val_t,
             );
             i += 1;
         }
@@ -2302,7 +2304,12 @@ pub unsafe extern "C" fn ecs_table_cache_remove(
         false_0
     } != 0
     {
-        if ecs_map_get(&raw mut (*cache).index, table_id as ecs_map_key_t).is_null() {
+        if ecs_map_get(
+            &raw mut (*cache).index,
+            table_id as ecs_map_key_t as ecs_map_key_t,
+        )
+        .is_null()
+        {
             ecs_assert_log_(
                 7 as int32_t,
                 b"ecs_map_get(&cache->index, table_id) != NULL\0" as *const u8
@@ -2315,7 +2322,12 @@ pub unsafe extern "C" fn ecs_table_cache_remove(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_3: {
-            if !ecs_map_get(&raw mut (*cache).index, table_id as ecs_map_key_t).is_null() {
+            if !ecs_map_get(
+                &raw mut (*cache).index,
+                table_id as ecs_map_key_t as ecs_map_key_t,
+            )
+            .is_null()
+            {
             } else {
                 __assert_fail(
                     b"ecs_map_get(&cache->index, table_id) != ((void*)0)\0" as *const u8
@@ -2328,13 +2340,15 @@ pub unsafe extern "C" fn ecs_table_cache_remove(
                 );
             }
         };
-        let mut v: ecs_map_val_t =
-            ecs_map_remove(&raw mut (*cache).index, table_id as ecs_map_key_t);
+        let mut v: ecs_map_val_t = ecs_map_remove(
+            &raw mut (*cache).index,
+            table_id as ecs_map_key_t as ecs_map_key_t,
+        );
         index = flecs_ito_(
             ::core::mem::size_of::<int32_t>() as size_t,
             flecs_signed_int32_t__ != 0,
             false_0 != 0,
-            v,
+            v as uint64_t,
             b"illegal conversion from value (v) to type int32_t\0" as *const u8
                 as *const ::core::ffi::c_char,
         ) as int32_t;

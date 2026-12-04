@@ -2417,12 +2417,15 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             false_0 != 0,
         );
         existing = c != 0 as ecs_entity_t
-            && ecs_has_id(world, c, FLECS_IDEcsComponentID_ as ecs_id_t) as ::core::ffi::c_int != 0;
+            && ecs_has_id(world, c, FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t)
+                as ::core::ffi::c_int
+                != 0;
     }
     ecs_set_scope(world, prev_scope);
     if c != 0 {
         let mut component: *const EcsComponent =
-            ecs_get_id(world, c, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+            ecs_get_id(world, c, FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t)
+                as *const EcsComponent;
         if !component.is_null() {
             let mut sym: *const ::core::ffi::c_char = ecs_get_symbol(world, c);
             if !sym.is_null() && strcmp(sym, cpp_symbol) != 0 {
@@ -2547,7 +2550,7 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
                 existing_name = ecs_get_path_w_sep(
                     world,
                     0 as ecs_entity_t,
-                    e as ecs_entity_t,
+                    e as ecs_entity_t as ecs_entity_t,
                     b"::\0" as *const u8 as *const ::core::ffi::c_char,
                     b"::\0" as *const u8 as *const ::core::ffi::c_char,
                 );
@@ -2750,11 +2753,11 @@ pub unsafe extern "C" fn ecs_cpp_enum_init(
     let mut ptr: *mut EcsEnum = ecs_ensure_id(
         world,
         id,
-        FLECS_IDEcsEnumID_ as ecs_id_t,
+        FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsEnum>() as size_t,
     ) as *mut EcsEnum;
     (*ptr).underlying_type = underlying_type;
-    ecs_modified_id(world, id, FLECS_IDEcsEnumID_ as ecs_id_t);
+    ecs_modified_id(world, id, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t);
     flecs_resume_readonly(world, &raw mut readonly_state);
 }
 #[no_mangle]
@@ -2890,8 +2893,11 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         }
     };
     ecs_set_scope(world, prev);
-    let mut cptr: *const EcsComponent =
-        ecs_get_id(world, parent, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+    let mut cptr: *const EcsComponent = ecs_get_id(
+        world,
+        parent,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsComponent;
     if cptr.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -2920,7 +2926,7 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         world,
         id,
         ECS_PAIR
-            | (EcsConstant << 32 as ::core::ffi::c_int)
+            | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(value_type as uint32_t as ecs_id_t),
         value_size,
         value,
@@ -2959,7 +2965,7 @@ pub unsafe extern "C" fn ecs_cpp_last_member(
     mut type_0: ecs_entity_t,
 ) -> *mut ecs_member_t {
     let mut st: *const EcsStruct =
-        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct;
     if st.is_null() {
         let mut type_str: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,

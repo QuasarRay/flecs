@@ -1852,7 +1852,7 @@ unsafe extern "C" fn flecs_query_member_cmp(
         & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
         >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t;
     *(*it).ids.offset(field_index as isize) = ECS_PAIR
-        | (mbr << 32 as ::core::ffi::c_int)
+        | ((mbr as ecs_id_t) << 32 as ::core::ffi::c_int)
             .wrapping_add(*val.offset(0 as ::core::ffi::c_int as isize) as uint32_t as ecs_id_t);
     (*op_ctx).each.row = row;
     return true_0 != 0;

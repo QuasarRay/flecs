@@ -2422,13 +2422,13 @@ unsafe extern "C" fn flecs_script_edit_index_entity(
         if (*slot).entity != 0
             && ecs_map_get(
                 &raw mut (*impl_0).entity_index,
-                (*slot).entity as ecs_map_key_t,
+                (*slot).entity as ecs_map_key_t as ecs_map_key_t,
             )
             .is_null()
         {
             ecs_map_insert(
                 &raw mut (*impl_0).entity_index,
-                (*slot).entity as ecs_map_key_t,
+                (*slot).entity as ecs_map_key_t as ecs_map_key_t,
                 entity as uintptr_t as ecs_map_val_t,
             );
         }
@@ -2474,8 +2474,10 @@ unsafe extern "C" fn flecs_script_edit_find(
         (*impl_0).entity_index_valid = true_0 != 0;
         (*impl_0).entity_index_visit = (*impl_0).state.visit;
     }
-    return ecs_map_get_deref_(&raw mut (*impl_0).entity_index, entity as ecs_map_key_t)
-        as *mut ecs_script_entity_t;
+    return ecs_map_get_deref_(
+        &raw mut (*impl_0).entity_index,
+        entity as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_script_entity_t;
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_script_edit_cache_fini(mut impl_0: *mut ecs_script_impl_t) {
@@ -2607,8 +2609,11 @@ unsafe extern "C" fn flecs_script_edit_find_in_instance(
     mut template_entity: ecs_entity_t,
 ) -> *mut ecs_script_entity_t {
     let mut world: *mut ecs_world_t = (*impl_0).pub_0.world;
-    let mut sc: *const EcsScript =
-        ecs_get_id(world, template_entity, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+    let mut sc: *const EcsScript = ecs_get_id(
+        world,
+        template_entity,
+        FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsScript;
     if sc.is_null() || (*sc).script.is_null() || (*sc).template_.is_null() {
         return ::core::ptr::null_mut::<ecs_script_entity_t>();
     }
@@ -2619,7 +2624,7 @@ unsafe extern "C" fn flecs_script_edit_find_in_instance(
         world,
         instance,
         ECS_PAIR
-            | (FLECS_IDEcsScriptTemplateRootID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsScriptTemplateRootID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(template_entity as uint32_t as ecs_id_t),
     ) as *const EcsScriptTemplateRoot;
     if root.is_null() {
@@ -2814,9 +2819,11 @@ unsafe extern "C" fn flecs_script_edit_template_owner(
             break;
         }
         *has_template = true_0 != 0;
-        let mut sc: *const EcsScript =
-            ecs_get_id(world, template_entity, FLECS_IDEcsScriptID_ as ecs_id_t)
-                as *const EcsScript;
+        let mut sc: *const EcsScript = ecs_get_id(
+            world,
+            template_entity,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsScript;
         if sc.is_null() || (*sc).script.is_null() {
             continue;
         }
@@ -2881,8 +2888,11 @@ pub unsafe extern "C" fn ecs_script_entity_owner(
     let mut script_entity: ecs_entity_t =
         ecs_get_target(world, entity, FLECS_IDEcsScriptID_, 0 as int32_t);
     if script_entity != 0 {
-        let mut sc: *const EcsScript =
-            ecs_get_id(world, script_entity, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+        let mut sc: *const EcsScript = ecs_get_id(
+            world,
+            script_entity,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsScript;
         if !sc.is_null()
             && !(*sc).script.is_null()
             && (*sc).template_.is_null()
@@ -3128,7 +3138,7 @@ unsafe extern "C" fn flecs_script_edit_id_str(
     if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK != 0 {
         return ::core::ptr::null_mut::<::core::ffi::c_char>();
     }
-    return flecs_script_edit_entity_name(impl_0, scopes, id as ecs_entity_t);
+    return flecs_script_edit_entity_name(impl_0, scopes, id as ecs_entity_t as ecs_entity_t);
 }
 unsafe extern "C" fn flecs_script_edit_value_style(
     mut pos: *const ::core::ffi::c_char,
@@ -3293,7 +3303,7 @@ unsafe extern "C" fn flecs_script_edit_indent_str(
     let mut result: *mut ::core::ffi::c_char =
         ecs_os_api.malloc_.expect("non-null function pointer")(
             ::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t
-                * (len as ecs_size_t + 1 as ecs_size_t),
+                * (len as ecs_size_t as ecs_size_t + 1 as ecs_size_t),
         ) as *mut ::core::ffi::c_char;
     memcpy(
         result as *mut ::core::ffi::c_void,
@@ -3707,8 +3717,10 @@ unsafe extern "C" fn flecs_script_edit_component_str(
     mut edits: *mut ecs_script_edits_t,
     mut component: ecs_id_t,
 ) -> *const ::core::ffi::c_char {
-    let mut cached: *mut ecs_map_val_t =
-        ecs_map_get(&raw mut (*edits).id_strs, component as ecs_map_key_t);
+    let mut cached: *mut ecs_map_val_t = ecs_map_get(
+        &raw mut (*edits).id_strs,
+        component as ecs_map_key_t as ecs_map_key_t,
+    );
     if !cached.is_null() {
         return *cached.offset(0 as ::core::ffi::c_int as isize) as uintptr_t
             as *const ::core::ffi::c_char;
@@ -3722,7 +3734,7 @@ unsafe extern "C" fn flecs_script_edit_component_str(
         flecs_script_edit_id_str(impl_0, &raw mut (*edits).scopes, component);
     ecs_map_insert(
         &raw mut (*edits).id_strs,
-        component as ecs_map_key_t,
+        component as ecs_map_key_t as ecs_map_key_t,
         result as uintptr_t as ecs_map_val_t,
     );
     return result;
@@ -4500,7 +4512,8 @@ pub unsafe extern "C" fn ecs_script_edits_apply(
     }
     let mut sorted: *mut flecs_script_edit_t =
         ecs_os_api.malloc_.expect("non-null function pointer")(
-            ::core::mem::size_of::<flecs_script_edit_t>() as ecs_size_t * count as ecs_size_t,
+            ::core::mem::size_of::<flecs_script_edit_t>() as ecs_size_t
+                * count as ecs_size_t as ecs_size_t,
         ) as *mut flecs_script_edit_t;
     memcpy(
         sorted as *mut ::core::ffi::c_void,
@@ -4601,7 +4614,8 @@ pub unsafe extern "C" fn ecs_script_edits_apply(
                         ((strlen as unsafe extern "C" fn(*const ::core::ffi::c_char) -> size_t)(
                             (*edit).text,
                         ) as ecs_size_t
-                            - (*edit).close_len as ecs_size_t) as isize,
+                            - (*edit).close_len as ecs_size_t as ecs_size_t)
+                            as isize,
                     ) as *mut ::core::ffi::c_char,
                 );
                 i = last;
@@ -4717,8 +4731,8 @@ unsafe extern "C" fn flecs_script_edit_stmt_changed(
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong)
         && ecs_has_id(
             world,
-            id as ecs_entity_t,
-            FLECS_IDEcsScriptVisitorID_ as ecs_id_t,
+            id as ecs_entity_t as ecs_entity_t,
+            FLECS_IDEcsScriptVisitorID_ as ecs_id_t as ecs_id_t,
         ) as ::core::ffi::c_int
             != 0
     {
@@ -4896,7 +4910,7 @@ pub unsafe extern "C" fn ecs_script_from_scene(
         }
     };
     let mut s: *const EcsScript =
-        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t) as *const EcsScript;
     if s.is_null() || (*s).script.is_null() || !(*s).template_.is_null() {
         let mut path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
@@ -4925,7 +4939,7 @@ pub unsafe extern "C" fn ecs_script_from_scene(
     let mut it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsScriptID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsScriptID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(script as uint32_t as ecs_id_t),
     );
     's_95: loop {
@@ -5025,7 +5039,7 @@ pub unsafe extern "C" fn ecs_script_save(
         }
     };
     let mut s: *const EcsScript =
-        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t) as *const EcsScript;
     if s.is_null() {
         let mut path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
@@ -5091,7 +5105,8 @@ pub unsafe extern "C" fn ecs_script_save(
     ecs_os_api.fclose_.expect("non-null function pointer")(file);
     if result == 0 {
         let mut ms: *mut EcsScript =
-            ecs_get_mut_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *mut EcsScript;
+            ecs_get_mut_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t)
+                as *mut EcsScript;
         ecs_os_strset(&raw mut (*ms).saved_code, code);
     }
     return result;

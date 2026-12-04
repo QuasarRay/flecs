@@ -2079,7 +2079,7 @@ unsafe extern "C" fn flecs_script_ref_eval(
     let mut s: *mut EcsScript = ecs_ensure_id(
         world,
         script,
-        FLECS_IDEcsScriptID_ as ecs_id_t,
+        FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsScript>() as size_t,
     ) as *mut EcsScript;
     if s.is_null() || (*s).script.is_null() || input == 0 {
@@ -2107,7 +2107,7 @@ unsafe extern "C" fn flecs_script_ref_eval(
         (*s).script,
         &raw mut desc,
         ECS_PAIR
-            | (FLECS_IDEcsScriptID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsScriptID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(script as uint32_t as ecs_id_t),
         input,
         &raw mut result,
@@ -2118,7 +2118,7 @@ unsafe extern "C" fn flecs_script_ref_eval(
         ecs_ensure_id(
             world,
             script,
-            FLECS_IDEcsScriptID_ as ecs_id_t,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsScript>() as size_t,
         ) as *mut EcsScript
     } else {
@@ -2158,7 +2158,7 @@ unsafe extern "C" fn flecs_script_ref_is_owned(
             world,
             (*ref_0).entity,
             ECS_PAIR
-                | (FLECS_IDEcsScriptID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsScriptID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(script as uint32_t as ecs_id_t),
         ) as ::core::ffi::c_int
             != 0;
@@ -2188,7 +2188,7 @@ unsafe extern "C" fn flecs_script_resolve_run(
     mut script: ecs_entity_t,
 ) {
     let mut s: *const EcsScript =
-        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t) as *const EcsScript;
     if s.is_null() || (*s).code.is_null() {
         return;
     }
@@ -2290,7 +2290,7 @@ unsafe extern "C" fn flecs_script_ref_dispatch(
         return;
     }
     let mut s: *const EcsScript =
-        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t) as *const EcsScript;
     if s.is_null()
         || (*s).template_.is_null() && ((*s).code.is_null() || input != 0 && (*s).script.is_null())
     {
@@ -2563,7 +2563,7 @@ unsafe extern "C" fn flecs_script_create_ref_observer(
     };
     if (*ref_0).is_resolve as ::core::ffi::c_int != 0 && !(*ref_0).name.is_null() {
         desc.query.terms[0 as ::core::ffi::c_int as usize].id = ECS_PAIR
-            | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsName as uint32_t as ecs_id_t);
         if (*ref_0).component != 0 {
             desc.query.terms[1 as ::core::ffi::c_int as usize].id = (*ref_0).component;
@@ -3009,7 +3009,7 @@ pub unsafe extern "C" fn flecs_script_refs_import(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: EcsAny as ecs_id_t,
+                    id: EcsAny as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),

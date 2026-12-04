@@ -2296,27 +2296,31 @@ unsafe extern "C" fn flecs_metrics_on_member_metric(mut it: *mut ecs_iter_t) {
         let mut m: ecs_entity_t = ecs_new_w_id(
             world,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*ctx).metric.metric as uint32_t as ecs_id_t),
         );
         let mut src: *mut EcsMetricMemberInstance = ecs_emplace_id(
             world,
             m,
-            FLECS_IDEcsMetricMemberInstanceID_ as ecs_id_t,
+            FLECS_IDEcsMetricMemberInstanceID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricMemberInstance>() as size_t,
             ::core::ptr::null_mut::<bool>(),
         ) as *mut EcsMetricMemberInstance;
         (*src).ref_0 = ecs_ref_init_id(world, e, id);
         (*src).id = id;
         (*src).ctx = ctx;
-        ecs_modified_id(world, m, FLECS_IDEcsMetricMemberInstanceID_ as ecs_id_t);
+        ecs_modified_id(
+            world,
+            m,
+            FLECS_IDEcsMetricMemberInstanceID_ as ecs_id_t as ecs_id_t,
+        );
         let mut fresh14: EcsMetricValue = EcsMetricValue {
             value: 0 as ::core::ffi::c_int as ::core::ffi::c_double,
         };
         ecs_set_id(
             world,
             m,
-            FLECS_IDEcsMetricValueID_ as ecs_id_t,
+            FLECS_IDEcsMetricValueID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricValue>() as size_t,
             &raw mut fresh14 as *const ::core::ffi::c_void,
         );
@@ -2324,16 +2328,20 @@ unsafe extern "C" fn flecs_metrics_on_member_metric(mut it: *mut ecs_iter_t) {
         ecs_set_id(
             world,
             m,
-            FLECS_IDEcsMetricSourceID_ as ecs_id_t,
+            FLECS_IDEcsMetricSourceID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricSource>() as size_t,
             &raw mut fresh15 as *const ::core::ffi::c_void,
         );
-        ecs_add_id(world, m, FLECS_IDEcsMetricInstanceID_ as ecs_id_t);
+        ecs_add_id(
+            world,
+            m,
+            FLECS_IDEcsMetricInstanceID_ as ecs_id_t as ecs_id_t,
+        );
         ecs_add_id(
             world,
             m,
             ECS_PAIR
-                | (EcsMetric << 32 as ::core::ffi::c_int)
+                | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*ctx).metric.kind as uint32_t as ecs_id_t),
         );
         i += 1;
@@ -2350,26 +2358,30 @@ unsafe extern "C" fn flecs_metrics_on_id_metric(mut it: *mut ecs_iter_t) {
         let mut m: ecs_entity_t = ecs_new_w_id(
             world,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*ctx).metric.metric as uint32_t as ecs_id_t),
         );
         let mut src: *mut EcsMetricIdInstance = ecs_emplace_id(
             world,
             m,
-            FLECS_IDEcsMetricIdInstanceID_ as ecs_id_t,
+            FLECS_IDEcsMetricIdInstanceID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricIdInstance>() as size_t,
             ::core::ptr::null_mut::<bool>(),
         ) as *mut EcsMetricIdInstance;
         (*src).r = flecs_entities_get((*it).world, e);
         (*src).ctx = ctx;
-        ecs_modified_id(world, m, FLECS_IDEcsMetricIdInstanceID_ as ecs_id_t);
+        ecs_modified_id(
+            world,
+            m,
+            FLECS_IDEcsMetricIdInstanceID_ as ecs_id_t as ecs_id_t,
+        );
         let mut fresh2: EcsMetricValue = EcsMetricValue {
             value: 0 as ::core::ffi::c_int as ::core::ffi::c_double,
         };
         ecs_set_id(
             world,
             m,
-            FLECS_IDEcsMetricValueID_ as ecs_id_t,
+            FLECS_IDEcsMetricValueID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricValue>() as size_t,
             &raw mut fresh2 as *const ::core::ffi::c_void,
         );
@@ -2377,16 +2389,20 @@ unsafe extern "C" fn flecs_metrics_on_id_metric(mut it: *mut ecs_iter_t) {
         ecs_set_id(
             world,
             m,
-            FLECS_IDEcsMetricSourceID_ as ecs_id_t,
+            FLECS_IDEcsMetricSourceID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricSource>() as size_t,
             &raw mut fresh3 as *const ::core::ffi::c_void,
         );
-        ecs_add_id(world, m, FLECS_IDEcsMetricInstanceID_ as ecs_id_t);
+        ecs_add_id(
+            world,
+            m,
+            FLECS_IDEcsMetricInstanceID_ as ecs_id_t as ecs_id_t,
+        );
         ecs_add_id(
             world,
             m,
             ECS_PAIR
-                | (EcsMetric << 32 as ::core::ffi::c_int)
+                | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*ctx).metric.kind as uint32_t as ecs_id_t),
         );
         i += 1;
@@ -2406,40 +2422,48 @@ unsafe extern "C" fn flecs_metrics_on_oneof_metric(mut it: *mut ecs_iter_t) {
         let mut m: ecs_entity_t = ecs_new_w_id(
             world,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*ctx).metric.metric as uint32_t as ecs_id_t),
         );
         let mut src: *mut EcsMetricOneOfInstance = ecs_emplace_id(
             world,
             m,
-            FLECS_IDEcsMetricOneOfInstanceID_ as ecs_id_t,
+            FLECS_IDEcsMetricOneOfInstanceID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricOneOfInstance>() as size_t,
             ::core::ptr::null_mut::<bool>(),
         ) as *mut EcsMetricOneOfInstance;
         (*src).r = flecs_entities_get((*it).world, e);
         (*src).ctx = ctx;
-        ecs_modified_id(world, m, FLECS_IDEcsMetricOneOfInstanceID_ as ecs_id_t);
+        ecs_modified_id(
+            world,
+            m,
+            FLECS_IDEcsMetricOneOfInstanceID_ as ecs_id_t as ecs_id_t,
+        );
         ecs_add_id(
             world,
             m,
             ECS_PAIR
-                | ((*ctx).metric.metric << 32 as ::core::ffi::c_int)
+                | (((*ctx).metric.metric as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(FLECS_IDEcsMetricValueID_ as uint32_t as ecs_id_t),
         );
         let mut fresh10: EcsMetricSource = EcsMetricSource { entity: e };
         ecs_set_id(
             world,
             m,
-            FLECS_IDEcsMetricSourceID_ as ecs_id_t,
+            FLECS_IDEcsMetricSourceID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsMetricSource>() as size_t,
             &raw mut fresh10 as *const ::core::ffi::c_void,
         );
-        ecs_add_id(world, m, FLECS_IDEcsMetricInstanceID_ as ecs_id_t);
+        ecs_add_id(
+            world,
+            m,
+            FLECS_IDEcsMetricInstanceID_ as ecs_id_t as ecs_id_t,
+        );
         ecs_add_id(
             world,
             m,
             ECS_PAIR
-                | (EcsMetric << 32 as ::core::ffi::c_int)
+                | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*ctx).metric.kind as uint32_t as ecs_id_t),
         );
         i += 1;
@@ -2599,9 +2623,10 @@ unsafe extern "C" fn UpdateOneOfInstance(mut it: *mut ecs_iter_t, mut counter: b
         let mut r: *mut ecs_record_t = (*mi.offset(i as isize)).r;
         if !r.is_null() {
             let mut mtable: *mut ecs_table_t = (*r).table;
-            let mut value: *mut ::core::ffi::c_double =
-                (m as uintptr_t).wrapping_add(((*ctx).size * i as ecs_size_t) as uintptr_t)
-                    as *mut ::core::ffi::c_void as *mut ::core::ffi::c_double;
+            let mut value: *mut ::core::ffi::c_double = (m as uintptr_t)
+                .wrapping_add(((*ctx).size * i as ecs_size_t as ecs_size_t) as uintptr_t)
+                as *mut ::core::ffi::c_void
+                as *mut ::core::ffi::c_double;
             if !counter {
                 memset(
                     value as *mut ::core::ffi::c_void,
@@ -2618,9 +2643,10 @@ unsafe extern "C" fn UpdateOneOfInstance(mut it: *mut ecs_iter_t, mut counter: b
                     ecs_delete((*it).stage, *(*it).entities.offset(i as isize));
                 } else {
                     let mut tgt: ecs_entity_t = id as uint32_t as ecs_entity_t;
-                    let mut offset: *mut uint64_t =
-                        ecs_map_get(&raw mut (*ctx).target_offset, tgt as ecs_map_key_t)
-                            as *mut uint64_t;
+                    let mut offset: *mut uint64_t = ecs_map_get(
+                        &raw mut (*ctx).target_offset,
+                        tgt as ecs_map_key_t as ecs_map_key_t,
+                    ) as *mut uint64_t;
                     if offset.is_null() {
                         ecs_log_(
                             -(3 as int32_t),
@@ -2671,13 +2697,15 @@ unsafe extern "C" fn UpdateCountTargets(mut it: *mut ecs_iter_t) {
                 break;
             }
             let mut id: ecs_id_t = (*cur).id;
-            let mut mi: *mut ecs_entity_t =
-                ecs_map_ensure(&raw mut (*ctx).targets, id as ecs_map_key_t) as *mut ecs_entity_t;
+            let mut mi: *mut ecs_entity_t = ecs_map_ensure(
+                &raw mut (*ctx).targets,
+                id as ecs_map_key_t as ecs_map_key_t,
+            ) as *mut ecs_entity_t;
             if *mi.offset(0 as ::core::ffi::c_int as isize) == 0 {
                 *mi.offset(0 as ::core::ffi::c_int as isize) = ecs_new_w_id(
                     world,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add((*ctx).metric.metric as uint32_t as ecs_id_t),
                 );
                 let mut tgt: ecs_entity_t =
@@ -2689,7 +2717,7 @@ unsafe extern "C" fn UpdateCountTargets(mut it: *mut ecs_iter_t) {
                 let mut source: *mut EcsMetricSource = ecs_ensure_id(
                     world,
                     *mi.offset(0 as ::core::ffi::c_int as isize),
-                    FLECS_IDEcsMetricSourceID_ as ecs_id_t,
+                    FLECS_IDEcsMetricSourceID_ as ecs_id_t as ecs_id_t,
                     ::core::mem::size_of::<EcsMetricSource>() as size_t,
                 ) as *mut EcsMetricSource;
                 (*source).entity = tgt;
@@ -2697,7 +2725,7 @@ unsafe extern "C" fn UpdateCountTargets(mut it: *mut ecs_iter_t) {
             let mut value: *mut EcsMetricValue = ecs_ensure_id(
                 world,
                 *mi.offset(0 as ::core::ffi::c_int as isize),
-                FLECS_IDEcsMetricValueID_ as ecs_id_t,
+                FLECS_IDEcsMetricValueID_ as ecs_id_t as ecs_id_t,
                 ::core::mem::size_of::<EcsMetricValue>() as size_t,
             ) as *mut EcsMetricValue;
             (*value).value += ecs_count_id(world, (*cur).id) as ::core::ffi::c_double
@@ -2840,8 +2868,11 @@ unsafe extern "C" fn flecs_member_metric_init(
             }
         }
     } else {
-        let mut m: *const EcsMember =
-            ecs_get_id(world, (*desc).member, FLECS_IDEcsMemberID_ as ecs_id_t) as *const EcsMember;
+        let mut m: *const EcsMember = ecs_get_id(
+            world,
+            (*desc).member,
+            FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsMember;
         if m.is_null() {
             let mut metric_name_3: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                 world,
@@ -2929,7 +2960,7 @@ unsafe extern "C" fn flecs_member_metric_init(
                         let mut id_name: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                             world,
                             0 as ecs_entity_t,
-                            (*desc).id as ecs_entity_t,
+                            (*desc).id as ecs_entity_t as ecs_entity_t,
                             b".\0" as *const u8 as *const ::core::ffi::c_char,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
@@ -2983,8 +3014,11 @@ unsafe extern "C" fn flecs_member_metric_init(
     }
     match current_block {
         6450636197030046351 => {
-            p = ecs_get_id(world, member_type, FLECS_IDEcsPrimitiveID_ as ecs_id_t)
-                as *const EcsPrimitive;
+            p = ecs_get_id(
+                world,
+                member_type,
+                FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsPrimitive;
             if p.is_null() {
                 let mut metric_name_6: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                     world,
@@ -3017,7 +3051,8 @@ unsafe extern "C" fn flecs_member_metric_init(
                     metric_name_6 as *mut ::core::ffi::c_void,
                 );
             } else {
-                mt = ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+                mt = ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsType;
                 if mt.is_null() {
                     let mut metric_name_7: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                         world,
@@ -3104,7 +3139,7 @@ unsafe extern "C" fn flecs_member_metric_init(
                             _canary: 0,
                             terms: [
                                 ecs_term_t {
-                                    id: id as ecs_id_t,
+                                    id: id as ecs_id_t as ecs_id_t,
                                     src: ecs_term_ref_t {
                                         id: 0,
                                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -3786,7 +3821,8 @@ unsafe extern "C" fn flecs_member_metric_init(
                         world,
                         metric,
                         ECS_PAIR
-                            | (FLECS_IDEcsMetricMemberID_ << 32 as ::core::ffi::c_int)
+                            | ((FLECS_IDEcsMetricMemberID_ as ecs_id_t)
+                                << 32 as ::core::ffi::c_int)
                                 .wrapping_add(member as uint32_t as ecs_id_t),
                         ::core::mem::size_of::<EcsMetricMember>() as size_t,
                         &raw mut fresh13 as *const ::core::ffi::c_void,
@@ -3795,10 +3831,10 @@ unsafe extern "C" fn flecs_member_metric_init(
                         world,
                         metric,
                         ECS_PAIR
-                            | (EcsMetric << 32 as ::core::ffi::c_int)
+                            | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                                 .wrapping_add((*desc).kind as uint32_t as ecs_id_t),
                     );
-                    ecs_add_id(world, metric, EcsMetric as ecs_id_t);
+                    ecs_add_id(world, metric, EcsMetric as ecs_id_t as ecs_id_t);
                     return 0 as ::core::ffi::c_int;
                 }
             }
@@ -4528,7 +4564,7 @@ unsafe extern "C" fn flecs_id_metric_init(
     ecs_set_id(
         world,
         metric,
-        FLECS_IDEcsMetricIdID_ as ecs_id_t,
+        FLECS_IDEcsMetricIdID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMetricId>() as size_t,
         &raw mut fresh1 as *const ::core::ffi::c_void,
     );
@@ -4536,10 +4572,10 @@ unsafe extern "C" fn flecs_id_metric_init(
         world,
         metric,
         ECS_PAIR
-            | (EcsMetric << 32 as ::core::ffi::c_int)
+            | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add((*desc).kind as uint32_t as ecs_id_t),
     );
-    ecs_add_id(world, metric, EcsMetric as ecs_id_t);
+    ecs_add_id(world, metric, EcsMetric as ecs_id_t as ecs_id_t);
     return 0 as ::core::ffi::c_int;
 }
 unsafe extern "C" fn flecs_oneof_metric_init(
@@ -4618,7 +4654,7 @@ unsafe extern "C" fn flecs_oneof_metric_init(
                 ecs_set_id(
                     world,
                     mbr,
-                    FLECS_IDEcsMemberID_ as ecs_id_t,
+                    FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
                     ::core::mem::size_of::<EcsMember>() as size_t,
                     &raw mut fresh7 as *const ::core::ffi::c_void,
                 );
@@ -5329,7 +5365,7 @@ unsafe extern "C" fn flecs_oneof_metric_init(
     ecs_set_id(
         world,
         metric,
-        FLECS_IDEcsMetricOneOfID_ as ecs_id_t,
+        FLECS_IDEcsMetricOneOfID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMetricOneOf>() as size_t,
         &raw mut fresh9 as *const ::core::ffi::c_void,
     );
@@ -5337,10 +5373,10 @@ unsafe extern "C" fn flecs_oneof_metric_init(
         world,
         metric,
         ECS_PAIR
-            | (EcsMetric << 32 as ::core::ffi::c_int)
+            | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add((*desc).kind as uint32_t as ecs_id_t),
     );
-    ecs_add_id(world, metric, EcsMetric as ecs_id_t);
+    ecs_add_id(world, metric, EcsMetric as ecs_id_t as ecs_id_t);
     return 0 as ::core::ffi::c_int;
 }
 unsafe extern "C" fn flecs_count_id_targets_metric_init(
@@ -5387,7 +5423,7 @@ unsafe extern "C" fn flecs_count_id_targets_metric_init(
     ecs_set_id(
         world,
         metric,
-        FLECS_IDEcsMetricCountTargetsID_ as ecs_id_t,
+        FLECS_IDEcsMetricCountTargetsID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMetricCountTargets>() as size_t,
         &raw mut fresh11 as *const ::core::ffi::c_void,
     );
@@ -5395,10 +5431,10 @@ unsafe extern "C" fn flecs_count_id_targets_metric_init(
         world,
         metric,
         ECS_PAIR
-            | (EcsMetric << 32 as ::core::ffi::c_int)
+            | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add((*desc).kind as uint32_t as ecs_id_t),
     );
-    ecs_add_id(world, metric, EcsMetric as ecs_id_t);
+    ecs_add_id(world, metric, EcsMetric as ecs_id_t as ecs_id_t);
     return 0 as ::core::ffi::c_int;
 }
 unsafe extern "C" fn flecs_count_ids_metric_init(
@@ -5410,7 +5446,7 @@ unsafe extern "C" fn flecs_count_ids_metric_init(
     ecs_set_id(
         world,
         metric,
-        FLECS_IDEcsMetricCountIdsID_ as ecs_id_t,
+        FLECS_IDEcsMetricCountIdsID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMetricCountIds>() as size_t,
         &raw mut fresh4 as *const ::core::ffi::c_void,
     );
@@ -5420,7 +5456,7 @@ unsafe extern "C" fn flecs_count_ids_metric_init(
     ecs_set_id(
         world,
         metric,
-        FLECS_IDEcsMetricValueID_ as ecs_id_t,
+        FLECS_IDEcsMetricValueID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsMetricValue>() as size_t,
         &raw mut fresh5 as *const ::core::ffi::c_void,
     );
@@ -7814,7 +7850,7 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         lifecycle_ctx_free: None,
     };
     ecs_set_hooks_id(world, FLECS_IDEcsMetricCountTargetsID_, &raw mut fresh21);
-    ecs_add_id(world, EcsMetric, EcsOneOf as ecs_id_t);
+    ecs_add_id(world, EcsMetric, EcsOneOf as ecs_id_t as ecs_id_t);
     let mut FLECS_IDSetMetricDocNameID_: ecs_entity_t = 0 as ecs_entity_t;
     let mut desc_16: ecs_observer_desc_t = ecs_observer_desc_t {
         _canary: 0 as int32_t,

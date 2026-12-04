@@ -3432,8 +3432,8 @@ unsafe extern "C" fn flecs_script_await_start(
     let mut argv: *mut ecs_value_t = if count != 0 {
         alloca_allocations.push(::std::vec::from_elem(
             0,
-            (::core::mem::size_of::<ecs_value_t>() as ecs_size_t * count as ecs_size_t) as size_t
-                as usize,
+            (::core::mem::size_of::<ecs_value_t>() as ecs_size_t
+                * count as ecs_size_t as ecs_size_t) as size_t as usize,
         ));
         alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
             as *mut ecs_value_t
@@ -3482,7 +3482,8 @@ unsafe extern "C" fn flecs_script_await_assign_const(
         );
         return -(1 as ::core::ffi::c_int);
     }
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info((*v).world, (*value).type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t =
+        ecs_get_type_info((*v).world, (*value).type_0 as ecs_id_t as ecs_id_t);
     (*var).value.type_0 = (*value).type_0;
     (*var).value.ptr = flecs_stack_alloc(&raw mut (*(*v).r).stack, (*ti).size, (*ti).alignment);
     (*var).type_info = ti;
@@ -3612,7 +3613,8 @@ unsafe extern "C" fn flecs_script_task_push_this(
         ::core::mem::align_of::<ecs_entity_t>() as int64_t as ecs_size_t,
     );
     *((*var).value.ptr as *mut ecs_entity_t) = entity;
-    (*var).type_info = ecs_get_type_info((*v).world, FLECS_IDecs_entity_tID_ as ecs_id_t);
+    (*var).type_info =
+        ecs_get_type_info((*v).world, FLECS_IDecs_entity_tID_ as ecs_id_t as ecs_id_t);
     (*var).owned = true_0 != 0;
 }
 unsafe extern "C" fn flecs_script_task_register(mut task: *mut ecs_script_task_t) {
@@ -3623,7 +3625,7 @@ unsafe extern "C" fn flecs_script_task_register(mut task: *mut ecs_script_task_t
     let mut t: *mut EcsScriptTask = ecs_ensure_id(
         world,
         (*task).entity,
-        FLECS_IDEcsScriptTaskID_ as ecs_id_t,
+        FLECS_IDEcsScriptTaskID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsScriptTask>() as size_t,
     ) as *mut EcsScriptTask;
     ecs_vec_init_if(
@@ -3636,7 +3638,11 @@ unsafe extern "C" fn flecs_script_task_register(mut task: *mut ecs_script_task_t
         ::core::mem::size_of::<*mut ecs_script_task_t>() as ecs_size_t,
     ) as *mut *mut ecs_script_task_t;
     *elem = task;
-    ecs_modified_id(world, (*task).entity, FLECS_IDEcsScriptTaskID_ as ecs_id_t);
+    ecs_modified_id(
+        world,
+        (*task).entity,
+        FLECS_IDEcsScriptTaskID_ as ecs_id_t as ecs_id_t,
+    );
 }
 unsafe extern "C" fn flecs_script_task_vec_remove(
     mut tasks: *mut ecs_vec_t,
@@ -3667,7 +3673,7 @@ unsafe extern "C" fn flecs_script_task_unbind(mut task: *mut ecs_script_task_t) 
     let mut bound: *mut EcsScriptAsyncTasks = ecs_get_mut_id(
         (*(*task).script).world,
         (*task).entity,
-        FLECS_IDEcsScriptAsyncTasksID_ as ecs_id_t,
+        FLECS_IDEcsScriptAsyncTasksID_ as ecs_id_t as ecs_id_t,
     ) as *mut EcsScriptAsyncTasks;
     if !bound.is_null() {
         flecs_script_task_vec_remove(&raw mut (*bound).tasks, task);
@@ -3686,8 +3692,11 @@ unsafe extern "C" fn flecs_script_task_unregister(mut task: *mut ecs_script_task
     {
         return;
     }
-    let mut t: *mut EcsScriptTask =
-        ecs_get_mut_id(world, entity, FLECS_IDEcsScriptTaskID_ as ecs_id_t) as *mut EcsScriptTask;
+    let mut t: *mut EcsScriptTask = ecs_get_mut_id(
+        world,
+        entity,
+        FLECS_IDEcsScriptTaskID_ as ecs_id_t as ecs_id_t,
+    ) as *mut EcsScriptTask;
     if t.is_null() {
         if !ecs_is_stage(world) {
             return;
@@ -3695,7 +3704,7 @@ unsafe extern "C" fn flecs_script_task_unregister(mut task: *mut ecs_script_task
         t = ecs_ensure_id(
             world,
             entity,
-            FLECS_IDEcsScriptTaskID_ as ecs_id_t,
+            FLECS_IDEcsScriptTaskID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsScriptTask>() as size_t,
         ) as *mut EcsScriptTask;
         if t.is_null() {
@@ -3704,7 +3713,11 @@ unsafe extern "C" fn flecs_script_task_unregister(mut task: *mut ecs_script_task
     }
     flecs_script_task_vec_remove(&raw mut (*t).tasks, task);
     if ecs_vec_count(&raw mut (*t).tasks) == 0 {
-        ecs_remove_id(world, entity, FLECS_IDEcsScriptTaskID_ as ecs_id_t);
+        ecs_remove_id(
+            world,
+            entity,
+            FLECS_IDEcsScriptTaskID_ as ecs_id_t as ecs_id_t,
+        );
     }
 }
 unsafe extern "C" fn flecs_script_task_alloc(
@@ -4626,7 +4639,7 @@ unsafe extern "C" fn flecs_script_vars_snapshot(
         };
         let mut ti: *const ecs_type_info_t = (*src_var).type_info;
         if ti.is_null() && (*src_var).value.type_0 != 0 {
-            ti = ecs_get_type_info(world, (*src_var).value.type_0 as ecs_id_t);
+            ti = ecs_get_type_info(world, (*src_var).value.type_0 as ecs_id_t as ecs_id_t);
         }
         (*var).value.type_0 = (*src_var).value.type_0;
         (*var).type_info = ti;
@@ -4725,7 +4738,7 @@ pub unsafe extern "C" fn flecs_script_async_spawn(
             world,
             owner_instance,
             ECS_PAIR
-                | (FLECS_IDEcsScriptTemplateRootID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsScriptTemplateRootID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(owner_template as uint32_t as ecs_id_t),
         ) as *mut EcsScriptTemplateRoot;
         if root.is_null() {
@@ -4832,7 +4845,7 @@ pub unsafe extern "C" fn flecs_script_async_spawn(
             world,
             owner_instance,
             ECS_PAIR
-                | (FLECS_IDEcsScriptTemplateRootID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsScriptTemplateRootID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(owner_template as uint32_t as ecs_id_t),
             ::core::mem::size_of::<EcsScriptTemplateRoot>() as size_t,
         ) as *mut EcsScriptTemplateRoot;
@@ -4857,7 +4870,7 @@ pub unsafe extern "C" fn flecs_script_async_spawn(
             let mut bound: *mut EcsScriptAsyncTasks = ecs_ensure_id(
                 world,
                 entity,
-                FLECS_IDEcsScriptAsyncTasksID_ as ecs_id_t,
+                FLECS_IDEcsScriptAsyncTasksID_ as ecs_id_t as ecs_id_t,
                 ::core::mem::size_of::<EcsScriptAsyncTasks>() as size_t,
             ) as *mut EcsScriptAsyncTasks;
             ecs_vec_init_if(
@@ -4912,7 +4925,7 @@ unsafe extern "C" fn flecs_script_task_detach(mut task: *mut ecs_script_task_t) 
                 world,
                 (*task).owner_instance,
                 ECS_PAIR
-                    | (FLECS_IDEcsScriptTemplateRootID_ << 32 as ::core::ffi::c_int)
+                    | ((FLECS_IDEcsScriptTemplateRootID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add((*task).owner_template as uint32_t as ecs_id_t),
             ) as *mut EcsScriptTemplateRoot;
             if !root.is_null() {
@@ -4934,7 +4947,7 @@ pub unsafe extern "C" fn flecs_script_async_cleanup(mut v: *mut ecs_script_eval_
         (*v).world,
         (*v).template_instance,
         ECS_PAIR
-            | (FLECS_IDEcsScriptTemplateRootID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsScriptTemplateRootID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add((*v).body_template as uint32_t as ecs_id_t),
     ) as *mut EcsScriptTemplateRoot;
     if root.is_null() {
@@ -5401,7 +5414,7 @@ pub unsafe extern "C" fn flecs_script_async_import(mut world: *mut ecs_world_t) 
         world,
         FLECS_IDEcsScriptAsyncTasksID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_import_c(
@@ -5535,7 +5548,7 @@ pub unsafe extern "C" fn flecs_script_async_import(mut world: *mut ecs_world_t) 
         world,
         FLECS_IDEcsScriptTaskID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh9: ecs_entity_desc_t = ecs_entity_desc_t {

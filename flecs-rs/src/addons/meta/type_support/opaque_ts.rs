@@ -1732,12 +1732,13 @@ unsafe extern "C" fn flecs_set_opaque_type(mut it: *mut ecs_iter_t) {
                     (*it).stage,
                     as_type,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(e as uint32_t as ecs_id_t),
                 );
             }
             let mut comp: *const EcsComponent =
-                ecs_get_id(world, e, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
+                ecs_get_id(world, e, FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsComponent;
             if comp.is_null() || (*comp).size == 0 || (*comp).alignment == 0 {
                 ecs_log_(
                     -(3 as int32_t),
@@ -1824,7 +1825,7 @@ pub unsafe extern "C" fn ecs_opaque_init(
     ecs_set_id(
         world,
         t,
-        FLECS_IDEcsOpaqueID_ as ecs_id_t,
+        FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsOpaque>() as size_t,
         &raw const (*desc).type_0 as *const ::core::ffi::c_void,
     );
@@ -1848,7 +1849,7 @@ pub unsafe extern "C" fn flecs_meta_opaque_init(mut world: *mut ecs_world_t) {
         world,
         opaque,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh1: ecs_component_desc_t = ecs_component_desc_t {
@@ -1894,7 +1895,7 @@ pub unsafe extern "C" fn flecs_meta_opaque_init(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: FLECS_IDEcsOpaqueID_ as ecs_id_t,
+                    id: FLECS_IDEcsOpaqueID_ as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),

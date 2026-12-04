@@ -3440,7 +3440,7 @@ unsafe extern "C" fn flecs_expr_initializer_visit_eval(
 ) -> ::core::ffi::c_int {
     (*out).owned = true_0 != 0;
     let mut ti: *const ecs_type_info_t =
-        ecs_get_type_info((*ctx).world, (*node).node.type_0 as ecs_id_t);
+        ecs_get_type_info((*ctx).world, (*node).node.type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -3989,7 +3989,8 @@ unsafe extern "C" fn flecs_expr_function_visit_eval(
         alloca_allocations.push(::std::vec::from_elem(
             0,
             (::core::mem::size_of::<ecs_value_t>() as ecs_size_t
-                * (argc as ecs_size_t + method as ecs_size_t)) as size_t as usize,
+                * (argc as ecs_size_t as ecs_size_t + method as ecs_size_t)) as size_t
+                as usize,
         ));
         argv = alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
             as *mut ecs_value_t;
@@ -4185,7 +4186,8 @@ unsafe extern "C" fn flecs_expr_swizzle_visit_eval(
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < (*node).count {
         memcpy(
-            ((*out).value.ptr as uintptr_t).wrapping_add((i * size as int32_t) as uintptr_t)
+            ((*out).value.ptr as uintptr_t)
+                .wrapping_add((i * size as int32_t as int32_t) as uintptr_t)
                 as *mut ::core::ffi::c_void,
             ((*expr).value.ptr as uintptr_t).wrapping_add((*node).src[i as usize] as uintptr_t)
                 as *mut ::core::ffi::c_void,
@@ -4231,7 +4233,7 @@ unsafe extern "C" fn flecs_expr_element_visit_eval(
     let mut type_0: *const EcsType = ecs_get_id(
         (*ctx).world,
         (*expr).value.type_0,
-        FLECS_IDEcsTypeID_ as ecs_id_t,
+        FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsType;
     if type_0.is_null() {
         ecs_assert_log_(
@@ -4991,7 +4993,7 @@ pub unsafe extern "C" fn flecs_expr_visit_eval(
     if direct {
         val_tmp = ecs_expr_value_t {
             value: *out,
-            type_info: ecs_get_type_info((*script).world, (*out).type_0 as ecs_id_t),
+            type_info: ecs_get_type_info((*script).world, (*out).type_0 as ecs_id_t as ecs_id_t),
             owned: false_0 != 0,
         };
         if flecs_expr_visit_eval_priv(&raw mut ctx, node, val) != 0 {

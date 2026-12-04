@@ -1720,7 +1720,7 @@ unsafe extern "C" fn flecs_id_mark_for_delete(
     mut force_delete: bool,
 ) {
     let mut cr: *mut ecs_component_record_t = ::core::ptr::null_mut::<ecs_component_record_t>();
-    cr = flecs_components_get(world, e as ecs_id_t);
+    cr = flecs_components_get(world, e as ecs_id_t as ecs_id_t);
     if !cr.is_null() {
         flecs_component_mark_for_delete(
             world,
@@ -1739,7 +1739,8 @@ unsafe extern "C" fn flecs_id_mark_for_delete(
     cr = flecs_components_get(
         world,
         ECS_PAIR
-            | (e << 32 as ::core::ffi::c_int).wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
+            | ((e as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
     );
     if !cr.is_null() {
         flecs_component_mark_for_delete(
@@ -1788,7 +1789,8 @@ unsafe extern "C" fn flecs_target_mark_for_delete(
             );
         }
     };
-    let mut flags: ecs_flags32_t = (*r).row as ecs_flags32_t & ECS_ROW_FLAGS_MASK as ecs_flags32_t;
+    let mut flags: ecs_flags32_t =
+        (*r).row as ecs_flags32_t as ecs_flags32_t & ECS_ROW_FLAGS_MASK as ecs_flags32_t;
     if flags & (EcsEntityIsId as ecs_flags32_t | EcsEntityIsTarget as ecs_flags32_t) == 0 {
         return;
     }
@@ -1799,7 +1801,8 @@ unsafe extern "C" fn flecs_target_mark_for_delete(
         cr = flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int).wrapping_add(e as uint32_t as ecs_id_t),
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(e as uint32_t as ecs_id_t),
         );
         if !cr.is_null() {
             flecs_component_mark_for_delete(
@@ -1821,7 +1824,8 @@ unsafe extern "C" fn flecs_target_mark_for_delete(
             cr = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsFlag << 32 as ::core::ffi::c_int).wrapping_add(e as uint32_t as ecs_id_t),
+                    | ((EcsFlag as ecs_id_t) << 32 as ::core::ffi::c_int)
+                        .wrapping_add(e as uint32_t as ecs_id_t),
             );
             if !cr.is_null() {
                 flecs_component_mark_for_delete(
@@ -2019,7 +2023,7 @@ unsafe extern "C" fn flecs_simple_delete(
         world,
         entity,
         ECS_PAIR
-            | (EcsOnDelete << 32 as ::core::ffi::c_int)
+            | ((EcsOnDelete as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsPanic as uint32_t as ecs_id_t),
     ) {
         ecs_assert_log_(
@@ -2046,7 +2050,7 @@ unsafe extern "C" fn flecs_simple_delete(
             world,
             entity,
             ECS_PAIR
-                | (EcsOnDelete << 32 as ::core::ffi::c_int)
+                | ((EcsOnDelete as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsPanic as uint32_t as ecs_id_t),
         ) {
         } else {
@@ -2062,7 +2066,7 @@ unsafe extern "C" fn flecs_simple_delete(
         }
     };
     if !((*world).flags & (1 as ecs_flags32_t) << 3 as ::core::ffi::c_int != 0
-        || !flecs_component_is_delete_locked(world, entity as ecs_id_t))
+        || !flecs_component_is_delete_locked(world, entity as ecs_id_t as ecs_id_t))
     {
         ecs_assert_log_(
             1 as int32_t,
@@ -2073,13 +2077,13 @@ unsafe extern "C" fn flecs_simple_delete(
             175 as int32_t,
             b"cannot delete '%s' as it is still in use by queries\0" as *const u8
                 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, entity as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, entity as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_3: {
         if (*world).flags & (1 as ecs_flags32_t) << 3 as ::core::ffi::c_int != 0
-            || !flecs_component_is_delete_locked(world, entity as ecs_id_t)
+            || !flecs_component_is_delete_locked(world, entity as ecs_id_t as ecs_id_t)
         {
         } else {
             __assert_fail(
@@ -2141,7 +2145,10 @@ unsafe extern "C" fn flecs_simple_delete(
         ((*r).row & 0x7ffffff as uint32_t) as int32_t,
         true_0 != 0,
     );
-    flecs_entity_index_remove(&raw mut (*world).store.entity_index, entity as uint64_t);
+    flecs_entity_index_remove(
+        &raw mut (*world).store.entity_index,
+        entity as uint64_t as uint64_t,
+    );
 }
 unsafe extern "C" fn flecs_is_childof_tgt_only(mut cr: *const ecs_component_record_t) -> bool {
     let mut pr: *mut ecs_pair_record_t = (*cr).pair;
@@ -2186,7 +2193,10 @@ unsafe extern "C" fn flecs_component_delete_non_fragmenting_childof(
             .offset(0 as ::core::ffi::c_int as isize);
         ecs_vec_remove_last(children);
         if (*cr).flags & EcsIdPrefabChildren as ecs_flags32_t != 0 {
-            ecs_map_remove(&raw mut (*world).prefab_child_indices, e as ecs_map_key_t);
+            ecs_map_remove(
+                &raw mut (*world).prefab_child_indices,
+                e as ecs_map_key_t as ecs_map_key_t,
+            );
         }
         if !ecs_is_alive(world, e) {
             ecs_assert_log_(
@@ -2213,8 +2223,10 @@ unsafe extern "C" fn flecs_component_delete_non_fragmenting_childof(
                 );
             }
         };
-        let mut r: *mut ecs_record_t =
-            flecs_entity_index_get_any(&raw mut (*world).store.entity_index, e as uint64_t);
+        let mut r: *mut ecs_record_t = flecs_entity_index_get_any(
+            &raw mut (*world).store.entity_index,
+            e as uint64_t as uint64_t,
+        );
         if r.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -2247,7 +2259,7 @@ unsafe extern "C" fn flecs_component_delete_non_fragmenting_childof(
             let mut child_cr: *mut ecs_component_record_t = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(e as uint32_t as ecs_id_t),
             );
             if !child_cr.is_null()
@@ -2276,7 +2288,7 @@ unsafe extern "C" fn flecs_component_delete_non_fragmenting_childof(
             let mut tgt_cr: *mut ecs_component_record_t = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsWildcard << 32 as ::core::ffi::c_int)
+                    | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(e as uint32_t as ecs_id_t),
             );
             if !tgt_cr.is_null() {
@@ -2336,7 +2348,8 @@ unsafe extern "C" fn flecs_component_mark_non_fragmenting_childof(
     let mut childof_cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(tgt as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(tgt as uint32_t as ecs_id_t),
     );
     if childof_cr.is_null()
         || (*childof_cr).flags & EcsIdMarkedForDelete as ecs_flags32_t != 0
@@ -2370,7 +2383,8 @@ unsafe extern "C" fn flecs_component_mark_non_fragmenting_childof(
         let mut tgt_cr: *mut ecs_component_record_t = flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int).wrapping_add(e as uint32_t as ecs_id_t),
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(e as uint32_t as ecs_id_t),
         );
         if !tgt_cr.is_null() {
             flecs_component_mark_for_delete(
@@ -2587,7 +2601,7 @@ unsafe extern "C" fn flecs_remove_from_table(
     let mut remove: *mut bool = flecs_bcalloc_w_dbg_info(
         flecs_allocator_get(
             &raw mut (*world).allocator,
-            ::core::mem::size_of::<bool>() as ecs_size_t * type_count as ecs_size_t,
+            ::core::mem::size_of::<bool>() as ecs_size_t * type_count as ecs_size_t as ecs_size_t,
         ),
         b"_Bool\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut bool;
@@ -2627,7 +2641,8 @@ unsafe extern "C" fn flecs_remove_from_table(
             flecs_balloc_w_dbg_info(
                 flecs_allocator_get(
                     &raw mut (*world).allocator,
-                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * dst_count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                        * dst_count as ecs_size_t as ecs_size_t,
                 ),
                 b"ecs_id_t\0" as *const u8 as *const ::core::ffi::c_char,
             )
@@ -2637,7 +2652,8 @@ unsafe extern "C" fn flecs_remove_from_table(
         let mut removed: *mut ecs_id_t = flecs_balloc_w_dbg_info(
             flecs_allocator_get(
                 &raw mut (*world).allocator,
-                ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * remove_count as ecs_size_t,
+                ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                    * remove_count as ecs_size_t as ecs_size_t,
             ),
             b"ecs_id_t\0" as *const u8 as *const ::core::ffi::c_char,
         ) as *mut ecs_id_t;
@@ -2746,7 +2762,8 @@ unsafe extern "C" fn flecs_remove_from_table(
             if !dst_array.is_null() {
                 flecs_allocator_get(
                     &raw mut (*world).allocator,
-                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * dst_count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                        * dst_count as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2758,7 +2775,8 @@ unsafe extern "C" fn flecs_remove_from_table(
             if !removed.is_null() {
                 flecs_allocator_get(
                     &raw mut (*world).allocator,
-                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * remove_count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                        * remove_count as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2771,7 +2789,8 @@ unsafe extern "C" fn flecs_remove_from_table(
         if !remove.is_null() {
             flecs_allocator_get(
                 &raw mut (*world).allocator,
-                ::core::mem::size_of::<bool>() as ecs_size_t * type_count as ecs_size_t,
+                ::core::mem::size_of::<bool>() as ecs_size_t
+                    * type_count as ecs_size_t as ecs_size_t,
             )
         } else {
             ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2859,7 +2878,7 @@ unsafe extern "C" fn flecs_on_delete_clear_entities(
                 childof_cr = flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add((*cr).id as uint32_t as ecs_id_t),
                 );
                 if !childof_cr.is_null() && !flecs_component_has_non_fragmenting_childof(childof_cr)
@@ -2897,7 +2916,11 @@ unsafe extern "C" fn flecs_on_delete_clear_entities(
                             14763689060501151050 => {}
                             _ => {
                                 if action == EcsRemove {
-                                    ecs_remove_id(world, child, FLECS_IDEcsParentID_ as ecs_id_t);
+                                    ecs_remove_id(
+                                        world,
+                                        child,
+                                        FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
+                                    );
                                 } else {
                                     ecs_delete(world, child);
                                 }

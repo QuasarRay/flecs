@@ -1823,7 +1823,7 @@ unsafe extern "C" fn flecs_expr_ref_visit(
                 let mut fn_0: *const EcsScriptFunction = ecs_get_id(
                     (*script).world,
                     (*n_0).calldata.function,
-                    FLECS_IDEcsScriptFunctionID_ as ecs_id_t,
+                    FLECS_IDEcsScriptFunctionID_ as ecs_id_t as ecs_id_t,
                 )
                     as *const EcsScriptFunction;
                 if !fn_0.is_null() && !(*fn_0).binding_ctx.is_null() {
@@ -1863,7 +1863,7 @@ unsafe extern "C" fn flecs_expr_ref_visit(
                 component: if is_has as ::core::ffi::c_int != 0 {
                     (*(node as *mut ecs_expr_has_t)).id
                 } else {
-                    (*node).type_0 as ecs_id_t
+                    (*node).type_0 as ecs_id_t as ecs_id_t
                 },
                 observer: 0,
                 input: 0,

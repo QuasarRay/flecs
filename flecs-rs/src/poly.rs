@@ -1942,15 +1942,15 @@ pub unsafe extern "C" fn flecs_poly_bind_(
     mut entity: ecs_entity_t,
     mut tag: ecs_entity_t,
 ) -> *mut EcsPoly {
-    if !ecs_has_id(world, entity, tag as ecs_id_t) {
-        ecs_add_id(world, entity, tag as ecs_id_t);
+    if !ecs_has_id(world, entity, tag as ecs_id_t as ecs_id_t) {
+        ecs_add_id(world, entity, tag as ecs_id_t as ecs_id_t);
     }
     world = ecs_get_world(world as *const ::core::ffi::c_void) as uintptr_t as *mut ecs_world_t;
     let mut result: *mut EcsPoly = ecs_ensure_id(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(tag as uint32_t as ecs_id_t),
         ::core::mem::size_of::<EcsPoly>() as size_t,
     ) as *mut EcsPoly;
@@ -1966,7 +1966,7 @@ pub unsafe extern "C" fn flecs_poly_modified_(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(tag as uint32_t as ecs_id_t),
     );
 }
@@ -1979,7 +1979,7 @@ unsafe extern "C" fn flecs_poly_bind_get_(
         world,
         entity,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(tag as uint32_t as ecs_id_t),
     ) as *const EcsPoly;
 }

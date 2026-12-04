@@ -1898,7 +1898,8 @@ unsafe extern "C" fn flecs_json_serialize_iter_result_field_values(
                                         ecs_field_stride(it, f) as uint64_t,
                                         b"illegal conversion from value (ecs_field_stride(it, f)) to type ecs_size_t\0"
                                             as *const u8 as *const ::core::ffi::c_char,
-                                    ) as ecs_size_t * i as ecs_size_t) as uintptr_t,
+                                    ) as ecs_size_t * i as ecs_size_t as ecs_size_t)
+                                        as uintptr_t,
                                 ) as *mut ::core::ffi::c_void;
                         }
                         current_block_22 = 14401909646449704462;

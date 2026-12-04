@@ -2506,7 +2506,8 @@ unsafe extern "C" fn flecs_script_dep_names_may_match(
     let mut a_count: int32_t = ecs_vec_count(&raw mut first_pattern);
     let mut b_count: int32_t = ecs_vec_count(&raw mut second_pattern);
     let mut matches: *mut bool = ecs_os_api.calloc_.expect("non-null function pointer")(
-        ::core::mem::size_of::<bool>() as ecs_size_t * (b_count as ecs_size_t + 1 as ecs_size_t),
+        ::core::mem::size_of::<bool>() as ecs_size_t
+            * (b_count as ecs_size_t as ecs_size_t + 1 as ecs_size_t),
     ) as *mut bool;
     let mut i: int32_t = 0;
     let mut j: int32_t = 0;
@@ -2734,8 +2735,10 @@ unsafe extern "C" fn flecs_script_dep_component_owner(
         !flecs_script_dep_owner_key((*ctx).entity, (*ctx).entity_symbol, &raw mut key);
     let mut cur: [int32_t; 2] = [0 as ::core::ffi::c_int, -(1 as ::core::ffi::c_int)];
     if !scan_all {
-        let mut val: *mut ecs_map_val_t =
-            ecs_map_get(&raw mut (*ctx).owner_index, key as ecs_map_key_t);
+        let mut val: *mut ecs_map_val_t = ecs_map_get(
+            &raw mut (*ctx).owner_index,
+            key as ecs_map_key_t as ecs_map_key_t,
+        );
         cur[0 as ::core::ffi::c_int as usize] = if !val.is_null() {
             (*val >> 32 as ::core::ffi::c_int) as int32_t - 1 as int32_t
         } else {
@@ -2801,8 +2804,10 @@ unsafe extern "C" fn flecs_script_dep_component_owner(
             count,
         );
     } else {
-        let mut val_0: *mut ecs_map_val_t =
-            ecs_map_ensure(&raw mut (*ctx).owner_index, key as ecs_map_key_t);
+        let mut val_0: *mut ecs_map_val_t = ecs_map_ensure(
+            &raw mut (*ctx).owner_index,
+            key as ecs_map_key_t as ecs_map_key_t,
+        );
         let mut first: int32_t = (*val_0 >> 32 as ::core::ffi::c_int) as int32_t - 1 as int32_t;
         let mut last: int32_t = (*val_0 & 0xffffffff as ecs_map_val_t) as int32_t - 1 as int32_t;
         flecs_script_dep_owner_append(owners, &raw mut first, &raw mut last, count);
@@ -2827,8 +2832,10 @@ unsafe extern "C" fn flecs_script_dep_component_partial(
         !flecs_script_dep_owner_key((*ctx).entity, (*ctx).entity_symbol, &raw mut key);
     let mut cur: [int32_t; 2] = [0 as ::core::ffi::c_int, -(1 as ::core::ffi::c_int)];
     if !scan_all {
-        let mut val: *mut ecs_map_val_t =
-            ecs_map_get(&raw mut (*ctx).owner_index, key as ecs_map_key_t);
+        let mut val: *mut ecs_map_val_t = ecs_map_get(
+            &raw mut (*ctx).owner_index,
+            key as ecs_map_key_t as ecs_map_key_t,
+        );
         cur[0 as ::core::ffi::c_int as usize] = if !val.is_null() {
             (*val >> 32 as ::core::ffi::c_int) as int32_t - 1 as int32_t
         } else {
@@ -3614,7 +3621,7 @@ unsafe extern "C" fn flecs_script_dep_template_init(
         let mut parent: *const EcsScript = ecs_get_id(
             (*(*ctx).v).world,
             (*template).parent_type,
-            FLECS_IDEcsScriptID_ as ecs_id_t,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsScript;
         if !(!parent.is_null() && !(*parent).template_.is_null()) {
             ecs_assert_log_(
@@ -3756,7 +3763,7 @@ unsafe extern "C" fn flecs_script_dep_template(
     let mut script: *const EcsScript = ecs_get_id(
         (*(*outer).v).world,
         entity,
-        FLECS_IDEcsScriptID_ as ecs_id_t,
+        FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsScript;
     if script.is_null() || (*script).template_.is_null() {
         flecs_script_eval_error_(

@@ -1409,7 +1409,7 @@ pub unsafe extern "C" fn ecs_app_run(
     if !(memcmp(
         &raw mut ecs_app_desc.target_fps as *const ::core::ffi::c_void,
         &raw mut fresh0 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_float>(),
+        ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
     ) == 0 as ::core::ffi::c_int)
     {
         ecs_set_target_fps(world, ecs_app_desc.target_fps);
@@ -1432,7 +1432,7 @@ pub unsafe extern "C" fn ecs_app_run(
         ecs_set_id(
             world,
             EcsWorld,
-            FLECS_IDEcsRestID_ as ecs_id_t,
+            FLECS_IDEcsRestID_ as ecs_id_t as ecs_id_t,
             ::core::mem::size_of::<EcsRest>() as size_t,
             &raw mut fresh1 as *const ::core::ffi::c_void,
         );

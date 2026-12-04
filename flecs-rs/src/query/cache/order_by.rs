@@ -1995,7 +1995,8 @@ unsafe extern "C" fn flecs_query_cache_build_sorted_table_range(
     let mut helper: *mut sort_helper_t = flecs_balloc_w_dbg_info(
         flecs_allocator_get(
             &raw mut (*world).allocator,
-            ::core::mem::size_of::<sort_helper_t>() as ecs_size_t * table_count as ecs_size_t,
+            ::core::mem::size_of::<sort_helper_t>() as ecs_size_t
+                * table_count as ecs_size_t as ecs_size_t,
         ),
         b"sort_helper_t\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut sort_helper_t;
@@ -2013,7 +2014,7 @@ unsafe extern "C" fn flecs_query_cache_build_sorted_table_range(
                     (*(*cache).query).terms.offset(order_by_term as isize) as *mut ecs_term_t;
                 let mut field: int32_t = (*term).field_index as int32_t;
                 let mut size: ecs_size_t =
-                    *(*(*cache).query).sizes.offset(field as isize) as ecs_size_t;
+                    *(*(*cache).query).sizes.offset(field as isize) as ecs_size_t as ecs_size_t;
                 let mut src: ecs_entity_t = *(*qm)._sources.offset(field as isize);
                 if src == 0 as ecs_entity_t {
                     let mut column_index: int32_t =
@@ -2110,7 +2111,7 @@ unsafe extern "C" fn flecs_query_cache_build_sorted_table_range(
                             world,
                             (*r).table,
                             0 as int32_t,
-                            id as ecs_id_t,
+                            id as ecs_id_t as ecs_id_t,
                             EcsIsA,
                             ((*term).src.id as ::core::ffi::c_ulonglong & EcsTraverseFlags)
                                 as ecs_flags64_t,
@@ -2126,7 +2127,7 @@ unsafe extern "C" fn flecs_query_cache_build_sorted_table_range(
                     *fresh1 = ecs_table_get_id(
                         world,
                         (*r).table,
-                        id as ecs_id_t,
+                        id as ecs_id_t as ecs_id_t,
                         ((*r).row & 0x7ffffff as uint32_t) as int32_t,
                     );
                     (*helper.offset(to_sort as isize)).elem_size = size as int32_t;
@@ -2264,7 +2265,8 @@ unsafe extern "C" fn flecs_query_cache_build_sorted_table_range(
         if !helper.is_null() {
             flecs_allocator_get(
                 &raw mut (*world).allocator,
-                ::core::mem::size_of::<sort_helper_t>() as ecs_size_t * table_count as ecs_size_t,
+                ::core::mem::size_of::<sort_helper_t>() as ecs_size_t
+                    * table_count as ecs_size_t as ecs_size_t,
             )
         } else {
             ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2295,7 +2297,8 @@ pub unsafe extern "C" fn flecs_query_cache_sort_tables(
     let mut sort: ecs_sort_table_action_t = (*cache).order_by_table_callback;
     let mut order_by: ecs_entity_t = (*cache).order_by;
     let mut order_by_term: int32_t = (*cache).order_by_term;
-    let mut cr: *mut ecs_component_record_t = flecs_components_get(world, order_by as ecs_id_t);
+    let mut cr: *mut ecs_component_record_t =
+        flecs_components_get(world, order_by as ecs_id_t as ecs_id_t);
     let mut tables_sorted: bool = false_0 != 0;
     let mut cur: *mut ecs_query_cache_group_t = (*cache).first_group;
     while !cur.is_null() {

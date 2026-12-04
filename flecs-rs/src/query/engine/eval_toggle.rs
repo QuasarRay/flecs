@@ -1651,10 +1651,10 @@ unsafe extern "C" fn flecs_query_get_row_mask(
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < field_count {
         let mut field_bit: uint64_t = ((1 as ::core::ffi::c_ulonglong) << i) as uint64_t;
-        if !(fields & field_bit as ecs_flags64_t == 0) {
-            if not_fields & field_bit as ecs_flags64_t != 0 {
+        if !(fields & field_bit as ecs_flags64_t as ecs_flags64_t == 0) {
+            if not_fields & field_bit as ecs_flags64_t as ecs_flags64_t != 0 {
                 (*it).set_fields &= !field_bit as ecs_flags32_t;
-            } else if and_fields & field_bit as ecs_flags64_t != 0 {
+            } else if and_fields & field_bit as ecs_flags64_t as ecs_flags64_t != 0 {
                 if (*it).set_fields as uint64_t & field_bit == 0 {
                     ecs_assert_log_(
                         7 as int32_t,
@@ -1694,7 +1694,7 @@ unsafe extern "C" fn flecs_query_get_row_mask(
             let mut id: ecs_id_t = *(*it).ids.offset(i as isize);
             let mut bs: *mut ecs_bitset_t = flecs_table_get_toggle(table, id);
             if bs.is_null() {
-                if not_fields & field_bit as ecs_flags64_t != 0 {
+                if not_fields & field_bit as ecs_flags64_t as ecs_flags64_t != 0 {
                     if (*op_ctx).prev_set_fields as uint64_t & field_bit != 0 {
                         has_bitset = false_0 != 0;
                         break;
@@ -1728,8 +1728,8 @@ unsafe extern "C" fn flecs_query_get_row_mask(
                     }
                 };
                 let mut block: ecs_flags64_t =
-                    *(*bs).data.offset(block_index as isize) as ecs_flags64_t;
-                if not_fields & field_bit as ecs_flags64_t != 0 {
+                    *(*bs).data.offset(block_index as isize) as ecs_flags64_t as ecs_flags64_t;
+                if not_fields & field_bit as ecs_flags64_t as ecs_flags64_t != 0 {
                     block = !block;
                 }
                 mask &= block;
@@ -1754,7 +1754,7 @@ unsafe extern "C" fn flecs_query_toggle_for_up(
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < field_count {
         let mut field_bit: uint64_t = ((1 as ::core::ffi::c_ulonglong) << i) as uint64_t;
-        if !(fields & field_bit as ecs_flags64_t == 0) {
+        if !(fields & field_bit as ecs_flags64_t as ecs_flags64_t == 0) {
             let mut match_0: bool = false_0 != 0;
             if (*it).set_fields as uint64_t & field_bit != 0 {
                 let mut src: ecs_entity_t = *(*it).sources.offset(i as isize);
@@ -1784,7 +1784,7 @@ unsafe extern "C" fn flecs_query_toggle_for_up(
                 };
                 match_0 = ecs_is_enabled_id((*it).stage, src, *(*it).ids.offset(i as isize));
             }
-            if field_bit & not_fields as uint64_t != 0 {
+            if field_bit & not_fields as uint64_t as uint64_t != 0 {
                 match_0 = !match_0;
             }
             if !match_0 {
@@ -2222,9 +2222,9 @@ pub unsafe extern "C" fn flecs_query_toggle(
     if !redo {
         (*op_ctx).prev_set_fields = (*it).set_fields;
     }
-    let mut and_fields: ecs_flags64_t = (*op).first.entity as ecs_flags64_t;
-    let mut not_fields: ecs_flags64_t =
-        (*op).second.entity as ecs_flags64_t & (*op_ctx).prev_set_fields as ecs_flags64_t;
+    let mut and_fields: ecs_flags64_t = (*op).first.entity as ecs_flags64_t as ecs_flags64_t;
+    let mut not_fields: ecs_flags64_t = (*op).second.entity as ecs_flags64_t as ecs_flags64_t
+        & (*op_ctx).prev_set_fields as ecs_flags64_t;
     return flecs_query_toggle_cmp(op, redo, ctx, and_fields, not_fields);
 }
 #[no_mangle]

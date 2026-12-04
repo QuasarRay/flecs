@@ -1522,13 +1522,13 @@ unsafe extern "C" fn flecs_vec_alloc(
             return flecs_balloc_w_dbg_info(
                 flecs_allocator_get(
                     allocator as *mut ecs_allocator_t,
-                    size * elem_count as ecs_size_t,
+                    size * elem_count as ecs_size_t as ecs_size_t,
                 ),
                 type_name,
             );
         } else {
             return ecs_os_api.malloc_.expect("non-null function pointer")(
-                size * elem_count as ecs_size_t,
+                size * elem_count as ecs_size_t as ecs_size_t,
             );
         }
     }
@@ -1545,7 +1545,7 @@ unsafe extern "C" fn flecs_vec_free(
             if !ptr.is_null() {
                 flecs_allocator_get(
                     allocator as *mut ecs_allocator_t,
-                    elem_size * size as ecs_size_t,
+                    elem_size * size as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -1604,7 +1604,7 @@ pub unsafe extern "C" fn ecs_vec_fini(
         if !allocator.is_null() {
             flecs_bfree(
                 if !(*v).array.is_null() {
-                    flecs_allocator_get(allocator, size * (*v).size as ecs_size_t)
+                    flecs_allocator_get(allocator, size * (*v).size as ecs_size_t as ecs_size_t)
                 } else {
                     ::core::ptr::null_mut::<ecs_block_allocator_t>()
                 },
@@ -1643,9 +1643,13 @@ pub unsafe extern "C" fn ecs_vec_copy(
 ) -> ecs_vec_t {
     let mut array: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
     if !allocator.is_null() {
-        array = flecs_dup(allocator, size * (*v).size as ecs_size_t, (*v).array);
+        array = flecs_dup(
+            allocator,
+            size * (*v).size as ecs_size_t as ecs_size_t,
+            (*v).array,
+        );
     } else {
-        array = ecs_os_memdup((*v).array, size * (*v).size as ecs_size_t);
+        array = ecs_os_memdup((*v).array, size * (*v).size as ecs_size_t as ecs_size_t);
     }
     return ecs_vec_t {
         array: array,
@@ -1663,16 +1667,18 @@ pub unsafe extern "C" fn ecs_vec_reclaim(
     if count < (*v).size {
         if count != 0 {
             if !allocator.is_null() {
-                let mut new_array: *mut ::core::ffi::c_void =
-                    flecs_balloc(flecs_allocator_get(allocator, count as ecs_size_t * size));
+                let mut new_array: *mut ::core::ffi::c_void = flecs_balloc(flecs_allocator_get(
+                    allocator,
+                    count as ecs_size_t as ecs_size_t * size,
+                ));
                 memcpy(
                     new_array,
                     (*v).array,
-                    (size * count as ecs_size_t) as size_t,
+                    (size * count as ecs_size_t as ecs_size_t) as size_t,
                 );
                 flecs_bfree(
                     if !(*v).array.is_null() {
-                        flecs_allocator_get(allocator, (*v).size as ecs_size_t * size)
+                        flecs_allocator_get(allocator, (*v).size as ecs_size_t as ecs_size_t * size)
                     } else {
                         ::core::ptr::null_mut::<ecs_block_allocator_t>()
                     },
@@ -1682,12 +1688,12 @@ pub unsafe extern "C" fn ecs_vec_reclaim(
             } else {
                 let mut new_array_0: *mut ::core::ffi::c_void =
                     ecs_os_api.malloc_.expect("non-null function pointer")(
-                        size * count as ecs_size_t,
+                        size * count as ecs_size_t as ecs_size_t,
                     );
                 memcpy(
                     new_array_0,
                     (*v).array,
-                    (size * count as ecs_size_t) as size_t,
+                    (size * count as ecs_size_t as ecs_size_t) as size_t,
                 );
                 ecs_os_api.free_.expect("non-null function pointer")((*v).array);
                 (*v).array = new_array_0;
@@ -1710,7 +1716,7 @@ pub unsafe extern "C" fn ecs_vec_set_size(
             elem_count = (*v).count;
         }
         let mut max_count: int32_t = if size != 0 {
-            INT32_MAX as int32_t / size as int32_t
+            INT32_MAX as int32_t / size as int32_t as int32_t
         } else {
             INT32_MAX as int32_t
         };
@@ -1754,14 +1760,14 @@ pub unsafe extern "C" fn ecs_vec_set_size(
         if elem_count != (*v).size {
             if !allocator.is_null() {
                 (*v).array = flecs_brealloc(
-                    flecs_allocator_get(allocator, size * elem_count as ecs_size_t),
-                    flecs_allocator_get(allocator, size * (*v).size as ecs_size_t),
+                    flecs_allocator_get(allocator, size * elem_count as ecs_size_t as ecs_size_t),
+                    flecs_allocator_get(allocator, size * (*v).size as ecs_size_t as ecs_size_t),
                     (*v).array,
                 );
             } else {
                 (*v).array = ecs_os_api.realloc_.expect("non-null function pointer")(
                     (*v).array,
-                    size * elem_count as ecs_size_t,
+                    size * elem_count as ecs_size_t as ecs_size_t,
                 );
             }
             (*v).size = elem_count;
@@ -1802,10 +1808,12 @@ pub unsafe extern "C" fn ecs_vec_set_min_count_zeromem(
     if count < elem_count {
         ecs_vec_set_min_count(allocator, vec, size, elem_count);
         memset(
-            ((*vec).array as uintptr_t).wrapping_add((size * count as ecs_size_t) as uintptr_t)
+            ((*vec).array as uintptr_t)
+                .wrapping_add((size * count as ecs_size_t as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void,
             0 as ::core::ffi::c_int,
-            (size * (elem_count as ecs_size_t - count as ecs_size_t)) as size_t,
+            (size * (elem_count as ecs_size_t as ecs_size_t - count as ecs_size_t as ecs_size_t))
+                as size_t,
         );
     }
 }
@@ -1930,7 +1938,8 @@ pub unsafe extern "C" fn ecs_vec_set_count_w_type_info(
     let mut old_count: int32_t = (*v).count;
     if elem_count < old_count {
         flecs_type_info_dtor(
-            ((*v).array as uintptr_t).wrapping_add((size * elem_count as ecs_size_t) as uintptr_t)
+            ((*v).array as uintptr_t)
+                .wrapping_add((size * elem_count as ecs_size_t as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void,
             old_count - elem_count,
             ti,
@@ -1950,7 +1959,8 @@ pub unsafe extern "C" fn ecs_vec_set_count_w_type_info(
             (*v).size = new_size;
         }
         flecs_type_info_ctor(
-            ((*v).array as uintptr_t).wrapping_add((size * old_count as ecs_size_t) as uintptr_t)
+            ((*v).array as uintptr_t)
+                .wrapping_add((size * old_count as ecs_size_t as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void,
             elem_count - old_count,
             ti,
@@ -1991,7 +2001,8 @@ pub unsafe extern "C" fn ecs_vec_grow(
     };
     let mut count: int32_t = (*v).count;
     ecs_vec_set_count(allocator, v, size, count + elem_count);
-    return ((*v).array as uintptr_t).wrapping_add((size * count as ecs_size_t) as uintptr_t)
+    return ((*v).array as uintptr_t)
+        .wrapping_add((size * count as ecs_size_t as ecs_size_t) as uintptr_t)
         as *mut ::core::ffi::c_void;
 }
 #[no_mangle]
@@ -2005,7 +2016,8 @@ pub unsafe extern "C" fn ecs_vec_append(
         ecs_vec_set_size(allocator, v, size, count + 1 as int32_t);
     }
     (*v).count = count + 1 as int32_t;
-    return ((*v).array as uintptr_t).wrapping_add((size * count as ecs_size_t) as uintptr_t)
+    return ((*v).array as uintptr_t)
+        .wrapping_add((size * count as ecs_size_t as ecs_size_t) as uintptr_t)
         as *mut ::core::ffi::c_void;
 }
 #[no_mangle]
@@ -2043,9 +2055,11 @@ pub unsafe extern "C" fn ecs_vec_remove(
         return;
     }
     memcpy(
-        ((*v).array as uintptr_t).wrapping_add((size * index as ecs_size_t) as uintptr_t)
+        ((*v).array as uintptr_t)
+            .wrapping_add((size * index as ecs_size_t as ecs_size_t) as uintptr_t)
             as *mut ::core::ffi::c_void,
-        ((*v).array as uintptr_t).wrapping_add((size * (*v).count as ecs_size_t) as uintptr_t)
+        ((*v).array as uintptr_t)
+            .wrapping_add((size * (*v).count as ecs_size_t as ecs_size_t) as uintptr_t)
             as *mut ::core::ffi::c_void,
         size as size_t,
     );
@@ -2090,12 +2104,14 @@ pub unsafe extern "C" fn ecs_vec_remove_ordered(
         return;
     }
     memmove(
-        ((*v).array as uintptr_t).wrapping_add((size * index as ecs_size_t) as uintptr_t)
-            as *mut ::core::ffi::c_void,
         ((*v).array as uintptr_t)
-            .wrapping_add((size * (index as ecs_size_t + 1 as ecs_size_t)) as uintptr_t)
+            .wrapping_add((size * index as ecs_size_t as ecs_size_t) as uintptr_t)
             as *mut ::core::ffi::c_void,
-        (size * (new_count as ecs_size_t - index as ecs_size_t)) as size_t,
+        ((*v).array as uintptr_t).wrapping_add(
+            (size * (index as ecs_size_t as ecs_size_t + 1 as ecs_size_t)) as uintptr_t,
+        ) as *mut ::core::ffi::c_void,
+        (size * (new_count as ecs_size_t as ecs_size_t - index as ecs_size_t as ecs_size_t))
+            as size_t,
     );
 }
 #[no_mangle]
@@ -2160,7 +2176,8 @@ pub unsafe extern "C" fn ecs_vec_get(
             );
         }
     };
-    return ((*v).array as uintptr_t).wrapping_add((size * index as ecs_size_t) as uintptr_t)
+    return ((*v).array as uintptr_t)
+        .wrapping_add((size * index as ecs_size_t as ecs_size_t) as uintptr_t)
         as *mut ::core::ffi::c_void;
 }
 #[no_mangle]
@@ -2168,9 +2185,9 @@ pub unsafe extern "C" fn ecs_vec_last(
     mut v: *const ecs_vec_t,
     mut size: ecs_size_t,
 ) -> *mut ::core::ffi::c_void {
-    return ((*v).array as uintptr_t)
-        .wrapping_add((size * ((*v).count as ecs_size_t - 1 as ecs_size_t)) as uintptr_t)
-        as *mut ::core::ffi::c_void;
+    return ((*v).array as uintptr_t).wrapping_add(
+        (size * ((*v).count as ecs_size_t as ecs_size_t - 1 as ecs_size_t)) as uintptr_t,
+    ) as *mut ::core::ffi::c_void;
 }
 #[no_mangle]
 pub unsafe extern "C" fn ecs_vec_first(mut v: *const ecs_vec_t) -> *mut ::core::ffi::c_void {

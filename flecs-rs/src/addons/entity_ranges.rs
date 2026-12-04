@@ -2176,7 +2176,7 @@ pub unsafe extern "C" fn ecs_new_from_range(
         ) as *mut uint64_t)
             .offset(0 as ::core::ffi::c_int as isize) as ecs_entity_t;
         ecs_vec_remove_last(&raw mut (*r).recycled);
-        flecs_entity_index_ensure(index, e as uint64_t);
+        flecs_entity_index_ensure(index, e as uint64_t as uint64_t);
     } else {
         if !((*r).cur
             < (if (*r).max != 0 {
@@ -2218,7 +2218,7 @@ pub unsafe extern "C" fn ecs_new_from_range(
         };
         (*r).cur = (*r).cur.wrapping_add(1);
         e = (*r).cur as ecs_entity_t;
-        if flecs_entity_index_exists(index, e as uint64_t) {
+        if flecs_entity_index_exists(index, e as uint64_t as uint64_t) {
             ecs_assert_log_(
                 1 as int32_t,
                 b"!flecs_entity_index_exists(index, e)\0" as *const u8
@@ -2233,7 +2233,7 @@ pub unsafe extern "C" fn ecs_new_from_range(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_4: {
-            if !flecs_entity_index_exists(index, e as uint64_t) {
+            if !flecs_entity_index_exists(index, e as uint64_t as uint64_t) {
             } else {
                 __assert_fail(
                     b"!flecs_entity_index_exists(index, e)\0" as *const u8
@@ -2246,7 +2246,7 @@ pub unsafe extern "C" fn ecs_new_from_range(
                 );
             }
         };
-        flecs_entity_index_ensure(index, e as uint64_t);
+        flecs_entity_index_ensure(index, e as uint64_t as uint64_t);
     }
     flecs_add_to_root_table(world, e);
     return e;

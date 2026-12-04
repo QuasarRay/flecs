@@ -1626,7 +1626,10 @@ pub unsafe extern "C" fn flecs_component_ids_get_alive(
         index,
     ) as *mut ecs_entity_t)
         .offset(0 as ::core::ffi::c_int as isize);
-    if !flecs_entity_index_is_alive(&raw mut (*world).store.entity_index, result as uint64_t) {
+    if !flecs_entity_index_is_alive(
+        &raw mut (*world).store.entity_index,
+        result as uint64_t as uint64_t,
+    ) {
         return 0 as ecs_entity_t;
     }
     return result;

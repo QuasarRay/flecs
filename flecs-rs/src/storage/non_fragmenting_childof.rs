@@ -1683,7 +1683,10 @@ pub unsafe extern "C" fn flecs_add_non_fragmenting_child_w_records(
     mut cr: *mut ecs_component_record_t,
     mut r: *const ecs_record_t,
 ) {
-    if !flecs_entity_index_is_alive(&raw mut (*world).store.entity_index, parent as uint64_t) {
+    if !flecs_entity_index_is_alive(
+        &raw mut (*world).store.entity_index,
+        parent as uint64_t as uint64_t,
+    ) {
         ecs_assert_log_(
             7 as int32_t,
             b"flecs_entities_is_alive(world, parent)\0" as *const u8 as *const ::core::ffi::c_char,
@@ -1695,7 +1698,10 @@ pub unsafe extern "C" fn flecs_add_non_fragmenting_child_w_records(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if flecs_entity_index_is_alive(&raw mut (*world).store.entity_index, parent as uint64_t) {
+        if flecs_entity_index_is_alive(
+            &raw mut (*world).store.entity_index,
+            parent as uint64_t as uint64_t,
+        ) {
         } else {
             __assert_fail(
                 b"flecs_entity_index_is_alive((&((world)->store.entity_index)), parent)\0"
@@ -1743,7 +1749,7 @@ pub unsafe extern "C" fn flecs_add_non_fragmenting_child_w_records(
         ecs_add_id(
             ecs_get_stage(world, 0 as int32_t),
             entity,
-            EcsPrefab as ecs_id_t,
+            EcsPrefab as ecs_id_t as ecs_id_t,
         );
     }
 }
@@ -1759,7 +1765,8 @@ unsafe extern "C" fn flecs_remove_non_fragmenting_child(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(parent as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(parent as uint32_t as ecs_id_t),
     );
     if cr.is_null() {
         ecs_assert_log_(
@@ -1803,13 +1810,13 @@ unsafe extern "C" fn flecs_on_reparent_update_name(
     let mut old_cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(parent_old as uint32_t as ecs_id_t),
     );
     if !old_cr.is_null() {
         let mut old_index: *mut ecs_hashmap_t = flecs_component_name_index_get(world, old_cr);
         if !old_index.is_null() {
-            flecs_name_index_remove(old_index, e as uint64_t, (*name).index_hash);
+            flecs_name_index_remove(old_index, e as uint64_t as uint64_t, (*name).index_hash);
         }
     }
     if !cr_parent_new.is_null() {
@@ -1817,7 +1824,7 @@ unsafe extern "C" fn flecs_on_reparent_update_name(
             flecs_component_name_index_ensure(world, cr_parent_new);
         flecs_name_index_ensure(
             new_index,
-            e as uint64_t,
+            e as uint64_t as uint64_t,
             (*name).value,
             (*name).length,
             (*name).hash,
@@ -1845,7 +1852,7 @@ unsafe extern "C" fn flecs_on_replace_parent(mut it: *mut ecs_iter_t) {
             world,
             (*it).table,
             ECS_PAIR
-                | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsName as uint32_t as ecs_id_t),
             (*it).offset,
         ) as *mut EcsIdentifier;
@@ -1909,7 +1916,7 @@ unsafe extern "C" fn flecs_on_replace_parent(mut it: *mut ecs_iter_t) {
         };
         if !flecs_entity_index_is_alive(
             &raw mut (*world).store.entity_index,
-            new_parent as uint64_t,
+            new_parent as uint64_t as uint64_t,
         ) {
             ecs_assert_log_(
                 1 as int32_t,
@@ -1926,7 +1933,7 @@ unsafe extern "C" fn flecs_on_replace_parent(mut it: *mut ecs_iter_t) {
         '_c2rust_label_1: {
             if flecs_entity_index_is_alive(
                 &raw mut (*world).store.entity_index,
-                new_parent as uint64_t,
+                new_parent as uint64_t as uint64_t,
             ) {
             } else {
                 __assert_fail(
@@ -1976,7 +1983,7 @@ unsafe extern "C" fn flecs_on_replace_parent(mut it: *mut ecs_iter_t) {
             let mut cr_parent: *mut ecs_component_record_t = flecs_components_ensure(
                 world,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(new_parent as uint32_t as ecs_id_t),
             );
             flecs_add_non_fragmenting_child_w_records(world, new_parent, e, cr_parent, r);
@@ -2004,13 +2011,13 @@ unsafe extern "C" fn flecs_on_replace_parent(mut it: *mut ecs_iter_t) {
                     (*it).stage,
                     e,
                     ECS_VALUE_PAIR
-                        | (EcsParentDepth << 32 as ::core::ffi::c_int)
+                        | ((EcsParentDepth as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(depth as uint32_t as ecs_id_t),
                 );
                 let mut cr: *mut ecs_component_record_t = flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(e as uint32_t as ecs_id_t),
                 );
                 if !cr.is_null() {
@@ -2070,7 +2077,7 @@ pub unsafe extern "C" fn flecs_non_fragmenting_childof_move(
             world,
             src,
             ECS_PAIR
-                | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsName as uint32_t as ecs_id_t),
             0 as int32_t,
         ) as *mut EcsIdentifier;
@@ -2079,16 +2086,22 @@ pub unsafe extern "C" fn flecs_non_fragmenting_childof_move(
         }
     }
     let mut entities: *const ecs_entity_t = ecs_table_entities(src);
-    let mut parents: *mut EcsParent =
-        ecs_table_get_id(world, src, FLECS_IDEcsParentID_ as ecs_id_t, 0 as int32_t)
-            as *mut EcsParent;
+    let mut parents: *mut EcsParent = ecs_table_get_id(
+        world,
+        src,
+        FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
+        0 as int32_t,
+    ) as *mut EcsParent;
     let mut i: int32_t = row;
     let mut end: int32_t = i + count;
     while i < end {
         let mut e: ecs_entity_t = *entities.offset(i as isize);
         let mut p: ecs_entity_t = (*parents.offset(i as isize)).value;
         if !(p == 0) {
-            if !flecs_entity_index_is_alive(&raw mut (*world).store.entity_index, p as uint64_t) {
+            if !flecs_entity_index_is_alive(
+                &raw mut (*world).store.entity_index,
+                p as uint64_t as uint64_t,
+            ) {
                 ecs_assert_log_(
                     7 as int32_t,
                     b"flecs_entities_is_alive(world, p)\0" as *const u8
@@ -2101,8 +2114,10 @@ pub unsafe extern "C" fn flecs_non_fragmenting_childof_move(
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label_0: {
-                if flecs_entity_index_is_alive(&raw mut (*world).store.entity_index, p as uint64_t)
-                {
+                if flecs_entity_index_is_alive(
+                    &raw mut (*world).store.entity_index,
+                    p as uint64_t as uint64_t,
+                ) {
                 } else {
                     __assert_fail(
                         b"flecs_entity_index_is_alive((&((world)->store.entity_index)), p)\0"
@@ -2118,7 +2133,7 @@ pub unsafe extern "C" fn flecs_non_fragmenting_childof_move(
             let mut cr: *mut ecs_component_record_t = flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(p as uint32_t as ecs_id_t),
             );
             if cr.is_null() {
@@ -2164,7 +2179,7 @@ pub unsafe extern "C" fn flecs_non_fragmenting_childof_move(
                     let mut cr_e: *mut ecs_component_record_t = flecs_components_get(
                         world,
                         ECS_PAIR
-                            | (EcsChildOf << 32 as ::core::ffi::c_int)
+                            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                                 .wrapping_add(e as uint32_t as ecs_id_t),
                     );
                     if !cr_e.is_null() {
@@ -2193,7 +2208,7 @@ unsafe extern "C" fn flecs_non_fragmenting_childof_update_depth(
         let mut cr: *mut ecs_component_record_t = flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(*entities.offset(i as isize) as uint32_t as ecs_id_t),
         );
         if !cr.is_null() {
@@ -2278,7 +2293,7 @@ pub unsafe extern "C" fn flecs_bootstrap_parent_component(mut world: *mut ecs_wo
         world,
         FLECS_IDEcsParentID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
 }

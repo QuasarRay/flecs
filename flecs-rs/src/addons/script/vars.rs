@@ -2007,7 +2007,8 @@ pub unsafe extern "C" fn ecs_script_vars_define_id(
             );
         }
     };
-    let mut ti: *const ecs_type_info_t = ecs_get_type_info((*vars).world, type_0 as ecs_id_t);
+    let mut ti: *const ecs_type_info_t =
+        ecs_get_type_info((*vars).world, type_0 as ecs_id_t as ecs_id_t);
     if ti.is_null() {
         ecs_assert_log_(
             2 as int32_t,

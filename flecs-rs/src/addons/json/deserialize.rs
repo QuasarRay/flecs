@@ -1756,11 +1756,18 @@ unsafe extern "C" fn flecs_json_missing_reflection(
     mut desc: *const ecs_from_json_desc_t,
 ) {
     if !(*desc).strict
-        || !ecs_map_get(&raw mut (*ctx).missing_reflection, id as ecs_map_key_t).is_null()
+        || !ecs_map_get(
+            &raw mut (*ctx).missing_reflection,
+            id as ecs_map_key_t as ecs_map_key_t,
+        )
+        .is_null()
     {
         return;
     }
-    ecs_map_ensure(&raw mut (*ctx).missing_reflection, id as ecs_map_key_t);
+    ecs_map_ensure(
+        &raw mut (*ctx).missing_reflection,
+        id as ecs_map_key_t as ecs_map_key_t,
+    );
     let mut id_str: *mut ::core::ffi::c_char = ecs_id_str(world, id);
     ecs_parser_error_(
         (*desc).name,
@@ -1794,7 +1801,7 @@ unsafe extern "C" fn flecs_json_lookup(
             b"failed to resolve entity '%s'\0" as *const u8 as *const ::core::ffi::c_char,
             name,
         );
-    } else if ecs_id_is_wildcard(result as ecs_id_t) {
+    } else if ecs_id_is_wildcard(result as ecs_id_t as ecs_id_t) {
         ecs_parser_error_(
             (*desc).name,
             (*desc).expr,
@@ -1833,7 +1840,7 @@ unsafe extern "C" fn flecs_json_mark_reserved(
     mut e: ecs_entity_t,
 ) {
     let mut reserved: *mut ecs_entity_t =
-        ecs_map_ensure(anonymous_ids, e as ecs_map_key_t) as *mut ecs_entity_t;
+        ecs_map_ensure(anonymous_ids, e as ecs_map_key_t as ecs_map_key_t) as *mut ecs_entity_t;
     if !(*reserved.offset(0 as ::core::ffi::c_int as isize) == 0 as ecs_entity_t) {
         ecs_assert_log_(
             7 as int32_t,
@@ -1877,12 +1884,13 @@ unsafe extern "C" fn flecs_json_ensure_entity(
                 as uint64_t,
             b"illegal conversion from value (atoll(&name[1])) to type ecs_entity_t\0" as *const u8
                 as *const ::core::ffi::c_char,
-        );
+        ) as ecs_entity_t;
         if ser_id as uint32_t == 0 || ser_id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK != 0 {
             return 0 as ecs_entity_t;
         }
         let mut deser_id: *mut ecs_entity_t =
-            ecs_map_get(anonymous_ids, ser_id as ecs_map_key_t) as *mut ecs_entity_t;
+            ecs_map_get(anonymous_ids, ser_id as ecs_map_key_t as ecs_map_key_t)
+                as *mut ecs_entity_t;
         if !deser_id.is_null() {
             if *deser_id.offset(0 as ::core::ffi::c_int as isize) == 0 {
                 *deser_id.offset(0 as ::core::ffi::c_int as isize) =
@@ -1893,7 +1901,8 @@ unsafe extern "C" fn flecs_json_ensure_entity(
                 );
             }
         } else {
-            deser_id = ecs_map_ensure(anonymous_ids, ser_id as ecs_map_key_t) as *mut ecs_entity_t;
+            deser_id = ecs_map_ensure(anonymous_ids, ser_id as ecs_map_key_t as ecs_map_key_t)
+                as *mut ecs_entity_t;
             if !ecs_exists(world, ser_id)
                 || ecs_is_alive(world, ser_id) as ::core::ffi::c_int != 0
                     && ecs_get_name(world, ser_id).is_null()
@@ -1939,7 +1948,7 @@ unsafe extern "C" fn flecs_json_ensure_entity(
 unsafe extern "C" fn flecs_json_track_id(mut ctx: *mut ecs_from_json_ctx_t, mut id: ecs_id_t) {
     if id
         != ECS_PAIR
-            | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsName as uint32_t as ecs_id_t)
         && !((id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
             == ECS_PAIR as ::core::ffi::c_ulonglong
@@ -2063,9 +2072,10 @@ unsafe extern "C" fn flecs_json_deser_ids(
         }
         let mut id: ecs_id_t = if rel != 0 {
             ECS_PAIR
-                | (rel << 32 as ::core::ffi::c_int).wrapping_add(target as uint32_t as ecs_id_t)
+                | ((rel as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(target as uint32_t as ecs_id_t)
         } else {
-            target as ecs_id_t
+            target as ecs_id_t as ecs_id_t
         };
         ecs_add_id(world, e, id);
         flecs_json_track_id(ctx, id);
@@ -2295,7 +2305,7 @@ unsafe extern "C" fn flecs_json_deser_components(
                         break;
                     }
                     id = ECS_PAIR
-                        | (rel << 32 as ::core::ffi::c_int)
+                        | ((rel as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(tgt as uint32_t as ecs_id_t);
                 }
                 lah = flecs_json_parse(
@@ -2552,7 +2562,8 @@ unsafe extern "C" fn flecs_entity_from_json(
                                                 world,
                                                 e,
                                                 ECS_PAIR
-                                                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                                                    | ((EcsChildOf as ecs_id_t)
+                                                        << 32 as ::core::ffi::c_int)
                                                         .wrapping_add(
                                                             parent as uint32_t as ecs_id_t,
                                                         ),
@@ -2565,7 +2576,8 @@ unsafe extern "C" fn flecs_entity_from_json(
                                         )
                                             as *mut ecs_id_t)
                                             .offset(0 as ::core::ffi::c_int as isize) = ECS_PAIR
-                                            | (EcsChildOf << 32 as ::core::ffi::c_int)
+                                            | ((EcsChildOf as ecs_id_t)
+                                                << 32 as ::core::ffi::c_int)
                                                 .wrapping_add(parent as uint32_t as ecs_id_t);
                                     }
                                 } else if *str.offset(0 as ::core::ffi::c_int as isize)
@@ -2583,7 +2595,8 @@ unsafe extern "C" fn flecs_entity_from_json(
                                         ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
                                     ) as *mut ecs_id_t)
                                         .offset(0 as ::core::ffi::c_int as isize) = ECS_PAIR
-                                        | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                                        | ((FLECS_IDEcsIdentifierID_ as ecs_id_t)
+                                            << 32 as ::core::ffi::c_int)
                                             .wrapping_add(EcsName as uint32_t as ecs_id_t);
                                 }
                                 if str != &raw mut token as *mut ::core::ffi::c_char {
@@ -2788,7 +2801,7 @@ unsafe extern "C" fn flecs_entity_from_json(
                                 && !ecs_id_is_wildcard((*cr).id)
                                 && flecs_sparse_has(
                                     (*cr).sparse as *const ecs_sparse_t,
-                                    e as uint64_t,
+                                    e as uint64_t as uint64_t,
                                 ) as ::core::ffi::c_int
                                     != 0
                                 && !flecs_json_has_id(ctx, (*cr).id)

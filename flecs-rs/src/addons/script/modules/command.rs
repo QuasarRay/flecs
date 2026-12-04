@@ -2375,7 +2375,7 @@ pub unsafe extern "C" fn ecs_shell_get_session(mut world: *const ecs_world_t) ->
     let mut state: *const EcsCommandState = ecs_get_id(
         world,
         FLECS_IDEcsCommandStateID_,
-        FLECS_IDEcsCommandStateID_ as ecs_id_t,
+        FLECS_IDEcsCommandStateID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsCommandState;
     if state.is_null() {
         return 0 as ecs_entity_t;
@@ -2388,9 +2388,11 @@ pub unsafe extern "C" fn flecs_command_scope(mut world: *const ecs_world_t) -> e
     if session == 0 {
         return 0 as ecs_entity_t;
     }
-    let mut s: *const EcsCommandSession =
-        ecs_get_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t)
-            as *const EcsCommandSession;
+    let mut s: *const EcsCommandSession = ecs_get_id(
+        world,
+        session,
+        FLECS_IDEcsCommandSessionID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsCommandSession;
     if s.is_null() || (*s).scope == 0 || !ecs_is_alive(world, (*s).scope) {
         return 0 as ecs_entity_t;
     }
@@ -2404,7 +2406,7 @@ pub unsafe extern "C" fn flecs_command_resolve(
     let mut shell: *const EcsScriptShell = ecs_get_id(
         world,
         FLECS_IDEcsScriptShellID_,
-        FLECS_IDEcsScriptShellID_ as ecs_id_t,
+        FLECS_IDEcsScriptShellID_ as ecs_id_t as ecs_id_t,
     ) as *const EcsScriptShell;
     if shell.is_null() {
         return 0 as ecs_entity_t;
@@ -2419,8 +2421,11 @@ pub unsafe extern "C" fn flecs_command_resolve(
             let mut function: ecs_entity_t =
                 ecs_lookup_child(world, *paths.offset(i as isize), name);
             if function != 0
-                && ecs_has_id(world, function, FLECS_IDEcsScriptFunctionID_ as ecs_id_t)
-                    as ::core::ffi::c_int
+                && ecs_has_id(
+                    world,
+                    function,
+                    FLECS_IDEcsScriptFunctionID_ as ecs_id_t as ecs_id_t,
+                ) as ::core::ffi::c_int
                     != 0
             {
                 return function;
@@ -2543,13 +2548,17 @@ pub unsafe extern "C" fn flecs_command_value_type(
 ) -> ecs_entity_t {
     let mut type_0: ecs_entity_t = ecs_get_typeid(world, id);
     let mut ti: *const ecs_type_info_t = if type_0 != 0 {
-        ecs_get_type_info(world, type_0 as ecs_id_t)
+        ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t)
     } else {
         ::core::ptr::null::<ecs_type_info_t>()
     };
     if ti.is_null()
         || (*ti).hooks.flags & ECS_TYPE_HOOK_COPY_ILLEGAL != 0
-        || !ecs_has_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
+        || !ecs_has_id(
+            world,
+            type_0,
+            FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+        )
     {
         return 0 as ecs_entity_t;
     }
@@ -3111,7 +3120,7 @@ unsafe extern "C" fn flecs_command_parse_pair(
     }
     if result == 0 {
         *out = ECS_PAIR
-            | (ids[0 as ::core::ffi::c_int as usize] << 32 as ::core::ffi::c_int)
+            | ((ids[0 as ::core::ffi::c_int as usize] as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(ids[1 as ::core::ffi::c_int as usize] as uint32_t as ecs_id_t);
     }
     return result as ::core::ffi::c_int;
@@ -3443,9 +3452,11 @@ unsafe extern "C" fn flecs_command_history_set_result(
     mut errors: *const ecs_vec_t,
     mut first_error: int32_t,
 ) {
-    let mut s: *mut EcsCommandSession =
-        ecs_get_mut_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t)
-            as *mut EcsCommandSession;
+    let mut s: *mut EcsCommandSession = ecs_get_mut_id(
+        world,
+        session,
+        FLECS_IDEcsCommandSessionID_ as ecs_id_t as ecs_id_t,
+    ) as *mut EcsCommandSession;
     if s.is_null() {
         return;
     }
@@ -3672,8 +3683,11 @@ unsafe extern "C" fn flecs_command_invoke(
         name = *t.offset(0 as ::core::ffi::c_int as isize);
         function = flecs_command_resolve(world, name);
         f = if function != 0 {
-            ecs_get_id(world, function, FLECS_IDEcsScriptFunctionID_ as ecs_id_t)
-                as *const EcsScriptFunction
+            ecs_get_id(
+                world,
+                function,
+                FLECS_IDEcsScriptFunctionID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsScriptFunction
         } else {
             ::core::ptr::null::<EcsScriptFunction>()
         };
@@ -3784,8 +3798,11 @@ unsafe extern "C" fn flecs_command_run_next(
     }
     let mut s: *mut EcsCommandSession = ::core::ptr::null_mut::<EcsCommandSession>();
     if session != 0 && ecs_is_alive(world, session) as ::core::ffi::c_int != 0 {
-        s = ecs_get_mut_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t)
-            as *mut EcsCommandSession;
+        s = ecs_get_mut_id(
+            world,
+            session,
+            FLECS_IDEcsCommandSessionID_ as ecs_id_t as ecs_id_t,
+        ) as *mut EcsCommandSession;
     }
     if s.is_null() {
         ecs_log_(
@@ -3840,7 +3857,7 @@ unsafe extern "C" fn flecs_command_run_next(
     let mut state: *mut EcsCommandState = ecs_ensure_id(
         world,
         FLECS_IDEcsCommandStateID_,
-        FLECS_IDEcsCommandStateID_ as ecs_id_t,
+        FLECS_IDEcsCommandStateID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsCommandState>() as size_t,
     ) as *mut EcsCommandState;
     let mut prev_session: ecs_entity_t = (*state).session;
@@ -3864,7 +3881,7 @@ unsafe extern "C" fn flecs_command_run_next(
     (*(ecs_ensure_id(
         world,
         FLECS_IDEcsCommandStateID_,
-        FLECS_IDEcsCommandStateID_ as ecs_id_t,
+        FLECS_IDEcsCommandStateID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsCommandState>() as size_t,
     ) as *mut EcsCommandState))
         .session = prev_session;
@@ -4143,14 +4160,14 @@ pub unsafe extern "C" fn ecs_shell_session_init(
         session = ecs_new_w_id(
             world,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(parent as uint32_t as ecs_id_t),
         );
     }
     let mut s: *mut EcsCommandSession = ecs_ensure_id(
         world,
         session,
-        FLECS_IDEcsCommandSessionID_ as ecs_id_t,
+        FLECS_IDEcsCommandSessionID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsCommandSession>() as size_t,
     ) as *mut EcsCommandSession;
     (*s).scope = (*desc).scope;
@@ -4159,7 +4176,11 @@ pub unsafe extern "C" fn ecs_shell_session_init(
     } else {
         FLECS_SCRIPT_SHELL_HISTORY_SIZE as int32_t
     };
-    ecs_modified_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t);
+    ecs_modified_id(
+        world,
+        session,
+        FLECS_IDEcsCommandSessionID_ as ecs_id_t as ecs_id_t,
+    );
     return session;
 }
 #[no_mangle]
@@ -4271,8 +4292,11 @@ pub unsafe extern "C" fn ecs_shell_resource_create(
     };
     let mut s: *mut EcsCommandSession = ::core::ptr::null_mut::<EcsCommandSession>();
     if session != 0 && ecs_is_alive(world, session) as ::core::ffi::c_int != 0 {
-        s = ecs_get_mut_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t)
-            as *mut EcsCommandSession;
+        s = ecs_get_mut_id(
+            world,
+            session,
+            FLECS_IDEcsCommandSessionID_ as ecs_id_t as ecs_id_t,
+        ) as *mut EcsCommandSession;
     }
     if s.is_null() {
         ecs_log_(
@@ -4479,9 +4503,11 @@ pub unsafe extern "C" fn ecs_shell_resource_read(
     if FLECS_IDEcsCommandSessionID_ == 0 || session == 0 || !ecs_is_alive(world, session) {
         return NULL;
     }
-    let mut s: *const EcsCommandSession =
-        ecs_get_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t)
-            as *const EcsCommandSession;
+    let mut s: *const EcsCommandSession = ecs_get_id(
+        world,
+        session,
+        FLECS_IDEcsCommandSessionID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsCommandSession;
     if s.is_null() {
         return NULL;
     }
@@ -5032,7 +5058,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_resource_tID_ = ecs_struct_init(world, &raw mut fresh14);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_resource_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_resource_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_resource_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -5047,7 +5077,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_resource_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_resource_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_resource_t>() as ecs_size_t
         {
         } else {
@@ -5062,8 +5096,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_resource_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_resource_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_resource_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -5078,8 +5115,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_resource_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_resource_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_resource_t>() as int64_t
         {
         } else {
@@ -5531,7 +5571,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_param_info_tID_ = ecs_struct_init(world, &raw mut fresh16);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_param_info_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_param_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_param_info_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -5546,7 +5590,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_param_info_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_param_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_param_info_t>() as ecs_size_t
         {
         } else {
@@ -5561,8 +5609,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_param_info_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_param_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_param_info_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -5577,8 +5628,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_param_info_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_param_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_param_info_t>() as int64_t
         {
         } else {
@@ -6034,7 +6088,7 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_info_tID_ = ecs_struct_init(world, &raw mut fresh18);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t as ecs_id_t)).size
         == ::core::mem::size_of::<ecs_shell_info_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -6049,7 +6103,7 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_3: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t as ecs_id_t)).size
             == ::core::mem::size_of::<ecs_shell_info_t>() as ecs_size_t
         {
         } else {
@@ -6064,7 +6118,8 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t)).alignment as int64_t
+    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t as ecs_id_t)).alignment
+        as int64_t
         == ::core::mem::align_of::<ecs_shell_info_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -6079,7 +6134,8 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_4: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t)).alignment as int64_t
+        if (*ecs_get_type_info(world, FLECS_IDecs_shell_info_tID_ as ecs_id_t as ecs_id_t))
+            .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_info_t>() as int64_t
         {
         } else {
@@ -6531,7 +6587,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_tree_node_tID_ = ecs_struct_init(world, &raw mut fresh20);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_tree_node_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -6546,7 +6606,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_5: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_tree_node_t>() as ecs_size_t
         {
         } else {
@@ -6561,8 +6625,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_tree_node_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -6577,8 +6644,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_6: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_tree_node_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_tree_node_t>() as int64_t
         {
         } else {
@@ -7030,7 +7100,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_component_value_tID_ = ecs_struct_init(world, &raw mut fresh22);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_component_value_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_component_value_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_component_value_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -7045,7 +7119,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_7: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_component_value_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_component_value_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_component_value_t>() as ecs_size_t
         {
         } else {
@@ -7060,8 +7138,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_component_value_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_component_value_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_component_value_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -7076,8 +7157,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_8: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_component_value_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_component_value_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_component_value_t>() as int64_t
         {
         } else {
@@ -7536,7 +7620,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_entity_info_tID_ = ecs_struct_init(world, &raw mut fresh24);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_entity_info_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -7551,7 +7639,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_9: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_entity_info_t>() as ecs_size_t
         {
         } else {
@@ -7566,8 +7658,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_entity_info_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -7582,8 +7677,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_10: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_entity_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_entity_info_t>() as int64_t
         {
         } else {
@@ -8035,7 +8133,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_doc_info_tID_ = ecs_struct_init(world, &raw mut fresh26);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_doc_info_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -8050,7 +8152,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_11: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_doc_info_t>() as ecs_size_t
         {
         } else {
@@ -8065,8 +8171,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_doc_info_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -8081,8 +8190,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_12: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_doc_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_doc_info_t>() as int64_t
         {
         } else {
@@ -8538,7 +8650,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_query_row_tID_ = ecs_struct_init(world, &raw mut fresh28);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_query_row_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_query_row_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_query_row_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -8553,7 +8669,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_13: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_query_row_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_query_row_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_query_row_t>() as ecs_size_t
         {
         } else {
@@ -8568,8 +8688,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_query_row_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_query_row_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_query_row_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -8584,8 +8707,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_14: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_query_row_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_query_row_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_query_row_t>() as int64_t
         {
         } else {
@@ -9037,7 +9163,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_grep_match_tID_ = ecs_struct_init(world, &raw mut fresh30);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_grep_match_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -9052,7 +9182,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_15: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_grep_match_t>() as ecs_size_t
         {
         } else {
@@ -9067,8 +9201,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_grep_match_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -9083,8 +9220,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_16: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_grep_match_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_grep_match_t>() as int64_t
         {
         } else {
@@ -9536,7 +9676,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_script_info_tID_ = ecs_struct_init(world, &raw mut fresh32);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_info_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_script_info_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -9551,7 +9695,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_17: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_info_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_script_info_t>() as ecs_size_t
         {
         } else {
@@ -9566,8 +9714,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_info_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_info_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_script_info_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -9582,8 +9733,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_18: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_info_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_info_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_script_info_t>() as int64_t
         {
         } else {
@@ -10035,7 +10189,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_script_line_tID_ = ecs_struct_init(world, &raw mut fresh34);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_line_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_line_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_script_line_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -10050,7 +10208,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_19: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_line_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_line_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_script_line_t>() as ecs_size_t
         {
         } else {
@@ -10065,8 +10227,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_line_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_line_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_script_line_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -10081,8 +10246,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_20: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_line_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_line_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_script_line_t>() as int64_t
         {
         } else {
@@ -10534,7 +10702,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_script_match_tID_ = ecs_struct_init(world, &raw mut fresh36);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_match_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_match_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_script_match_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -10549,7 +10721,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_21: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_match_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_match_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_script_match_t>() as ecs_size_t
         {
         } else {
@@ -10564,8 +10740,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_match_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_match_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_script_match_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -10580,8 +10759,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_22: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_match_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_match_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_script_match_t>() as int64_t
         {
         } else {
@@ -11033,7 +11215,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_script_location_tID_ = ecs_struct_init(world, &raw mut fresh38);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_location_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_location_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_script_location_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -11048,7 +11234,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_23: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_location_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_location_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_script_location_t>() as ecs_size_t
         {
         } else {
@@ -11063,8 +11253,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_location_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_location_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_script_location_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -11079,8 +11272,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_24: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_location_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_location_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_script_location_t>() as int64_t
         {
         } else {
@@ -11532,7 +11728,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_script_error_tID_ = ecs_struct_init(world, &raw mut fresh40);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_error_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_error_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_script_error_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -11547,7 +11747,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_25: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_error_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_error_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_script_error_t>() as ecs_size_t
         {
         } else {
@@ -11562,8 +11766,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_script_error_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_script_error_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_script_error_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -11578,8 +11785,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_26: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_script_error_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_script_error_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_script_error_t>() as int64_t
         {
         } else {
@@ -12031,7 +12241,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_shell_pointer_state_tID_ = ecs_struct_init(world, &raw mut fresh42);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_shell_pointer_state_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -12046,7 +12260,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_27: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_shell_pointer_state_t>() as ecs_size_t
         {
         } else {
@@ -12061,8 +12279,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_shell_pointer_state_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -12077,8 +12298,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_28: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_shell_pointer_state_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_shell_pointer_state_t>() as int64_t
         {
         } else {
@@ -12530,7 +12754,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         create_member_entities: false,
     };
     FLECS_IDecs_script_event_result_tID_ = ecs_struct_init(world, &raw mut fresh44);
-    if !((*ecs_get_type_info(world, FLECS_IDecs_script_event_result_tID_ as ecs_id_t)).size
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_script_event_result_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .size
         == ::core::mem::size_of::<ecs_script_event_result_t>() as ecs_size_t)
     {
         ecs_assert_log_(
@@ -12545,7 +12773,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_29: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_script_event_result_tID_ as ecs_id_t)).size
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_script_event_result_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .size
             == ::core::mem::size_of::<ecs_script_event_result_t>() as ecs_size_t
         {
         } else {
@@ -12560,8 +12792,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
             );
         }
     };
-    if !((*ecs_get_type_info(world, FLECS_IDecs_script_event_result_tID_ as ecs_id_t)).alignment
-        as int64_t
+    if !((*ecs_get_type_info(
+        world,
+        FLECS_IDecs_script_event_result_tID_ as ecs_id_t as ecs_id_t,
+    ))
+    .alignment as int64_t
         == ::core::mem::align_of::<ecs_script_event_result_t>() as int64_t)
     {
         ecs_assert_log_(
@@ -12576,8 +12811,11 @@ unsafe extern "C" fn flecs_command_register_types(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_30: {
-        if (*ecs_get_type_info(world, FLECS_IDecs_script_event_result_tID_ as ecs_id_t)).alignment
-            as int64_t
+        if (*ecs_get_type_info(
+            world,
+            FLECS_IDecs_script_event_result_tID_ as ecs_id_t as ecs_id_t,
+        ))
+        .alignment as int64_t
             == ::core::mem::align_of::<ecs_script_event_result_t>() as int64_t
         {
         } else {
@@ -12611,7 +12849,7 @@ unsafe extern "C" fn flecs_command_path_init(
     let mut shell: *mut EcsScriptShell = ecs_ensure_id(
         world,
         FLECS_IDEcsScriptShellID_,
-        FLECS_IDEcsScriptShellID_ as ecs_id_t,
+        FLECS_IDEcsScriptShellID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsScriptShell>() as size_t,
     ) as *mut EcsScriptShell;
     *(ecs_vec_append(
@@ -12623,7 +12861,7 @@ unsafe extern "C" fn flecs_command_path_init(
     ecs_modified_id(
         world,
         FLECS_IDEcsScriptShellID_,
-        FLECS_IDEcsScriptShellID_ as ecs_id_t,
+        FLECS_IDEcsScriptShellID_ as ecs_id_t as ecs_id_t,
     );
     return path;
 }
@@ -13918,7 +14156,7 @@ pub unsafe extern "C" fn FlecsScriptShellImport(mut world: *mut ecs_world_t) {
         world,
         FLECS_IDEcsCommandSessionID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     flecs_command_register_types(world);
@@ -13959,6 +14197,6 @@ pub unsafe extern "C" fn FlecsScriptShellImport(mut world: *mut ecs_world_t) {
     ecs_add_id(
         world,
         FLECS_IDEcsCommandStateID_,
-        FLECS_IDEcsCommandStateID_ as ecs_id_t,
+        FLECS_IDEcsCommandStateID_ as ecs_id_t as ecs_id_t,
     );
 }

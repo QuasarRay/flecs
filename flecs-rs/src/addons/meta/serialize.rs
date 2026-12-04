@@ -1826,7 +1826,7 @@ unsafe extern "C" fn flecs_meta_write_array(
         }
         ecs_strbuf_list_next(str);
         let mut ptr: *mut ::core::ffi::c_void = (array as uintptr_t)
-            .wrapping_add(((*ops).elem_size * i as ecs_size_t) as uintptr_t)
+            .wrapping_add(((*ops).elem_size * i as ecs_size_t as ecs_size_t) as uintptr_t)
             as *mut ::core::ffi::c_void;
         if flecs_meta_write_scope(world, ops, ptr, str, format) != 0 {
             current_block = 11810647558025196779;
@@ -1875,7 +1875,7 @@ unsafe extern "C" fn flecs_meta_write_map(
         if flecs_meta_ser_map_key(
             world,
             ops,
-            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t,
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t,
             if json as ::core::ffi::c_int != 0 {
                 &raw mut key_buf
             } else {
@@ -2032,9 +2032,11 @@ unsafe extern "C" fn flecs_meta_write_forward(
     mut str: *mut ecs_strbuf_t,
     mut format: flecs_meta_format_t,
 ) -> ::core::ffi::c_int {
-    let mut ts: *const EcsTypeSerializer =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer;
+    let mut ts: *const EcsTypeSerializer = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsTypeSerializer;
     if ts.is_null() {
         ecs_log_(
             -(3 as int32_t),
@@ -2208,7 +2210,7 @@ unsafe extern "C" fn flecs_meta_write_primitive(
                 } else if kind as ::core::ffi::c_uint
                     == EcsOpEntity as ::core::ffi::c_int as ::core::ffi::c_uint
                 {
-                    flecs_json_path(str, world, id as ecs_entity_t);
+                    flecs_json_path(str, world, id as ecs_entity_t as ecs_entity_t);
                 } else {
                     flecs_json_id(str, world, id);
                 }

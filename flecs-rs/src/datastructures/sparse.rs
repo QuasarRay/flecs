@@ -735,7 +735,7 @@ unsafe extern "C" fn flecs_sparse_get_sparse(
         }
     };
     return ((*page).data as uintptr_t)
-        .wrapping_add(((*sparse).size * offset as ecs_size_t) as uintptr_t)
+        .wrapping_add(((*sparse).size * offset as ecs_size_t as ecs_size_t) as uintptr_t)
         as *mut ::core::ffi::c_void;
 }
 unsafe extern "C" fn flecs_sparse_swap_dense(
@@ -1212,7 +1212,7 @@ pub unsafe extern "C" fn flecs_sparse_ensure(
         *(ecs_vec_first(&raw mut (*sparse).dense) as *mut uint64_t).offset(count as isize) = id;
     }
     return ((*page).data as uintptr_t)
-        .wrapping_add(((*sparse).size * offset as ecs_size_t) as uintptr_t)
+        .wrapping_add(((*sparse).size * offset as ecs_size_t as ecs_size_t) as uintptr_t)
         as *mut ::core::ffi::c_void;
 }
 #[no_mangle]
@@ -1313,7 +1313,7 @@ pub unsafe extern "C" fn flecs_sparse_ensure_fast(
         flecs_sparse_assign_index(page, dense_array, index as uint64_t, count);
     }
     return ((*page).data as uintptr_t)
-        .wrapping_add(((*sparse).size * offset as ecs_size_t) as uintptr_t)
+        .wrapping_add(((*sparse).size * offset as ecs_size_t as ecs_size_t) as uintptr_t)
         as *mut ::core::ffi::c_void;
 }
 unsafe extern "C" fn flecs_sparse_remove_id(
@@ -1428,7 +1428,7 @@ unsafe extern "C" fn flecs_sparse_remove_id(
     if (*sparse).size != 0 {
         memset(
             ((*page).data as uintptr_t)
-                .wrapping_add(((*sparse).size * offset as ecs_size_t) as uintptr_t)
+                .wrapping_add(((*sparse).size * offset as ecs_size_t as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void,
             0 as ::core::ffi::c_int,
             (*sparse).size as size_t,

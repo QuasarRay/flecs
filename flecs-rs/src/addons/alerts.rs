@@ -2161,7 +2161,7 @@ unsafe extern "C" fn flecs_alerts_add_alert_to_src(
     let mut active: *mut EcsAlertsActive = ecs_ensure_id(
         world,
         source,
-        FLECS_IDEcsAlertsActiveID_ as ecs_id_t,
+        FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsAlertsActive>() as size_t,
     ) as *mut EcsAlertsActive;
     if active.is_null() {
@@ -2197,8 +2197,10 @@ unsafe extern "C" fn flecs_alerts_add_alert_to_src(
     } else if severity == EcsAlertError {
         (*active).error_count += 1;
     }
-    let mut ptr: *mut ecs_entity_t =
-        ecs_map_ensure(&raw mut (*active).alerts, alert as ecs_map_key_t) as *mut ecs_entity_t;
+    let mut ptr: *mut ecs_entity_t = ecs_map_ensure(
+        &raw mut (*active).alerts,
+        alert as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_entity_t;
     if ptr.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2224,7 +2226,11 @@ unsafe extern "C" fn flecs_alerts_add_alert_to_src(
         }
     };
     *ptr.offset(0 as ::core::ffi::c_int as isize) = alert_instance;
-    ecs_modified_id(world, source, FLECS_IDEcsAlertsActiveID_ as ecs_id_t);
+    ecs_modified_id(
+        world,
+        source,
+        FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
+    );
 }
 unsafe extern "C" fn flecs_alerts_remove_alert_from_src(
     mut world: *mut ecs_world_t,
@@ -2234,7 +2240,7 @@ unsafe extern "C" fn flecs_alerts_remove_alert_from_src(
     let mut active: *mut EcsAlertsActive = ecs_ensure_id(
         world,
         source,
-        FLECS_IDEcsAlertsActiveID_ as ecs_id_t,
+        FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsAlertsActive>() as size_t,
     ) as *mut EcsAlertsActive;
     if active.is_null() {
@@ -2261,7 +2267,10 @@ unsafe extern "C" fn flecs_alerts_remove_alert_from_src(
             );
         }
     };
-    ecs_map_remove(&raw mut (*active).alerts, alert as ecs_map_key_t);
+    ecs_map_remove(
+        &raw mut (*active).alerts,
+        alert as ecs_map_key_t as ecs_map_key_t,
+    );
     let mut severity: ecs_entity_t =
         ecs_get_target(world, alert, FLECS_IDEcsAlertID_, 0 as int32_t);
     if severity == EcsAlertInfo {
@@ -2277,9 +2286,17 @@ unsafe extern "C" fn flecs_alerts_remove_alert_from_src(
         0 as ::core::ffi::c_int
     } == 0
     {
-        ecs_remove_id(world, source, FLECS_IDEcsAlertsActiveID_ as ecs_id_t);
+        ecs_remove_id(
+            world,
+            source,
+            FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
+        );
     } else {
-        ecs_modified_id(world, source, FLECS_IDEcsAlertsActiveID_ as ecs_id_t);
+        ecs_modified_id(
+            world,
+            source,
+            FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
+        );
     };
 }
 unsafe extern "C" fn flecs_alert_get_severity(
@@ -2353,12 +2370,12 @@ unsafe extern "C" fn flecs_alert_out_of_range_kind(
     let mut has_error: bool = !(memcmp(
         &raw const (*ranges).error.min as *const ::core::ffi::c_void,
         &raw const (*ranges).error.max as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int);
     let mut has_warning: bool = !(memcmp(
         &raw const (*ranges).warning.min as *const ::core::ffi::c_void,
         &raw const (*ranges).warning.max as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int);
     if has_error as ::core::ffi::c_int != 0
         && (value < (*ranges).error.min || value > (*ranges).error.max)
@@ -2448,7 +2465,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                 ranges = ecs_ref_get_id(
                     (*it).world,
                     &raw mut (*alert.offset(i as isize)).ranges,
-                    FLECS_IDEcsMemberRangesID_ as ecs_id_t,
+                    FLECS_IDEcsMemberRangesID_ as ecs_id_t as ecs_id_t,
                 ) as *mut EcsMemberRanges;
             }
             let mut rit: ecs_iter_t = ecs_query_iter(world, q);
@@ -2518,7 +2535,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                         2122094917359643297 => {
                             let mut aptr: *mut ecs_entity_t = ecs_map_ensure(
                                 &raw mut (*alert.offset(i as isize)).instances,
-                                e as ecs_map_key_t,
+                                e as ecs_map_key_t as ecs_map_key_t,
                             )
                                 as *mut ecs_entity_t;
                             if aptr.is_null() {
@@ -2552,7 +2569,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                 let mut ai: ecs_entity_t = ecs_new_w_id(
                                     world,
                                     ECS_PAIR
-                                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                                             .wrapping_add(a as uint32_t as ecs_id_t),
                                 );
                                 let mut fresh10: EcsAlertInstance = EcsAlertInstance {
@@ -2561,7 +2578,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                 ecs_set_id(
                                     world,
                                     ai,
-                                    FLECS_IDEcsAlertInstanceID_ as ecs_id_t,
+                                    FLECS_IDEcsAlertInstanceID_ as ecs_id_t as ecs_id_t,
                                     ::core::mem::size_of::<EcsAlertInstance>() as size_t,
                                     &raw mut fresh10 as *const ::core::ffi::c_void,
                                 );
@@ -2569,7 +2586,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                 ecs_set_id(
                                     world,
                                     ai,
-                                    FLECS_IDEcsMetricSourceID_ as ecs_id_t,
+                                    FLECS_IDEcsMetricSourceID_ as ecs_id_t as ecs_id_t,
                                     ::core::mem::size_of::<EcsMetricSource>() as size_t,
                                     &raw mut fresh11 as *const ::core::ffi::c_void,
                                 );
@@ -2579,7 +2596,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                 ecs_set_id(
                                     world,
                                     ai,
-                                    FLECS_IDEcsMetricValueID_ as ecs_id_t,
+                                    FLECS_IDEcsMetricValueID_ as ecs_id_t as ecs_id_t,
                                     ::core::mem::size_of::<EcsMetricValue>() as size_t,
                                     &raw mut fresh12 as *const ::core::ffi::c_void,
                                 );
@@ -2587,7 +2604,8 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                     world,
                                     ai,
                                     ECS_PAIR
-                                        | (FLECS_IDEcsAlertID_ << 32 as ::core::ffi::c_int)
+                                        | ((FLECS_IDEcsAlertID_ as ecs_id_t)
+                                            << 32 as ::core::ffi::c_int)
                                             .wrapping_add(src_severity as uint32_t as ecs_id_t),
                                 );
                                 let mut fresh13: uint64_t = 0 as ::core::ffi::c_int as uint64_t;
@@ -2595,7 +2613,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                     &raw mut (*alert.offset(i as isize)).retain_period
                                         as *const ::core::ffi::c_void,
                                     &raw mut fresh13 as *const ::core::ffi::c_void,
-                                    ::core::mem::size_of::<::core::ffi::c_float>(),
+                                    ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
                                 ) == 0 as ::core::ffi::c_int)
                                 {
                                     let mut fresh14: EcsAlertTimeout = EcsAlertTimeout {
@@ -2606,7 +2624,7 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                     ecs_set_id(
                                         world,
                                         ai,
-                                        FLECS_IDEcsAlertTimeoutID_ as ecs_id_t,
+                                        FLECS_IDEcsAlertTimeoutID_ as ecs_id_t as ecs_id_t,
                                         ::core::mem::size_of::<EcsAlertTimeout>() as size_t,
                                         &raw mut fresh14 as *const ::core::ffi::c_void,
                                     );
@@ -2629,7 +2647,8 @@ unsafe extern "C" fn MonitorAlerts(mut it: *mut ecs_iter_t) {
                                         world,
                                         *aptr.offset(0 as ::core::ffi::c_int as isize),
                                         ECS_PAIR
-                                            | (FLECS_IDEcsAlertID_ << 32 as ::core::ffi::c_int)
+                                            | ((FLECS_IDEcsAlertID_ as ecs_id_t)
+                                                << 32 as ::core::ffi::c_int)
                                                 .wrapping_add(src_severity as uint32_t as ecs_id_t),
                                     );
                                 }
@@ -2671,7 +2690,7 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
         (*it).world,
         (*it).table,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         &raw mut childof_pair,
     ) == -(1 as int32_t)
@@ -2711,7 +2730,7 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
             );
         }
     };
-    if !ecs_has_id(world, parent, FLECS_IDEcsAlertID_ as ecs_id_t) {
+    if !ecs_has_id(world, parent, FLECS_IDEcsAlertID_ as ecs_id_t as ecs_id_t) {
         ecs_assert_log_(
             1 as int32_t,
             b"ecs_has(world, parent, EcsAlert)\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2724,7 +2743,7 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if ecs_has_id(world, parent, FLECS_IDEcsAlertID_ as ecs_id_t) {
+        if ecs_has_id(world, parent, FLECS_IDEcsAlertID_ as ecs_id_t as ecs_id_t) {
         } else {
             __assert_fail(
                 b"ecs_has_id(world, parent, FLECS_IDEcsAlertID_)\0" as *const u8
@@ -2740,14 +2759,14 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
     let mut alert: *mut EcsAlert = ecs_ensure_id(
         world,
         parent,
-        FLECS_IDEcsAlertID_ as ecs_id_t,
+        FLECS_IDEcsAlertID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsAlert>() as size_t,
     ) as *mut EcsAlert;
     let mut poly: *const EcsPoly = ecs_get_id(
         world,
         parent,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
     ) as *const EcsPoly;
     if poly.is_null() {
@@ -2836,7 +2855,7 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
         ranges = ecs_ref_get_id(
             (*it).world,
             &raw mut (*alert).ranges,
-            FLECS_IDEcsMemberRangesID_ as ecs_id_t,
+            FLECS_IDEcsMemberRangesID_ as ecs_id_t as ecs_id_t,
         ) as *mut EcsMemberRanges;
     }
     let mut vars: *mut ecs_script_vars_t = ecs_script_vars_init((*it).stage);
@@ -2901,11 +2920,11 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
                             &raw mut (*timeout.offset(i as isize)).inactive_time
                                 as *const ::core::ffi::c_void,
                             &raw mut fresh8 as *const ::core::ffi::c_void,
-                            ::core::mem::size_of::<::core::ffi::c_float>(),
+                            ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
                         ) == 0 as ::core::ffi::c_int)
                         {
                             flecs_alerts_add_alert_to_src(world, e, parent, ai);
-                            ecs_remove_id(world, ai, EcsDisabled as ecs_id_t);
+                            ecs_remove_id(world, ai, EcsDisabled as ecs_id_t as ecs_id_t);
                         }
                         (*timeout.offset(i as isize)).inactive_time =
                             0 as ::core::ffi::c_int as ::core::ffi::c_float;
@@ -2928,11 +2947,11 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
                             &raw mut (*timeout.offset(i as isize)).inactive_time
                                 as *const ::core::ffi::c_void,
                             &raw mut fresh9 as *const ::core::ffi::c_void,
-                            ::core::mem::size_of::<::core::ffi::c_float>(),
+                            ::core::mem::size_of::<::core::ffi::c_float>() as size_t,
                         ) == 0 as ::core::ffi::c_int
                         {
                             flecs_alerts_remove_alert_from_src(world, e, parent);
-                            ecs_add_id(world, ai, EcsDisabled as ecs_id_t);
+                            ecs_add_id(world, ai, EcsDisabled as ecs_id_t as ecs_id_t);
                         }
                         let mut t: ::core::ffi::c_float =
                             (*timeout.offset(i as isize)).inactive_time;
@@ -2949,7 +2968,10 @@ unsafe extern "C" fn MonitorAlertInstances(mut it: *mut ecs_iter_t) {
                         14434620278749266018 => {}
                         _ => {
                             flecs_alerts_remove_alert_from_src(world, e, parent);
-                            ecs_map_remove(&raw mut (*alert).instances, e as ecs_map_key_t);
+                            ecs_map_remove(
+                                &raw mut (*alert).instances,
+                                e as ecs_map_key_t as ecs_map_key_t,
+                            );
                             ecs_delete(world, ai);
                         }
                     }
@@ -3125,7 +3147,7 @@ pub unsafe extern "C" fn ecs_alert_init(
     let mut alert: *mut EcsAlert = ecs_ensure_id(
         world,
         result,
-        FLECS_IDEcsAlertID_ as ecs_id_t,
+        FLECS_IDEcsAlertID_ as ecs_id_t as ecs_id_t,
         ::core::mem::size_of::<EcsAlert>() as size_t,
     ) as *mut EcsAlert;
     if alert.is_null() {
@@ -3318,7 +3340,7 @@ pub unsafe extern "C" fn ecs_alert_init(
                                 let mut member: *const EcsMember = ecs_get_id(
                                     world,
                                     (*alert).member,
-                                    FLECS_IDEcsMemberID_ as ecs_id_t,
+                                    FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
                                 )
                                     as *const EcsMember;
                                 if member.is_null() {
@@ -3347,7 +3369,7 @@ pub unsafe extern "C" fn ecs_alert_init(
                                     let mut pr: *const EcsPrimitive = ecs_get_id(
                                         world,
                                         (*member).type_0,
-                                        FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+                                        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
                                     )
                                         as *const EcsPrimitive;
                                     if pr.is_null() {
@@ -3363,7 +3385,7 @@ pub unsafe extern "C" fn ecs_alert_init(
                                     } else if !ecs_has_id(
                                         world,
                                         (*desc).member,
-                                        FLECS_IDEcsMemberRangesID_ as ecs_id_t,
+                                        FLECS_IDEcsMemberRangesID_ as ecs_id_t as ecs_id_t,
                                     ) {
                                         ecs_log_(
                                             -(3 as int32_t),
@@ -3404,7 +3426,8 @@ pub unsafe extern "C" fn ecs_alert_init(
                                                 (*alert).ranges = ecs_ref_init_id(
                                                     world,
                                                     (*desc).member,
-                                                    FLECS_IDEcsMemberRangesID_ as ecs_id_t,
+                                                    FLECS_IDEcsMemberRangesID_ as ecs_id_t
+                                                        as ecs_id_t,
                                                 );
                                                 (*alert).var_id = var_id;
                                                 current_block = 10369920510435091891;
@@ -3422,13 +3445,13 @@ pub unsafe extern "C" fn ecs_alert_init(
             match current_block {
                 9154127429590304175 => {}
                 _ => {
-                    ecs_modified_id(world, result, FLECS_IDEcsAlertID_ as ecs_id_t);
-                    ecs_add_id(world, result, FLECS_IDEcsMetricID_ as ecs_id_t);
+                    ecs_modified_id(world, result, FLECS_IDEcsAlertID_ as ecs_id_t as ecs_id_t);
+                    ecs_add_id(world, result, FLECS_IDEcsMetricID_ as ecs_id_t as ecs_id_t);
                     ecs_add_id(
                         world,
                         result,
                         ECS_PAIR
-                            | (EcsMetric << 32 as ::core::ffi::c_int)
+                            | ((EcsMetric as ecs_id_t) << 32 as ::core::ffi::c_int)
                                 .wrapping_add(EcsCounter as uint32_t as ecs_id_t),
                     );
                     severity = (*desc).severity;
@@ -3439,7 +3462,7 @@ pub unsafe extern "C" fn ecs_alert_init(
                         world,
                         result,
                         ECS_PAIR
-                            | (FLECS_IDEcsAlertID_ << 32 as ::core::ffi::c_int)
+                            | ((FLECS_IDEcsAlertID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                                 .wrapping_add(severity as uint32_t as ecs_id_t),
                     );
                     if !(*desc).doc_name.is_null() {
@@ -3541,7 +3564,9 @@ pub unsafe extern "C" fn ecs_get_alert_count(
         }
     };
     if !(alert == 0
-        || ecs_has_id(world, alert, FLECS_IDEcsAlertID_ as ecs_id_t) as ::core::ffi::c_int != 0)
+        || ecs_has_id(world, alert, FLECS_IDEcsAlertID_ as ecs_id_t as ecs_id_t)
+            as ::core::ffi::c_int
+            != 0)
     {
         ecs_assert_log_(
             2 as int32_t,
@@ -3556,7 +3581,9 @@ pub unsafe extern "C" fn ecs_get_alert_count(
     }
     '_c2rust_label_2: {
         if alert == 0
-            || ecs_has_id(world, alert, FLECS_IDEcsAlertID_ as ecs_id_t) as ::core::ffi::c_int != 0
+            || ecs_has_id(world, alert, FLECS_IDEcsAlertID_ as ecs_id_t as ecs_id_t)
+                as ::core::ffi::c_int
+                != 0
         {
         } else {
             __assert_fail(
@@ -3570,14 +3597,19 @@ pub unsafe extern "C" fn ecs_get_alert_count(
             );
         }
     };
-    let mut active: *const EcsAlertsActive =
-        ecs_get_id(world, entity, FLECS_IDEcsAlertsActiveID_ as ecs_id_t) as *const EcsAlertsActive;
+    let mut active: *const EcsAlertsActive = ecs_get_id(
+        world,
+        entity,
+        FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsAlertsActive;
     if active.is_null() {
         return 0 as int32_t;
     }
     if alert != 0 {
-        return (ecs_map_get(&raw const (*active).alerts, alert as ecs_map_key_t)
-            != NULL as *mut ecs_map_val_t) as ::core::ffi::c_int;
+        return (ecs_map_get(
+            &raw const (*active).alerts,
+            alert as ecs_map_key_t as ecs_map_key_t,
+        ) != NULL as *mut ecs_map_val_t) as ::core::ffi::c_int;
     }
     return if !(&raw const (*active).alerts).is_null() {
         (*active).alerts.count() as int32_t
@@ -3690,13 +3722,18 @@ pub unsafe extern "C" fn ecs_get_alert(
             );
         }
     };
-    let mut active: *const EcsAlertsActive =
-        ecs_get_id(world, entity, FLECS_IDEcsAlertsActiveID_ as ecs_id_t) as *const EcsAlertsActive;
+    let mut active: *const EcsAlertsActive = ecs_get_id(
+        world,
+        entity,
+        FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsAlertsActive;
     if active.is_null() {
         return 0 as ecs_entity_t;
     }
-    let mut ptr: *mut ecs_entity_t =
-        ecs_map_get(&raw const (*active).alerts, alert as ecs_map_key_t) as *mut ecs_entity_t;
+    let mut ptr: *mut ecs_entity_t = ecs_map_get(
+        &raw const (*active).alerts,
+        alert as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_entity_t;
     if !ptr.is_null() {
         return *ptr.offset(0 as ::core::ffi::c_int as isize);
     }
@@ -3844,7 +3881,7 @@ pub unsafe extern "C" fn FlecsAlertsImport(mut world: *mut ecs_world_t) {
         world,
         FLECS_IDEcsAlertID_,
         ECS_PAIR
-            | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsSymbol as uint32_t as ecs_id_t),
     );
     let mut desc_1: ecs_component_desc_t = ecs_component_desc_t {
@@ -4241,8 +4278,16 @@ pub unsafe extern "C" fn FlecsAlertsImport(mut world: *mut ecs_world_t) {
             );
         }
     };
-    ecs_add_id(world, FLECS_IDEcsAlertID_, EcsPairIsTag as ecs_id_t);
-    ecs_add_id(world, FLECS_IDEcsAlertID_, EcsExclusive as ecs_id_t);
+    ecs_add_id(
+        world,
+        FLECS_IDEcsAlertID_,
+        EcsPairIsTag as ecs_id_t as ecs_id_t,
+    );
+    ecs_add_id(
+        world,
+        FLECS_IDEcsAlertID_,
+        EcsExclusive as ecs_id_t as ecs_id_t,
+    );
     let mut fresh0: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: FLECS_IDEcsAlertInstanceID_,
         members: [

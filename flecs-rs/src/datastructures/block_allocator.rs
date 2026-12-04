@@ -240,7 +240,7 @@ unsafe extern "C" fn flecs_balloc_block(
     let mut block: *mut ecs_block_allocator_block_t =
         ecs_os_api.malloc_.expect("non-null function pointer")(
             ::core::mem::size_of::<ecs_block_allocator_block_t>() as ecs_size_t
-                + (*allocator).block_size as ecs_size_t,
+                + (*allocator).block_size as ecs_size_t as ecs_size_t,
         ) as *mut ecs_block_allocator_block_t;
     let mut first_chunk: *mut ecs_block_allocator_chunk_header_t =
         (block as uintptr_t).wrapping_add(
@@ -391,8 +391,9 @@ pub unsafe extern "C" fn flecs_balloc_w_dbg_info(
         return NULL;
     }
     if (*ba).chunks_per_block <= FLECS_MIN_CHUNKS_PER_BLOCK as int32_t {
-        result =
-            ecs_os_api.malloc_.expect("non-null function pointer")((*ba).data_size as ecs_size_t);
+        result = ecs_os_api.malloc_.expect("non-null function pointer")(
+            (*ba).data_size as ecs_size_t as ecs_size_t,
+        );
         return result;
     }
     if (*ba).head.is_null() {
@@ -517,7 +518,7 @@ pub unsafe extern "C" fn flecs_brealloc_w_dbg_info(
     }
     result = flecs_balloc_w_dbg_info(dst, type_name);
     if !result.is_null() && !src.is_null() {
-        let mut size: ecs_size_t = (*src).data_size as ecs_size_t;
+        let mut size: ecs_size_t = (*src).data_size as ecs_size_t as ecs_size_t;
         if (*dst).data_size < size {
             size = (*dst).data_size as ecs_size_t;
         }

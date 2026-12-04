@@ -2129,7 +2129,7 @@ unsafe extern "C" fn flecs_inc_observer_count(
             world,
             parent_event,
             parent_er,
-            FLECS_IDEcsParentID_ as ecs_id_t,
+            FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
             value,
             up_notify,
         );
@@ -2146,7 +2146,7 @@ unsafe extern "C" fn flecs_observer_id(mut id: ecs_id_t) -> ecs_id_t {
             == EcsAny
         {
             id = ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int)
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(id as uint32_t as ecs_id_t);
         }
         if id as uint32_t as ecs_entity_t == EcsAny {
@@ -2201,11 +2201,11 @@ unsafe extern "C" fn flecs_observer_update_id(
                 ecs_map_init_if(observers, &raw mut (*world).allocator);
                 ecs_map_insert(
                     observers,
-                    (*impl_0).id as ecs_map_key_t,
+                    (*impl_0).id as ecs_map_key_t as ecs_map_key_t,
                     o as uintptr_t as ecs_map_val_t,
                 );
             } else {
-                ecs_map_remove(observers, (*impl_0).id as ecs_map_key_t);
+                ecs_map_remove(observers, (*impl_0).id as ecs_map_key_t as ecs_map_key_t);
                 if if !observers.is_null() {
                     (*observers).count() as ::core::ffi::c_int
                 } else {
@@ -2222,7 +2222,7 @@ unsafe extern "C" fn flecs_observer_update_id(
                     event,
                     er,
                     ECS_PAIR
-                        | (trav << 32 as ::core::ffi::c_int)
+                        | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                     delta,
                     up_notify,
@@ -2273,7 +2273,7 @@ unsafe extern "C" fn flecs_observer_update_registration(
             world,
             o,
             0 as size_t,
-            FLECS_IDEcsParentID_ as ecs_id_t,
+            FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
             delta,
         );
         flecs_observer_update_id(
@@ -2281,7 +2281,7 @@ unsafe extern "C" fn flecs_observer_update_registration(
             o,
             0 as size_t,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             delta,
         );
@@ -2394,7 +2394,7 @@ unsafe extern "C" fn flecs_observer_query_has_range(
                     & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
                     >> 32 as ::core::ffi::c_int) as uint32_t as uint64_t
             } else {
-                event_id as uint64_t
+                event_id as uint64_t as uint64_t
             },
         ) as ecs_entity_t;
         if first == 0 {
@@ -3772,7 +3772,7 @@ unsafe extern "C" fn flecs_multi_observer_init(
                             || oper as ::core::ffi::c_int == EcsOrFrom as ::core::ffi::c_int
                         {
                             let mut type_0: *const ecs_type_t =
-                                ecs_get_type(world, id as ecs_entity_t);
+                                ecs_get_type(world, id as ecs_entity_t as ecs_entity_t);
                             if !type_0.is_null() {
                                 let mut ti: int32_t = 0;
                                 let mut ti_count: int32_t = (*type_0).count;
@@ -4610,7 +4610,7 @@ pub unsafe extern "C" fn ecs_observer_init(
                 }
             };
             (*poly).poly = o_0 as *mut ::core::ffi::c_void;
-            if ecs_has_id(world, entity, EcsDisabled as ecs_id_t) {
+            if ecs_has_id(world, entity, EcsDisabled as ecs_id_t as ecs_id_t) {
                 flecs_observer_set_disable_bit(
                     world,
                     entity,
@@ -5051,7 +5051,7 @@ pub unsafe extern "C" fn flecs_observer_set_disable_bit(
         world,
         e,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsObserver as uint32_t as ecs_id_t),
     ) as *const EcsPoly;
     if poly.is_null() || (*poly).poly.is_null() {
@@ -5147,7 +5147,8 @@ unsafe extern "C" fn flecs_observer_disable_module(
         let mut table: *mut ecs_table_t = child_it.table;
         let mut table_disabled: bool = (*table).flags & EcsTableIsDisabled as ecs_flags32_t != 0;
         let mut i: int32_t = 0;
-        if ecs_table_has_id(world, table, EcsModule as ecs_id_t) as ::core::ffi::c_int != 0
+        if ecs_table_has_id(world, table, EcsModule as ecs_id_t as ecs_id_t) as ::core::ffi::c_int
+            != 0
             && !table_disabled
         {
             i = 0 as ::core::ffi::c_int as int32_t;
@@ -5160,7 +5161,7 @@ unsafe extern "C" fn flecs_observer_disable_module(
                 i += 1;
             }
         } else {
-            if !ecs_table_has_id(world, table, EcsObserver as ecs_id_t) {
+            if !ecs_table_has_id(world, table, EcsObserver as ecs_id_t as ecs_id_t) {
                 continue;
             }
             i = 0 as ::core::ffi::c_int as int32_t;
@@ -5185,8 +5186,9 @@ pub unsafe extern "C" fn flecs_observer_table_disable(
     mut should_disable: bool,
 ) {
     let mut is_module: bool = (*table).flags & EcsTableHasModule as ecs_flags32_t != 0
-        && ecs_table_has_id(world, table, EcsModule as ecs_id_t) as ::core::ffi::c_int != 0;
-    if !is_module && !ecs_table_has_id(world, table, EcsObserver as ecs_id_t) {
+        && ecs_table_has_id(world, table, EcsModule as ecs_id_t as ecs_id_t) as ::core::ffi::c_int
+            != 0;
+    if !is_module && !ecs_table_has_id(world, table, EcsObserver as ecs_id_t as ecs_id_t) {
         return;
     }
     let mut entities: *const ecs_entity_t = (ecs_table_entities

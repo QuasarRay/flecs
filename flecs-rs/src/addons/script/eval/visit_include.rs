@@ -2041,7 +2041,7 @@ unsafe extern "C" fn flecs_script_include_node(
         let mut sc: *const EcsScript = ecs_get_id(
             (*v).world,
             (*v).script_entity,
-            FLECS_IDEcsScriptID_ as ecs_id_t,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsScript;
         if !sc.is_null() && !(*sc).filename.is_null() {
             script_name = (*sc).filename;
@@ -2076,7 +2076,11 @@ unsafe extern "C" fn flecs_script_include_node(
             false_0 != 0,
         );
         let mut existing_script: *const EcsScript = if existing != 0 {
-            ecs_get_id((*v).world, existing, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript
+            ecs_get_id(
+                (*v).world,
+                existing,
+                FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
+            ) as *const EcsScript
         } else {
             ::core::ptr::null::<EcsScript>()
         };
@@ -2097,8 +2101,11 @@ unsafe extern "C" fn flecs_script_include_node(
                 false_0 != 0,
             );
             existing_script = if existing != 0 {
-                ecs_get_id((*v).world, existing, FLECS_IDEcsScriptID_ as ecs_id_t)
-                    as *const EcsScript
+                ecs_get_id(
+                    (*v).world,
+                    existing,
+                    FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
+                ) as *const EcsScript
             } else {
                 ::core::ptr::null::<EcsScript>()
             };
@@ -2147,7 +2154,8 @@ unsafe extern "C" fn flecs_script_include_node(
                 result = -(1 as ::core::ffi::c_int);
             } else {
                 let mut sc_0: *const EcsScript =
-                    ecs_get_id((*v).world, e, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+                    ecs_get_id((*v).world, e, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t)
+                        as *const EcsScript;
                 if !sc_0.is_null() && !(*sc_0).error.is_null() {
                     flecs_script_eval_error_(
                         v,

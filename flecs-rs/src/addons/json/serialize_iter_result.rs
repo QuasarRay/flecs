@@ -1895,7 +1895,7 @@ pub unsafe extern "C" fn flecs_json_serialize_matches(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
     );
     if !cr.is_null() {
@@ -2052,7 +2052,7 @@ pub unsafe extern "C" fn flecs_json_serialize_refs(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (relationship << 32 as ::core::ffi::c_int)
+            | ((relationship as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(entity as uint32_t as ecs_id_t),
     );
     if !cr.is_null() {
@@ -2107,7 +2107,8 @@ unsafe extern "C" fn flecs_json_serialize_entity_alerts(
     while ecs_map_next(&raw mut it) {
         flecs_json_next(buf);
         flecs_json_object_push(buf);
-        let mut ai: ecs_entity_t = *it.res.offset(1 as ::core::ffi::c_int as isize) as ecs_entity_t;
+        let mut ai: ecs_entity_t =
+            *it.res.offset(1 as ::core::ffi::c_int as isize) as ecs_entity_t as ecs_entity_t;
         let mut alert_name: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
             0 as ecs_entity_t,
@@ -2128,9 +2129,11 @@ unsafe extern "C" fn flecs_json_serialize_entity_alerts(
         let mut severity_id: ecs_entity_t =
             ecs_get_target(world, ai, FLECS_IDEcsAlertID_, 0 as int32_t);
         let mut severity: *const ::core::ffi::c_char = ecs_get_name(world, severity_id);
-        let mut alert: *const EcsAlertInstance =
-            ecs_get_id(world, ai, FLECS_IDEcsAlertInstanceID_ as ecs_id_t)
-                as *const EcsAlertInstance;
+        let mut alert: *const EcsAlertInstance = ecs_get_id(
+            world,
+            ai,
+            FLECS_IDEcsAlertInstanceID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsAlertInstance;
         if !alert.is_null() {
             if !(*alert).message.is_null() {
                 flecs_json_membern(
@@ -2183,7 +2186,7 @@ unsafe extern "C" fn flecs_json_serialize_children_alerts(
         terms: [
             ecs_term_t {
                 id: ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(entity as uint32_t as ecs_id_t),
                 src: ecs_term_ref_t {
                     id: 0,
@@ -2853,7 +2856,7 @@ unsafe extern "C" fn flecs_json_serialize_children_alerts(
         let mut alerts: *mut EcsAlertsActive = ecs_table_get_id(
             world,
             it.table,
-            FLECS_IDEcsAlertsActiveID_ as ecs_id_t,
+            FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
             it.offset,
         ) as *mut EcsAlertsActive;
         let mut i: int32_t = 0;
@@ -2908,8 +2911,11 @@ pub unsafe extern "C" fn flecs_json_serialize_alerts(
             as int32_t,
     );
     flecs_json_array_push(buf);
-    let mut alerts: *const EcsAlertsActive =
-        ecs_get_id(world, entity, FLECS_IDEcsAlertsActiveID_ as ecs_id_t) as *const EcsAlertsActive;
+    let mut alerts: *const EcsAlertsActive = ecs_get_id(
+        world,
+        entity,
+        FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsAlertsActive;
     if !alerts.is_null() {
         flecs_json_serialize_entity_alerts(world, buf, entity, alerts, true_0 != 0);
     }
@@ -2954,8 +2960,11 @@ pub unsafe extern "C" fn flecs_json_serialize_get_value_ctx(
             return false_0 != 0;
         }
         (*ctx).type_0 = type_0;
-        (*ctx).ser = ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer;
+        (*ctx).ser = ecs_get_id(
+            world,
+            type_0,
+            FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsTypeSerializer;
         if (*ctx).ser.is_null() {
             return false_0 != 0;
         }
@@ -3476,7 +3485,7 @@ pub unsafe extern "C" fn flecs_json_serialize_iter_result(
                     (*it).stage,
                     (*it).table,
                     ECS_PAIR
-                        | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsName as uint32_t as ecs_id_t),
                     (*it).offset,
                 ) as *const EcsIdentifier;
@@ -3485,7 +3494,7 @@ pub unsafe extern "C" fn flecs_json_serialize_iter_result(
                 this_data.parents = ecs_table_get_id(
                     (*it).stage,
                     (*it).table,
-                    FLECS_IDEcsParentID_ as ecs_id_t,
+                    FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
                     (*it).offset,
                 ) as *const EcsParent;
             }
@@ -3494,7 +3503,7 @@ pub unsafe extern "C" fn flecs_json_serialize_iter_result(
                     (*it).stage,
                     (*it).table,
                     ECS_PAIR
-                        | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsName as uint32_t as ecs_id_t),
                     (*it).offset,
                 ) as *const EcsDocDescription;
@@ -3502,7 +3511,7 @@ pub unsafe extern "C" fn flecs_json_serialize_iter_result(
                     (*it).stage,
                     (*it).table,
                     ECS_PAIR
-                        | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsDocBrief as uint32_t as ecs_id_t),
                     (*it).offset,
                 ) as *const EcsDocDescription;
@@ -3510,7 +3519,7 @@ pub unsafe extern "C" fn flecs_json_serialize_iter_result(
                     (*it).stage,
                     (*it).table,
                     ECS_PAIR
-                        | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsDocDetail as uint32_t as ecs_id_t),
                     (*it).offset,
                 ) as *const EcsDocDescription;
@@ -3518,7 +3527,7 @@ pub unsafe extern "C" fn flecs_json_serialize_iter_result(
                     (*it).stage,
                     (*it).table,
                     ECS_PAIR
-                        | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsDocColor as uint32_t as ecs_id_t),
                     (*it).offset,
                 ) as *const EcsDocDescription;
@@ -3526,13 +3535,17 @@ pub unsafe extern "C" fn flecs_json_serialize_iter_result(
                     (*it).stage,
                     (*it).table,
                     ECS_PAIR
-                        | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsDocLink as uint32_t as ecs_id_t),
                     (*it).offset,
                 ) as *const EcsDocDescription;
             }
             if !(*it).table.is_null() && FLECS_IDEcsAlertsActiveID_ != 0 as ecs_entity_t {
-                if ecs_table_has_id(world, table, FLECS_IDEcsAlertsActiveID_ as ecs_id_t) {
+                if ecs_table_has_id(
+                    world,
+                    table,
+                    FLECS_IDEcsAlertsActiveID_ as ecs_id_t as ecs_id_t,
+                ) {
                     this_data.has_alerts = true_0 != 0;
                 }
             }

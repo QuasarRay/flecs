@@ -1739,8 +1739,11 @@ unsafe extern "C" fn flecs_type_to_script_is_unsigned(
     mut world: *const ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> bool {
-    let mut p: *const EcsPrimitive =
-        ecs_get_id(world, type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut p: *const EcsPrimitive = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     if p.is_null() {
         return false_0 != 0;
     }
@@ -1761,7 +1764,7 @@ unsafe extern "C" fn flecs_type_to_script_struct(
     mut buf: *mut ecs_strbuf_t,
 ) -> ::core::ffi::c_int {
     let mut st: *const EcsStruct =
-        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct;
     if st.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -1796,7 +1799,7 @@ unsafe extern "C" fn flecs_type_to_script_struct(
     let mut first: int32_t = 0 as int32_t;
     let mut base: ecs_entity_t = ecs_get_target(world, type_0, EcsIsA, 0 as int32_t);
     let mut base_st: *const EcsStruct = if base != 0 {
-        ecs_get_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct
+        ecs_get_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t) as *const EcsStruct
     } else {
         ::core::ptr::null::<EcsStruct>()
     };
@@ -1868,8 +1871,11 @@ unsafe extern "C" fn flecs_type_to_script_constants(
     mut buf: *mut ecs_strbuf_t,
     mut is_bitmask: bool,
 ) -> ::core::ffi::c_int {
-    let mut c: *const EcsConstants =
-        ecs_get_id(world, type_0, FLECS_IDEcsConstantsID_ as ecs_id_t) as *const EcsConstants;
+    let mut c: *const EcsConstants = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsConstants;
     if c.is_null() {
         ecs_log_(
             -(3 as int32_t),
@@ -1890,7 +1896,7 @@ unsafe extern "C" fn flecs_type_to_script_constants(
     let mut underlying: ecs_entity_t = 0 as ecs_entity_t;
     if !is_bitmask {
         let mut e: *const EcsEnum =
-            ecs_get_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t) as *const EcsEnum;
+            ecs_get_id(world, type_0, FLECS_IDEcsEnumID_ as ecs_id_t as ecs_id_t) as *const EcsEnum;
         underlying = if !e.is_null() {
             (*e).underlying_type
         } else {
@@ -1931,7 +1937,7 @@ unsafe extern "C" fn flecs_type_to_script_constants(
             ecs_strbuf_append(
                 buf,
                 b": %lu\0" as *const u8 as *const ::core::ffi::c_char,
-                (*bc).value,
+                (*bc).value as uint64_t,
             );
         } else if is_unsigned {
             ecs_strbuf_append(
@@ -1975,7 +1981,7 @@ unsafe extern "C" fn flecs_type_to_script_decl(
     mut buf: *mut ecs_strbuf_t,
 ) -> ::core::ffi::c_int {
     let mut t: *const EcsType =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if t.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2006,7 +2012,8 @@ unsafe extern "C" fn flecs_type_to_script_decl(
         1 => return flecs_type_to_script_constants(world, type_0, buf, true_0 != 0),
         5 => {
             let mut v: *const EcsVector =
-                ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t) as *const EcsVector;
+                ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsVector;
             ecs_strbuf_append(
                 buf,
                 b"vector %s(type: \0" as *const u8 as *const ::core::ffi::c_char,
@@ -2018,7 +2025,8 @@ unsafe extern "C" fn flecs_type_to_script_decl(
         }
         4 => {
             let mut a: *const EcsArray =
-                ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
+                ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsArray;
             ecs_strbuf_append(
                 buf,
                 b"array %s(type: \0" as *const u8 as *const ::core::ffi::c_char,
@@ -2034,7 +2042,8 @@ unsafe extern "C" fn flecs_type_to_script_decl(
         }
         7 => {
             let mut m: *const EcsMap =
-                ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t) as *const EcsMap;
+                ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsMap;
             ecs_strbuf_append(
                 buf,
                 b"map %s(key_type: \0" as *const u8 as *const ::core::ffi::c_char,
@@ -2129,7 +2138,7 @@ unsafe extern "C" fn flecs_type_to_script_dep(
         return 0 as ::core::ffi::c_int;
     }
     let mut t: *const EcsType =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if t.is_null()
         || (*t).kind as ::core::ffi::c_uint
             == EcsPrimitiveType as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -2163,7 +2172,7 @@ unsafe extern "C" fn flecs_type_to_script_visit(
     ) as *mut ecs_entity_t)
         .offset(0 as ::core::ffi::c_int as isize) = type_0;
     let mut t: *const EcsType =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t) as *const EcsType;
     if t.is_null() {
         ecs_log_(
             -(3 as int32_t),
@@ -2186,14 +2195,16 @@ unsafe extern "C" fn flecs_type_to_script_visit(
         3 => {
             let mut base: ecs_entity_t = ecs_get_target(world, type_0, EcsIsA, 0 as int32_t);
             if base != 0
-                && ecs_has_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t) as ::core::ffi::c_int
+                && ecs_has_id(world, base, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t)
+                    as ::core::ffi::c_int
                     != 0
                 && flecs_type_to_script_dep(world, base, visited, buf) != 0
             {
                 return -(1 as ::core::ffi::c_int);
             }
             let mut st: *const EcsStruct =
-                ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
+                ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsStruct;
             let mut members: *const ecs_member_t =
                 ecs_vec_first(&raw const (*st).members) as *const ecs_member_t;
             count = ecs_vec_count(&raw const (*st).members);
@@ -2213,21 +2224,24 @@ unsafe extern "C" fn flecs_type_to_script_visit(
         }
         5 => {
             deps[0 as ::core::ffi::c_int as usize] =
-                (*(ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t)
+                (*(ecs_get_id(world, type_0, FLECS_IDEcsVectorID_ as ecs_id_t as ecs_id_t)
                     as *const EcsVector))
                     .type_0;
         }
         4 => {
             deps[0 as ::core::ffi::c_int as usize] =
-                (*(ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray))
+                (*(ecs_get_id(world, type_0, FLECS_IDEcsArrayID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsArray))
                     .type_0;
         }
         7 => {
             deps[0 as ::core::ffi::c_int as usize] =
-                (*(ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t) as *const EcsMap))
+                (*(ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsMap))
                     .key_type;
             deps[1 as ::core::ffi::c_int as usize] =
-                (*(ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t) as *const EcsMap))
+                (*(ecs_get_id(world, type_0, FLECS_IDEcsMapID_ as ecs_id_t as ecs_id_t)
+                    as *const EcsMap))
                     .type_0;
         }
         0 | 1 | 2 | 6 | 8 | _ => {}

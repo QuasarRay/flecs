@@ -2006,7 +2006,10 @@ pub unsafe extern "C" fn flecs_entity_remove_non_fragmenting(
             }
         };
         if !(*cur).sparse.is_null() && !ecs_id_is_wildcard((*cur).id) {
-            if flecs_sparse_has((*cur).sparse as *const ecs_sparse_t, e as uint64_t) {
+            if flecs_sparse_has(
+                (*cur).sparse as *const ecs_sparse_t,
+                e as uint64_t as uint64_t,
+            ) {
                 let mut type_0: ecs_type_t = ecs_type_t {
                     array: &raw mut (*cur).id,
                     count: 1 as int32_t,

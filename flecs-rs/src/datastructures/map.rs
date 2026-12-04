@@ -556,20 +556,22 @@ unsafe extern "C" fn flecs_map_rehash(mut map: *mut ecs_map_t, mut count: int32_
     let mut buckets: *mut ecs_bucket_t = (*map).buckets;
     let mut b: *mut ecs_bucket_t = ::core::ptr::null_mut::<ecs_bucket_t>();
     let mut end: *mut ecs_bucket_t = (buckets as uintptr_t).wrapping_add(
-        (::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t * old_count as ecs_size_t)
-            as uintptr_t,
+        (::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t
+            * old_count as ecs_size_t as ecs_size_t) as uintptr_t,
     ) as *mut ::core::ffi::c_void as *mut ecs_bucket_t;
     (*map).buckets = (if !(*map).allocator.is_null() {
         flecs_bcalloc_w_dbg_info(
             flecs_allocator_get(
                 (*map).allocator as *mut ecs_allocator_t,
-                ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t * count as ecs_size_t,
+                ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t
+                    * count as ecs_size_t as ecs_size_t,
             ),
             b"ecs_bucket_t\0" as *const u8 as *const ::core::ffi::c_char,
         )
     } else {
         ecs_os_api.calloc_.expect("non-null function pointer")(
-            ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t * count as ecs_size_t,
+            ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t
+                * count as ecs_size_t as ecs_size_t,
         ) as *mut ecs_bucket_t as *mut ::core::ffi::c_void
     }) as *mut ecs_bucket_t;
     (*map).bucket_count = count;
@@ -598,7 +600,8 @@ unsafe extern "C" fn flecs_map_rehash(mut map: *mut ecs_map_t, mut count: int32_
             if !buckets.is_null() {
                 flecs_allocator_get(
                     (*map).allocator as *mut ecs_allocator_t,
-                    ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t * old_count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t
+                        * old_count as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -664,7 +667,7 @@ pub unsafe extern "C" fn ecs_map_fini(mut map: *mut ecs_map_t) {
                 flecs_allocator_get(
                     a,
                     ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t
-                        * (*map).bucket_count as ecs_size_t,
+                        * (*map).bucket_count as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -857,7 +860,8 @@ pub unsafe extern "C" fn ecs_map_clear(mut map: *mut ecs_map_t) {
             if !(*map).buckets.is_null() {
                 flecs_allocator_get(
                     (*map).allocator as *mut ecs_allocator_t,
-                    ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t * count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_bucket_t>() as ecs_size_t
+                        * count as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -1067,8 +1071,8 @@ pub unsafe extern "C" fn ecs_map_copy(mut dst: *mut ecs_map_t, mut src: *const e
     while ecs_map_next(&raw mut it) {
         ecs_map_insert(
             dst,
-            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t,
-            *it.res.offset(1 as ::core::ffi::c_int as isize) as ecs_map_val_t,
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t,
+            *it.res.offset(1 as ::core::ffi::c_int as isize) as ecs_map_val_t as ecs_map_val_t,
         );
     }
 }

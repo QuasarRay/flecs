@@ -1649,7 +1649,9 @@ unsafe extern "C" fn flecs_query_build_down_cache(
 ) {
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
-        ECS_PAIR | (trav << 32 as ::core::ffi::c_int).wrapping_add(entity as uint32_t as ecs_id_t),
+        ECS_PAIR
+            | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(entity as uint32_t as ecs_id_t),
     );
     if cr.is_null() {
         return;
@@ -1758,8 +1760,10 @@ unsafe extern "C" fn flecs_query_build_up_cache(
         (*el).entity = second;
         (*el).tr = (*(*table).__0).records.offset(i as isize) as *mut ecs_table_record_t;
         (*el).cr = ::core::ptr::null_mut::<ecs_component_record_t>();
-        let mut r: *mut ecs_record_t =
-            flecs_entity_index_get_any(&raw mut (*world).store.entity_index, second as uint64_t);
+        let mut r: *mut ecs_record_t = flecs_entity_index_get_any(
+            &raw mut (*world).store.entity_index,
+            second as uint64_t as uint64_t,
+        );
         if !(*r).table.is_null() {
             let mut r_tr: *const ecs_table_record_t =
                 flecs_component_get_table((*cache).cr, (*r).table);
@@ -1799,7 +1803,8 @@ pub unsafe extern "C" fn flecs_query_get_trav_down_cache(
 ) {
     if (*cache).id
         != ECS_PAIR
-            | (trav << 32 as ::core::ffi::c_int).wrapping_add(entity as uint32_t as ecs_id_t)
+            | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(entity as uint32_t as ecs_id_t)
         || (*cache).up as ::core::ffi::c_int != 0
     {
         let mut world: *mut ecs_world_t = (*(*ctx).it).world;
@@ -1811,7 +1816,8 @@ pub unsafe extern "C" fn flecs_query_get_trav_down_cache(
         );
         flecs_query_build_down_cache(world, a, ctx, cache, trav, entity);
         (*cache).id = ECS_PAIR
-            | (trav << 32 as ::core::ffi::c_int).wrapping_add(entity as uint32_t as ecs_id_t);
+            | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(entity as uint32_t as ecs_id_t);
         (*cache).up = false_0 != 0;
     }
 }
@@ -1852,13 +1858,13 @@ pub unsafe extern "C" fn flecs_query_get_trav_up_cache(
     if cr.is_null()
         || (*cr).id
             != ECS_PAIR
-                | (trav << 32 as ::core::ffi::c_int)
+                | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
     {
         (*cache).cr = flecs_components_get(
             world,
             ECS_PAIR
-                | (trav << 32 as ::core::ffi::c_int)
+                | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         );
         cr = (*cache).cr;

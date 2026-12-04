@@ -3053,7 +3053,13 @@ unsafe extern "C" fn flecs_script_type_find(
         if next.is_null() {
             let mut parent: ecs_entity_t = flecs_script_symbol_entity((*t).v, (*entity).slot);
             if parent != 0 {
-                next = flecs_script_type_find_in(t, parent as uint64_t, false_0 != 0, name, length);
+                next = flecs_script_type_find_in(
+                    t,
+                    parent as uint64_t as uint64_t,
+                    false_0 != 0,
+                    name,
+                    length,
+                );
             }
         }
         entity = next;
@@ -3414,13 +3420,13 @@ unsafe extern "C" fn flecs_script_type_check_expr(
             && ((ecs_get_id(
                 (*v).world,
                 expected_type,
-                FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+                FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
             ) as *const EcsPrimitive)
                 .is_null()
                 || (ecs_get_id(
                     (*v).world,
                     (**expr_ptr.offset(0 as ::core::ffi::c_int as isize)).type_0,
-                    FLECS_IDEcsPrimitiveID_ as ecs_id_t,
+                    FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
                 ) as *const EcsPrimitive)
                     .is_null())
         {
@@ -3629,7 +3635,7 @@ unsafe extern "C" fn flecs_script_type_id_elem(
     {
         if from != 0 {
             let mut parent_str: *mut ::core::ffi::c_char =
-                ecs_id_str((*(*t).v).world, from as ecs_id_t);
+                ecs_id_str((*(*t).v).world, from as ecs_id_t as ecs_id_t);
             flecs_script_eval_error_(
                 (*t).v,
                 node as *const ecs_script_node_t,
@@ -3853,11 +3859,11 @@ unsafe extern "C" fn flecs_script_type_id(
         if first != 0 && second != 0 {
             (*id).eval = (*id).flag
                 | (ECS_PAIR
-                    | (first << 32 as ::core::ffi::c_int)
+                    | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(second as uint32_t as ecs_id_t));
         }
     } else if first != 0 {
-        (*id).eval = (*id).flag | first as ecs_id_t;
+        (*id).eval = (*id).flag | first as ecs_id_t as ecs_id_t;
     }
     return 0 as ::core::ffi::c_int;
 }
@@ -4064,7 +4070,7 @@ unsafe extern "C" fn flecs_script_type_component_type(
         && ecs_has_id(
             (*(*t).v).world,
             candidates[0 as ::core::ffi::c_int as usize],
-            EcsPairIsTag as ecs_id_t,
+            EcsPairIsTag as ecs_id_t as ecs_id_t,
         ) as ::core::ffi::c_int
             != 0
     {
@@ -4074,7 +4080,7 @@ unsafe extern "C" fn flecs_script_type_component_type(
     while i < 2 as int32_t {
         if !(candidates[i as usize] == 0) {
             let mut ti: *const ecs_type_info_t =
-                ecs_get_type_info((*(*t).v).world, candidates[i as usize]);
+                ecs_get_type_info((*(*t).v).world, candidates[i as usize] as ecs_id_t);
             if !ti.is_null() {
                 return (*ti).component;
             }
@@ -4290,7 +4296,11 @@ unsafe extern "C" fn flecs_script_type_visitor_expr(
         || (*node).id.eval == FLECS_IDEcsMapID_
         || (*node).id.eval == FLECS_IDEcsPrimitiveID_
     {
-        return flecs_script_type_meta_type_expr(t, (*node).expr, (*node).id.eval as ecs_entity_t);
+        return flecs_script_type_meta_type_expr(
+            t,
+            (*node).expr,
+            (*node).id.eval as ecs_entity_t as ecs_entity_t,
+        );
     }
     return 0 as ::core::ffi::c_int;
 }
@@ -4462,8 +4472,8 @@ unsafe extern "C" fn flecs_script_type_component(
         && (*node).id.eval != 0
         && ecs_has_id(
             (*(*t).v).world,
-            (*node).id.eval as ecs_entity_t,
-            FLECS_IDEcsScriptVisitorID_ as ecs_id_t,
+            (*node).id.eval as ecs_entity_t as ecs_entity_t,
+            FLECS_IDEcsScriptVisitorID_ as ecs_id_t as ecs_id_t,
         ) as ::core::ffi::c_int
             != 0
     {
@@ -4480,7 +4490,7 @@ unsafe extern "C" fn flecs_script_type_component(
     }
     let mut component_type: ecs_entity_t = flecs_script_type_component_type(t, node);
     if component_type == 0
-        || ecs_get_type_info((*(*t).v).world, component_type as ecs_id_t).is_null()
+        || ecs_get_type_info((*(*t).v).world, component_type as ecs_id_t as ecs_id_t).is_null()
     {
         if (*(*(*t).v).base.script).skip_unknown {
             flecs_script_skip_unknown_warn(
@@ -4739,7 +4749,7 @@ unsafe extern "C" fn flecs_script_type_const(
         return -(1 as ::core::ffi::c_int);
     }
     (*var).value.type_0 = type_0;
-    (*var).type_info = ecs_get_type_info((*(*t).v).world, type_0 as ecs_id_t);
+    (*var).type_info = ecs_get_type_info((*(*t).v).world, type_0 as ecs_id_t as ecs_id_t);
     (*var).is_const = true_0 != 0;
     (*node).sp = (*var).sp;
     if (*node).is_await {
@@ -4832,8 +4842,11 @@ unsafe extern "C" fn flecs_script_type_template_var(
         type_0 = FLECS_IDecs_script_template_ref_tID_;
     } else if (*node).type_is_template {
         if type_0 != 0
-            && ecs_has_id((*(*t).v).world, type_0, FLECS_IDEcsStructID_ as ecs_id_t)
-                as ::core::ffi::c_int
+            && ecs_has_id(
+                (*(*t).v).world,
+                type_0,
+                FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+            ) as ::core::ffi::c_int
                 != 0
         {
             (*node).eval_interface = type_0;
@@ -4853,7 +4866,7 @@ unsafe extern "C" fn flecs_script_type_template_var(
     if (*node).type_is_vector {
         type_0 = flecs_script_vector_type((*(*t).v).world, FLECS_IDecs_script_template_ref_tID_);
     }
-    if type_0 != 0 && ecs_get_type_info((*(*t).v).world, type_0 as ecs_id_t).is_null() {
+    if type_0 != 0 && ecs_get_type_info((*(*t).v).world, type_0 as ecs_id_t as ecs_id_t).is_null() {
         flecs_script_eval_error_(
             (*t).v,
             node as *const ecs_script_node_t,
@@ -5295,7 +5308,7 @@ unsafe extern "C" fn flecs_script_type_function(
                 (*var).value.type_0 = (*params.offset(i as isize)).eval_type;
                 (*var).type_info = ecs_get_type_info(
                     (*(*t).v).world,
-                    (*params.offset(i as isize)).eval_type as ecs_id_t,
+                    (*params.offset(i as isize)).eval_type as ecs_id_t as ecs_id_t,
                 );
                 i += 1;
             }
@@ -5532,14 +5545,14 @@ unsafe extern "C" fn flecs_script_type_entity(
         && ecs_has_id(
             (*(*t).v).world,
             (*node).eval_kind,
-            FLECS_IDEcsScriptVisitorID_ as ecs_id_t,
+            FLECS_IDEcsScriptVisitorID_ as ecs_id_t as ecs_id_t,
         ) as ::core::ffi::c_int
             != 0;
     if (*node).is_type {
         let mut script: *const EcsScript = ecs_get_id(
             (*(*t).v).world,
             (*node).eval_kind,
-            FLECS_IDEcsScriptID_ as ecs_id_t,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsScript;
         if !script.is_null() && !(*script).template_.is_null() {
             (*node).is_type = false_0 != 0;
@@ -5721,7 +5734,11 @@ unsafe extern "C" fn flecs_script_type_module(
         (*(*t).v).parent = old_parent;
         return -(1 as ::core::ffi::c_int);
     }
-    ecs_add_id((*(*t).v).world, (*node).eval, EcsModule as ecs_id_t);
+    ecs_add_id(
+        (*(*t).v).world,
+        (*node).eval,
+        EcsModule as ecs_id_t as ecs_id_t,
+    );
     (*(*t).v).module = (*node).eval;
     (*(*t).v).parent = (*node).eval;
     flecs_script_symbol_set((*t).v, (*node).symbol, (*node).eval);
@@ -5765,7 +5782,7 @@ unsafe extern "C" fn flecs_script_type_using(
                 flecs_allocator_get(
                     a,
                     ::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t
-                        * (len as ecs_size_t + 1 as ecs_size_t),
+                        * (len as ecs_size_t as ecs_size_t + 1 as ecs_size_t),
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -5867,8 +5884,11 @@ unsafe extern "C" fn flecs_script_type_while(
         return -(1 as ::core::ffi::c_int);
     }
     if expr_result == 0 && type_0 != 0 {
-        let mut type_ptr: *const EcsType =
-            ecs_get_id((*(*t).v).world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
+        let mut type_ptr: *const EcsType = ecs_get_id(
+            (*(*t).v).world,
+            type_0,
+            FLECS_IDEcsTypeID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsType;
         if type_ptr.is_null()
             || (*type_ptr).kind as ::core::ffi::c_uint
                 != EcsPrimitiveType as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -5902,8 +5922,11 @@ unsafe extern "C" fn flecs_script_type_is_number(
     mut world: *const ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> bool {
-    let mut p: *const EcsPrimitive =
-        ecs_get_id(world, type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut p: *const EcsPrimitive = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     return !p.is_null()
         && (*p).kind as ::core::ffi::c_uint
             != EcsString as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -5971,9 +5994,11 @@ unsafe extern "C" fn flecs_script_type_assign(
                 && (*members.offset(i as isize)).is_mut as ::core::ffi::c_int != 0
             {
                 component = (*template).muts.type_0;
-                let mut st: *const EcsStruct =
-                    ecs_get_id((*v).world, component, FLECS_IDEcsStructID_ as ecs_id_t)
-                        as *const EcsStruct;
+                let mut st: *const EcsStruct = ecs_get_id(
+                    (*v).world,
+                    component,
+                    FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t,
+                ) as *const EcsStruct;
                 m = ecs_vec_get(
                     &raw const (*st).members,
                     ::core::mem::size_of::<ecs_member_t>() as ecs_size_t,

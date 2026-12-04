@@ -1483,7 +1483,7 @@ unsafe extern "C" fn flecs_each_dont_fragment_match(
     }
     if id
         == ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
     {
         return (*cr).id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
@@ -1500,7 +1500,7 @@ unsafe extern "C" fn flecs_each_dont_fragment_next(
     loop {
         if id
             == ECS_PAIR
-                | (EcsWildcard << 32 as ::core::ffi::c_int)
+                | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
         {
             cr = (*cr).non_fragmenting.next as *mut ecs_component_record_t;
@@ -1538,7 +1538,7 @@ unsafe extern "C" fn flecs_each_dont_fragment_first(
     }
     if id
         == ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
     {
         cr = (*world).cr_non_fragmenting_head;
@@ -1976,7 +1976,7 @@ pub unsafe extern "C" fn ecs_count_id(
         return 0 as int32_t;
     }
     let mut count: int32_t = 0 as int32_t;
-    let mut it: ecs_iter_t = ecs_each_id(world, id as ecs_id_t);
+    let mut it: ecs_iter_t = ecs_each_id(world, id as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it) {
         if !it.table.is_null() {
             count = (count as ::core::ffi::c_int

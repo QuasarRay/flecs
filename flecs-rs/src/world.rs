@@ -2845,7 +2845,7 @@ unsafe extern "C" fn flecs_fini_root_tables(
 unsafe extern "C" fn flecs_fini_non_this_on_remove_observers(mut world: *mut ecs_world_t) {
     let mut stage: *mut ecs_stage_t = *(*world).stages.offset(0 as ::core::ffi::c_int as isize);
     flecs_commands_begin(world, stage);
-    let mut it: ecs_iter_t = ecs_each_id(world, EcsObserver as ecs_id_t);
+    let mut it: ecs_iter_t = ecs_each_id(world, EcsObserver as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it) {
         let mut i: int32_t = 0;
         i = 0 as ::core::ffi::c_int as int32_t;
@@ -2869,7 +2869,7 @@ unsafe extern "C" fn flecs_fini_roots(mut world: *mut ecs_world_t) {
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(0 as ::core::ffi::c_int as uint32_t as ecs_id_t),
     );
     flecs_commands_begin(
@@ -3443,7 +3443,7 @@ pub unsafe extern "C" fn ecs_init_w_args(
             world,
             EcsWorld,
             ECS_PAIR
-                | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsName as uint32_t as ecs_id_t),
             ::core::mem::size_of::<EcsDocDescription>() as size_t,
             &raw mut fresh0 as *const ::core::ffi::c_void,
@@ -4564,7 +4564,7 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
     let mut _it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut _it) {
@@ -4656,7 +4656,7 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
                     }
                 };
                 if !ecs_query_is_true(query) {
-                    ecs_add_id(world, (*query).entity, EcsEmpty as ecs_id_t);
+                    ecs_add_id(world, (*query).entity, EcsEmpty as ecs_id_t as ecs_id_t);
                 }
             }
             _i += 1;
@@ -4802,7 +4802,7 @@ pub unsafe extern "C" fn ecs_delete_empty_tables(
     if !(memcmp(
         &raw mut time_budget_seconds as *const ::core::ffi::c_void,
         &raw mut fresh3 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int)
         || ecs_should_log(1 as int32_t) as ::core::ffi::c_int != 0
             && ecs_os_has_time() as ::core::ffi::c_int != 0
@@ -4813,7 +4813,7 @@ pub unsafe extern "C" fn ecs_delete_empty_tables(
     if !(memcmp(
         &raw mut time_budget_seconds as *const ::core::ffi::c_void,
         &raw mut fresh4 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int)
     {
         time_budget = true_0 != 0;
@@ -5059,7 +5059,7 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
     let mut _it_0: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut _it_0) {
@@ -5384,7 +5384,7 @@ unsafe extern "C" fn flecs_component_lock_inc(
         return;
     }
     let mut rc: *mut int32_t =
-        ecs_map_ensure(locked_map, component as ecs_map_key_t) as *mut int32_t;
+        ecs_map_ensure(locked_map, component as ecs_map_key_t as ecs_map_key_t) as *mut int32_t;
     if ecs_os_has_threading() {
         ecs_os_api.ainc_.expect("non-null function pointer")(rc);
     } else {
@@ -5400,7 +5400,8 @@ unsafe extern "C" fn flecs_component_lock_dec(
     if component == 0 {
         return;
     }
-    let mut rc: *mut int32_t = ecs_map_get(locked_map, component as ecs_map_key_t) as *mut int32_t;
+    let mut rc: *mut int32_t =
+        ecs_map_get(locked_map, component as ecs_map_key_t as ecs_map_key_t) as *mut int32_t;
     if rc.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -5460,7 +5461,7 @@ unsafe extern "C" fn flecs_component_lock_dec(
         }
     };
     if *rc.offset(0 as ::core::ffi::c_int as isize) == 0 {
-        ecs_map_remove(locked_map, component as ecs_map_key_t);
+        ecs_map_remove(locked_map, component as ecs_map_key_t as ecs_map_key_t);
     }
 }
 #[no_mangle]
@@ -5518,7 +5519,7 @@ pub unsafe extern "C" fn flecs_component_is_trait_locked(
 ) -> bool {
     return !ecs_map_get(
         &raw mut (*world).locked_components,
-        component as ecs_map_key_t,
+        component as ecs_map_key_t as ecs_map_key_t,
     )
     .is_null();
 }
@@ -5529,12 +5530,12 @@ pub unsafe extern "C" fn flecs_component_is_delete_locked(
 ) -> bool {
     return !ecs_map_get(
         &raw mut (*world).locked_components,
-        component as ecs_map_key_t,
+        component as ecs_map_key_t as ecs_map_key_t,
     )
     .is_null()
         || !ecs_map_get(
             &raw mut (*world).locked_entities,
-            component as ecs_map_key_t,
+            component as ecs_map_key_t as ecs_map_key_t,
         )
         .is_null();
 }

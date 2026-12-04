@@ -1755,7 +1755,8 @@ unsafe extern "C" fn flecs_on_add_prefab(mut it: *mut ecs_iter_t) {
         let mut cr: *mut ecs_component_record_t = flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(p as uint32_t as ecs_id_t),
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(p as uint32_t as ecs_id_t),
         );
         if !cr.is_null() && (*cr).flags & EcsIdOrderedChildren as ecs_flags32_t != 0 {
             flecs_ordered_children_set_prefab(world, cr);
@@ -1767,7 +1768,7 @@ unsafe extern "C" fn flecs_on_add_prefab(mut it: *mut ecs_iter_t) {
                 ecs_add_id(
                     world,
                     *cit.entities.offset(j as isize),
-                    EcsPrefab as ecs_id_t,
+                    EcsPrefab as ecs_id_t as ecs_id_t,
                 );
                 j += 1;
             }
@@ -1795,7 +1796,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
 ) -> ecs_entity_t {
     let mut index_ptr: *mut ecs_map_val_t = ecs_map_get(
         &raw const (*world).prefab_child_indices,
-        prefab_child as ecs_map_key_t,
+        prefab_child as ecs_map_key_t as ecs_map_key_t,
     );
     if index_ptr.is_null() {
         return 0 as ecs_entity_t;
@@ -1809,7 +1810,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
                 as *const ::core::ffi::c_char,
             84 as int32_t,
             b"invalid entity '%s' passed to %s(): %s\0" as *const u8 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
             b"get_target\0" as *const u8 as *const ::core::ffi::c_char,
             flecs_entity_invalid_reason(world, prefab_child),
         );
@@ -1828,7 +1829,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             );
         }
     };
-    if !ecs_owns_id(world, prefab_child, EcsPrefab as ecs_id_t) {
+    if !ecs_owns_id(world, prefab_child, EcsPrefab as ecs_id_t as ecs_id_t) {
         ecs_assert_log_(
             1 as int32_t,
             b"ecs_owns_id(world, prefab_child, EcsPrefab)\0" as *const u8
@@ -1838,12 +1839,12 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             88 as int32_t,
             b"cannot get target for '%s': entity is not/no longer a prefab\0" as *const u8
                 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if ecs_owns_id(world, prefab_child, EcsPrefab as ecs_id_t) {
+        if ecs_owns_id(world, prefab_child, EcsPrefab as ecs_id_t as ecs_id_t) {
         } else {
             __assert_fail(
                 b"ecs_owns_id(world, prefab_child, EcsPrefab)\0" as *const u8
@@ -1865,7 +1866,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             94 as int32_t,
             b"cannot get target for '%s': entity has no parent\0" as *const u8
                 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
@@ -1881,7 +1882,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             );
         }
     };
-    if !ecs_owns_id(world, prefab, EcsPrefab as ecs_id_t) {
+    if !ecs_owns_id(world, prefab, EcsPrefab as ecs_id_t as ecs_id_t) {
         ecs_assert_log_(
             1 as int32_t,
             b"ecs_owns_id(world, prefab, EcsPrefab)\0" as *const u8 as *const ::core::ffi::c_char,
@@ -1890,13 +1891,13 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             99 as int32_t,
             b"cannot get target for '%s': parent is not/no longer a prefab\0" as *const u8
                 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab as ecs_id_t)),
-            flecs_errstr_1(ecs_id_str(world, prefab_child as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab as ecs_id_t as ecs_id_t)),
+            flecs_errstr_1(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if ecs_owns_id(world, prefab, EcsPrefab as ecs_id_t) {
+        if ecs_owns_id(world, prefab, EcsPrefab as ecs_id_t as ecs_id_t) {
         } else {
             __assert_fail(
                 b"ecs_owns_id(world, prefab, EcsPrefab)\0" as *const u8
@@ -1912,7 +1913,8 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
         world,
         entity,
         ECS_PAIR
-            | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(prefab as uint32_t as ecs_id_t),
+            | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(prefab as uint32_t as ecs_id_t),
     ) {
         ecs_assert_log_(
             1 as int32_t,
@@ -1923,9 +1925,9 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             106 as int32_t,
             b"cannot get target for '%s': entity '%s' is not an instance of prefab '%s'\0"
                 as *const u8 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t)),
-            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t)),
-            flecs_errstr_2(ecs_id_str(world, prefab as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
+            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t as ecs_id_t)),
+            flecs_errstr_2(ecs_id_str(world, prefab as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
@@ -1934,7 +1936,8 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             world,
             entity,
             ECS_PAIR
-                | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(prefab as uint32_t as ecs_id_t),
+                | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(prefab as uint32_t as ecs_id_t),
         ) {
         } else {
             __assert_fail(
@@ -1950,7 +1953,8 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
     let mut childof_cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(entity as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(entity as uint32_t as ecs_id_t),
     );
     if childof_cr.is_null() {
         ecs_assert_log_(
@@ -1961,8 +1965,8 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             115 as int32_t,
             b"cannot get target for '%s': children of '%s' have changed since prefab instantiation\0"
                 as *const u8 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t)),
-            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
+            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
@@ -1983,7 +1987,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
         ::core::mem::size_of::<int32_t>() as size_t,
         flecs_signed_int32_t__ != 0,
         false_0 != 0,
-        *index_ptr,
+        *index_ptr as uint64_t,
         b"illegal conversion from value (*index_ptr) to type int32_t\0" as *const u8
             as *const ::core::ffi::c_char,
     ) as int32_t;
@@ -1996,8 +2000,8 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             123 as int32_t,
             b"cannot get target for '%s': children of '%s' have changed since prefab instantiation\0"
                 as *const u8 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t)),
-            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
+            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
@@ -2023,7 +2027,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
         world,
         tgt,
         ECS_PAIR
-            | (EcsIsA << 32 as ::core::ffi::c_int)
+            | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(prefab_child as uint32_t as ecs_id_t),
     ) {
         ecs_assert_log_(
@@ -2035,8 +2039,8 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             130 as int32_t,
             b"cannot get target for '%s': children of '%s' have changed since prefab instantiation\0"
                 as *const u8 as *const ::core::ffi::c_char,
-            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t)),
-            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t)),
+            flecs_errstr(ecs_id_str(world, prefab_child as ecs_id_t as ecs_id_t)),
+            flecs_errstr_1(ecs_id_str(world, entity as ecs_id_t as ecs_id_t)),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
@@ -2045,7 +2049,7 @@ pub unsafe extern "C" fn flecs_get_prefab_instance_child(
             world,
             tgt,
             ECS_PAIR
-                | (EcsIsA << 32 as ::core::ffi::c_int)
+                | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(prefab_child as uint32_t as ecs_id_t),
         ) {
         } else {
@@ -2068,8 +2072,11 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
         world,
         EcsPrefab,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -2085,8 +2092,11 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
         world,
         EcsCopy,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -2102,8 +2112,11 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
         world,
         EcsInherit,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -2119,8 +2132,11 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
         world,
         EcsOnInstantiate,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(ecs_get_scope(world) as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int).wrapping_add(ecs_get_scope(
+                world,
+            )
+                as uint32_t
+                as ecs_id_t),
     );
     ecs_set_name(
         world,
@@ -2132,15 +2148,19 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
             as ecs_size_t
             as isize) as *const ::core::ffi::c_char,
     );
-    ecs_add_id(world, EcsOnInstantiate, EcsTrait as ecs_id_t);
-    ecs_add_id(world, EcsOnInstantiate, EcsRelationship as ecs_id_t);
-    ecs_add_id(world, EcsCopy, EcsTarget as ecs_id_t);
-    ecs_add_id(world, EcsInherit, EcsTarget as ecs_id_t);
+    ecs_add_id(world, EcsOnInstantiate, EcsTrait as ecs_id_t as ecs_id_t);
+    ecs_add_id(
+        world,
+        EcsOnInstantiate,
+        EcsRelationship as ecs_id_t as ecs_id_t,
+    );
+    ecs_add_id(world, EcsCopy, EcsTarget as ecs_id_t as ecs_id_t);
+    ecs_add_id(world, EcsInherit, EcsTarget as ecs_id_t as ecs_id_t);
     ecs_add_id(
         world,
         EcsPrefab,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     let mut fresh0: ecs_type_hooks_t = ecs_type_hooks_t {
@@ -2211,7 +2231,7 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
             _canary: 0,
             terms: [
                 ecs_term_t {
-                    id: EcsPrefab as ecs_id_t,
+                    id: EcsPrefab as ecs_id_t as ecs_id_t,
                     src: ecs_term_ref_t {
                         id: 0,
                         name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -2893,7 +2913,7 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
             terms: [
                 ecs_term_t {
                     id: ECS_PAIR
-                        | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+                        | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsAny as uint32_t as ecs_id_t),
                     src: ecs_term_ref_t {
                         id: 0,
@@ -3571,75 +3591,79 @@ pub unsafe extern "C" fn flecs_bootstrap_prefab(mut world: *mut ecs_world_t) {
         flags_: 0,
     };
     ecs_observer_init(world, &raw mut fresh2);
-    ecs_add_id(world, EcsOnInstantiate, EcsExclusive as ecs_id_t);
+    ecs_add_id(
+        world,
+        EcsOnInstantiate,
+        EcsExclusive as ecs_id_t as ecs_id_t,
+    );
     ecs_add_id(
         world,
         FLECS_IDEcsComponentID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         EcsOnDelete,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         EcsExclusive,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         EcsDontFragment,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         EcsChildOf,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         FLECS_IDEcsIdentifierID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         FLECS_IDEcsTreeSpawnerID_,
-        EcsDontFragment as ecs_id_t,
+        EcsDontFragment as ecs_id_t as ecs_id_t,
     );
     ecs_add_id(
         world,
         FLECS_IDEcsTreeSpawnerID_,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         EcsIsA,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsInherit as uint32_t as ecs_id_t),
     );
     ecs_add_id(
         world,
         EcsDependsOn,
         ECS_PAIR
-            | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
+            | ((EcsOnInstantiate as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsInherit as uint32_t as ecs_id_t),
     );
-    ecs_add_id(world, EcsIsA, EcsTransitive as ecs_id_t);
-    ecs_add_id(world, EcsIsA, EcsReflexive as ecs_id_t);
+    ecs_add_id(world, EcsIsA, EcsTransitive as ecs_id_t as ecs_id_t);
+    ecs_add_id(world, EcsIsA, EcsReflexive as ecs_id_t as ecs_id_t);
 }

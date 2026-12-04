@@ -1903,7 +1903,9 @@ unsafe extern "C" fn flecs_query_trav_fixed_src_up_fixed_second(
         (*ctx).world,
         table,
         0 as int32_t,
-        ECS_PAIR | (trav << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t),
+        ECS_PAIR
+            | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(second as uint32_t as ecs_id_t),
         trav,
         (EcsSelf | EcsUp) as ecs_flags64_t,
         ::core::ptr::null_mut::<ecs_entity_t>(),
@@ -1975,7 +1977,7 @@ unsafe extern "C" fn flecs_query_trav_unknown_src_up_fixed_second(
             redo,
             ctx,
             ECS_PAIR
-                | (trav << 32 as ::core::ffi::c_int)
+                | ((trav as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*el).entity as uint32_t as ecs_id_t),
             EcsTableNotQueryable as ecs_flags32_t
                 | EcsTableIsPrefab as ecs_flags32_t

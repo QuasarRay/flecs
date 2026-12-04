@@ -2177,14 +2177,14 @@ pub unsafe extern "C" fn ecs_world_stats_get(
     if !(memcmp(
         &raw mut delta_world_time as *const ::core::ffi::c_void,
         &raw mut fresh0 as *const ::core::ffi::c_void,
-        ::core::mem::size_of::<::core::ffi::c_double>(),
+        ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
     ) == 0 as ::core::ffi::c_int)
         && {
             let mut fresh1: uint64_t = 0 as ::core::ffi::c_int as uint64_t;
             !(memcmp(
                 &raw mut delta_frame_count as *const ::core::ffi::c_void,
                 &raw mut fresh1 as *const ::core::ffi::c_void,
-                ::core::mem::size_of::<::core::ffi::c_double>(),
+                ::core::mem::size_of::<::core::ffi::c_double>() as size_t,
             ) == 0 as ::core::ffi::c_int)
         }
     {
@@ -2249,18 +2249,18 @@ pub unsafe extern "C" fn ecs_world_stats_get(
     flecs_gauge_record(
         &raw mut (*s).queries.query_count,
         t,
-        ecs_count_id(world, EcsQuery as ecs_id_t) as ::core::ffi::c_float,
+        ecs_count_id(world, EcsQuery as ecs_id_t as ecs_id_t) as ::core::ffi::c_float,
     );
     flecs_gauge_record(
         &raw mut (*s).queries.observer_count,
         t,
-        ecs_count_id(world, EcsObserver as ecs_id_t) as ::core::ffi::c_float,
+        ecs_count_id(world, EcsObserver as ecs_id_t as ecs_id_t) as ::core::ffi::c_float,
     );
     if ecs_is_alive(world, EcsSystem) {
         flecs_gauge_record(
             &raw mut (*s).queries.system_count,
             t,
-            ecs_count_id(world, EcsSystem as ecs_id_t) as ::core::ffi::c_float,
+            ecs_count_id(world, EcsSystem as ecs_id_t as ecs_id_t) as ::core::ffi::c_float,
         );
     }
     flecs_counter_record(
@@ -2905,8 +2905,11 @@ pub unsafe extern "C" fn ecs_pipeline_stats_get(
         }
     };
     let mut world: *const ecs_world_t = ecs_get_world(stage as *const ::core::ffi::c_void);
-    let mut pqc: *const EcsPipeline =
-        ecs_get_id(world, pipeline, FLECS_IDEcsPipelineID_ as ecs_id_t) as *const EcsPipeline;
+    let mut pqc: *const EcsPipeline = ecs_get_id(
+        world,
+        pipeline,
+        FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPipeline;
     if pqc.is_null() {
         return false_0 != 0;
     }
@@ -2938,7 +2941,7 @@ pub unsafe extern "C" fn ecs_pipeline_stats_get(
     let mut sys_count: int32_t = 0 as int32_t;
     let mut active_sys_count: int32_t = 0 as int32_t;
     let mut cr_empty: *mut ecs_component_record_t =
-        flecs_components_get(world, EcsEmpty as ecs_id_t);
+        flecs_components_get(world, EcsEmpty as ecs_id_t as ecs_id_t);
     let mut it: ecs_iter_t = ecs_query_iter(stage, (*pq).query);
     while ecs_query_next(&raw mut it) {
         if !cr_empty.is_null() && !flecs_component_get_table(cr_empty, it.table).is_null() {

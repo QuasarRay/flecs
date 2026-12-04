@@ -1691,7 +1691,7 @@ unsafe extern "C" fn flecs_type_hash(mut ptr: *const ::core::ffi::c_void) -> uin
     let mut count: int32_t = (*type_0).count;
     return flecs_hash(
         ids as *const ::core::ffi::c_void,
-        count as ecs_size_t * ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
+        count as ecs_size_t as ecs_size_t * ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
     );
 }
 unsafe extern "C" fn flecs_type_compare(
@@ -1802,11 +1802,12 @@ unsafe extern "C" fn flecs_type_new_with(
             flecs_allocator_get(
                 &raw mut (*world).allocator,
                 ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
-                    * (count as ecs_size_t + 1 as ecs_size_t),
+                    * (count as ecs_size_t as ecs_size_t + 1 as ecs_size_t),
             ),
             flecs_allocator_get(
                 &raw mut (*world).allocator,
-                ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * count as ecs_size_t,
+                ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                    * count as ecs_size_t as ecs_size_t,
             ),
             (*src).array as *mut ::core::ffi::c_void,
         ) as *mut ecs_id_t;
@@ -1823,7 +1824,7 @@ unsafe extern "C" fn flecs_type_new_with(
             flecs_allocator_get(
                 &raw mut (*world).allocator,
                 ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
-                    * (count as ecs_size_t + 1 as ecs_size_t),
+                    * (count as ecs_size_t as ecs_size_t + 1 as ecs_size_t),
             ),
             b"ecs_id_t\0" as *const u8 as *const ::core::ffi::c_char,
         ) as *mut ecs_id_t;
@@ -1931,7 +1932,8 @@ unsafe extern "C" fn flecs_type_new_without(
             flecs_balloc_w_dbg_info(
                 flecs_allocator_get(
                     &raw mut (*world).allocator,
-                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * dst_count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                        * dst_count as ecs_size_t as ecs_size_t,
                 ),
                 b"ecs_id_t\0" as *const u8 as *const ::core::ffi::c_char,
             )
@@ -2002,11 +2004,13 @@ unsafe extern "C" fn flecs_type_new_without(
             array = flecs_brealloc(
                 flecs_allocator_get(
                     &raw mut (*world).allocator,
-                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * dst_count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                        * dst_count as ecs_size_t as ecs_size_t,
                 ),
                 flecs_allocator_get(
                     &raw mut (*world).allocator,
-                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * count as ecs_size_t,
+                    ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                        * count as ecs_size_t as ecs_size_t,
                 ),
                 array as *mut ::core::ffi::c_void,
             ) as *mut ecs_id_t;
@@ -2015,7 +2019,8 @@ unsafe extern "C" fn flecs_type_new_without(
                 if !array.is_null() {
                     flecs_allocator_get(
                         &raw mut (*world).allocator,
-                        ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * count as ecs_size_t,
+                        ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                            * count as ecs_size_t as ecs_size_t,
                     )
                 } else {
                     ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2047,7 +2052,8 @@ pub unsafe extern "C" fn flecs_type_copy(
     let mut ids: *mut ecs_id_t = flecs_balloc_w_dbg_info(
         flecs_allocator_get(
             &raw mut (*world).allocator,
-            ::core::mem::size_of::<ecs_id_t>() as ecs_size_t * src_count as ecs_size_t,
+            ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
+                * src_count as ecs_size_t as ecs_size_t,
         ),
         b"ecs_id_t\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut ecs_id_t;
@@ -2071,7 +2077,7 @@ pub unsafe extern "C" fn flecs_type_free(mut world: *mut ecs_world_t, mut type_0
                 flecs_allocator_get(
                     &raw mut (*world).allocator,
                     ::core::mem::size_of::<ecs_id_t>() as ecs_size_t
-                        * (*type_0).count as ecs_size_t,
+                        * (*type_0).count as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2291,7 +2297,7 @@ unsafe extern "C" fn flecs_table_diff_new(
     let mut diff: *mut ecs_table_diff_t = flecs_bcalloc(flecs_allocator_get(
         &raw mut (*world).allocator,
         ::core::mem::size_of::<ecs_table_diff_t>() as ecs_size_t
-            + (added as ecs_size_t + removed as ecs_size_t)
+            + (added as ecs_size_t as ecs_size_t + removed as ecs_size_t as ecs_size_t)
                 * ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
     )) as *mut ecs_table_diff_t;
     let mut ids: *mut ecs_id_t = diff.offset(1 as ::core::ffi::c_int as isize) as *mut ecs_id_t;
@@ -2322,7 +2328,8 @@ unsafe extern "C" fn flecs_table_diff_free(
             flecs_allocator_get(
                 &raw mut (*world).allocator,
                 ::core::mem::size_of::<ecs_table_diff_t>() as ecs_size_t
-                    + ((*diff).added.count as ecs_size_t + (*diff).removed.count as ecs_size_t)
+                    + ((*diff).added.count as ecs_size_t as ecs_size_t
+                        + (*diff).removed.count as ecs_size_t as ecs_size_t)
                         * ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
             )
         } else {
@@ -2404,8 +2411,11 @@ unsafe extern "C" fn flecs_graph_edges_rehash(
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < old_size {
         if (*old.offset(i as isize)).id != 0 {
-            *flecs_graph_edges_find_slot(data, shift, (*old.offset(i as isize)).id as uint64_t) =
-                *old.offset(i as isize);
+            *flecs_graph_edges_find_slot(
+                data,
+                shift,
+                (*old.offset(i as isize)).id as uint64_t as uint64_t,
+            ) = *old.offset(i as isize);
         }
         i += 1;
     }
@@ -2415,7 +2425,7 @@ unsafe extern "C" fn flecs_graph_edges_rehash(
                 flecs_allocator_get(
                     allocator,
                     ::core::mem::size_of::<ecs_graph_edge_t>() as ecs_size_t
-                        * old_size as ecs_size_t,
+                        * old_size as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2446,7 +2456,7 @@ unsafe extern "C" fn flecs_graph_edges_remove_elem(
     let mut cur: uint32_t = hole;
     loop {
         cur = cur.wrapping_add(1 as uint32_t) & mask;
-        let mut key: uint64_t = (*data.offset(cur as isize)).id as uint64_t;
+        let mut key: uint64_t = (*data.offset(cur as isize)).id as uint64_t as uint64_t;
         if key == 0 {
             break;
         }
@@ -2622,7 +2632,7 @@ unsafe extern "C" fn flecs_graph_incoming_remove(
         *moved = *array.offset(last as isize);
         let mut edge: *mut ecs_graph_edge_t = flecs_graph_edges_get(
             flecs_graph_node_edges((*moved).from, remove),
-            (*moved).id as uint64_t,
+            (*moved).id as uint64_t as uint64_t,
         );
         if edge.is_null() {
             ecs_assert_log_(
@@ -2683,7 +2693,7 @@ unsafe extern "C" fn flecs_graph_edge_remove(
     mut remove: bool,
 ) {
     let mut edges: *mut ecs_graph_edges_t = flecs_graph_node_edges(table, remove);
-    let mut edge: *mut ecs_graph_edge_t = flecs_graph_edges_get(edges, id as uint64_t);
+    let mut edge: *mut ecs_graph_edge_t = flecs_graph_edges_get(edges, id as uint64_t as uint64_t);
     if edge.is_null() {
         return;
     }
@@ -3045,7 +3055,8 @@ unsafe extern "C" fn flecs_add_with_property(
                 }
             };
             let mut ra: ecs_id_t = id as uint32_t as ecs_id_t;
-            let mut a: ecs_id_t = ecs_get_alive(world, ra as ecs_entity_t) as ecs_id_t;
+            let mut a: ecs_id_t =
+                ecs_get_alive(world, ra as ecs_entity_t as ecs_entity_t) as ecs_id_t;
             if o != 0 {
                 a = ECS_PAIR
                     | (ra << 32 as ::core::ffi::c_int).wrapping_add(o as uint32_t as ecs_id_t);
@@ -3081,7 +3092,7 @@ unsafe extern "C" fn flecs_add_with_property(
                 cr_with_wildcard,
                 dst_type,
                 dont_fragment_type,
-                ra as ecs_entity_t,
+                ra as ecs_entity_t as ecs_entity_t,
                 o,
             );
             i += 1;
@@ -3118,7 +3129,7 @@ unsafe extern "C" fn flecs_compute_table_diff(
         count: 0,
     };
     if !is_remove && (*cr).flags & EcsIdWith as ecs_flags32_t != 0 {
-        let mut r: ecs_entity_t = id as ecs_entity_t;
+        let mut r: ecs_entity_t = id as ecs_entity_t as ecs_entity_t;
         let mut o: ecs_entity_t = 0 as ecs_entity_t;
         if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
             == ECS_PAIR as ::core::ffi::c_ulonglong
@@ -3135,7 +3146,7 @@ unsafe extern "C" fn flecs_compute_table_diff(
             flecs_components_get(
                 world,
                 ECS_PAIR
-                    | (EcsWith << 32 as ::core::ffi::c_int)
+                    | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             ),
             ::core::ptr::null_mut::<ecs_type_t>(),
@@ -3391,7 +3402,8 @@ unsafe extern "C" fn flecs_find_table_with(
         cr = flecs_components_ensure(
             world,
             ECS_PAIR
-                | (r << 32 as ::core::ffi::c_int).wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
+                | ((r as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         );
         if (*cr).flags & EcsIdExclusive as ecs_flags32_t != 0 {
             let mut tr: *const ecs_table_record_t = flecs_component_get_table(cr, node);
@@ -3441,15 +3453,15 @@ unsafe extern "C" fn flecs_find_table_with(
         flecs_add_overrides_for_base(world, &raw mut dst_type, with);
     } else if r == EcsChildOf {
         o = ecs_get_alive(world, o);
-        if ecs_has_id(world, o, EcsPrefab as ecs_id_t) {
-            flecs_type_add(world, &raw mut dst_type, EcsPrefab as ecs_id_t);
+        if ecs_has_id(world, o, EcsPrefab as ecs_id_t as ecs_id_t) {
+            flecs_type_add(world, &raw mut dst_type, EcsPrefab as ecs_id_t as ecs_id_t);
         }
     }
     if (*cr).flags & EcsIdWith as ecs_flags32_t != 0 {
         let mut cr_with_wildcard: *mut ecs_component_record_t = flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsWith << 32 as ::core::ffi::c_int)
+                | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         );
         flecs_add_with_property(
@@ -3467,7 +3479,7 @@ unsafe extern "C" fn flecs_find_table_with(
                 world,
                 &raw mut dst_type,
                 ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
         }
@@ -3477,12 +3489,16 @@ unsafe extern "C" fn flecs_find_table_with(
         == EcsChildOf
     {
         if (*node).flags & EcsTableHasParent as ecs_flags32_t != 0 {
-            flecs_type_remove(world, &raw mut dst_type, FLECS_IDEcsParentID_ as ecs_id_t);
+            flecs_type_remove(
+                world,
+                &raw mut dst_type,
+                FLECS_IDEcsParentID_ as ecs_id_t as ecs_id_t,
+            );
             flecs_type_remove(
                 world,
                 &raw mut dst_type,
                 ECS_PAIR
-                    | (EcsParentDepth << 32 as ::core::ffi::c_int)
+                    | ((EcsParentDepth as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
             );
         }
@@ -3508,7 +3524,7 @@ unsafe extern "C" fn flecs_find_table_without(
             world,
             &raw mut dst_type,
             ECS_PAIR
-                | (EcsParentDepth << 32 as ::core::ffi::c_int)
+                | ((EcsParentDepth as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         );
     }
@@ -3538,7 +3554,7 @@ unsafe extern "C" fn flecs_table_create_edge(
     let mut edge: *mut ecs_graph_edge_t = flecs_graph_edges_ensure(
         &raw mut (*world).allocator,
         flecs_graph_node_edges(table, remove),
-        id as uint64_t,
+        id as uint64_t as uint64_t,
     );
     if !(*edge).to.is_null() {
         if !result.diff.is_null() {
@@ -3599,7 +3615,7 @@ unsafe extern "C" fn flecs_table_traverse_dont_fragment(
         };
     } else if flags & EcsIdWith as ecs_flags32_t != 0 {
         if (*cr).dont_fragment_with.count == 0 {
-            let mut r: ecs_entity_t = id as ecs_entity_t;
+            let mut r: ecs_entity_t = id as ecs_entity_t as ecs_entity_t;
             let mut o: ecs_entity_t = 0 as ecs_entity_t;
             if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
                 == ECS_PAIR as ::core::ffi::c_ulonglong
@@ -3616,7 +3632,7 @@ unsafe extern "C" fn flecs_table_traverse_dont_fragment(
                 flecs_components_get(
                     world,
                     ECS_PAIR
-                        | (EcsWith << 32 as ::core::ffi::c_int)
+                        | ((EcsWith as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
                 ),
                 ::core::ptr::null_mut::<ecs_type_t>(),
@@ -3854,7 +3870,7 @@ pub unsafe extern "C" fn flecs_table_traverse_remove(
     };
     let mut edge: *mut ecs_graph_edge_t = flecs_graph_edges_get(
         &raw mut (*node).node.remove,
-        *id_ptr.offset(0 as ::core::ffi::c_int as isize) as uint64_t,
+        *id_ptr.offset(0 as ::core::ffi::c_int as isize) as uint64_t as uint64_t,
     );
     if edge.is_null() {
         return flecs_table_traverse_new_edge(world, node, id_ptr, diff, true_0 != 0);
@@ -4018,7 +4034,7 @@ unsafe extern "C" fn flecs_table_traverse_add(
     };
     let mut edge: *mut ecs_graph_edge_t = flecs_graph_edges_get(
         &raw mut (*node).node.add,
-        *id_ptr.offset(0 as ::core::ffi::c_int as isize) as uint64_t,
+        *id_ptr.offset(0 as ::core::ffi::c_int as isize) as uint64_t as uint64_t,
     );
     if edge.is_null() {
         return flecs_table_traverse_new_edge(world, node, id_ptr, diff, false_0 != 0);
@@ -4235,7 +4251,7 @@ pub unsafe extern "C" fn flecs_table_edges_add_flags(
         while i < count {
             let mut edge: *mut ecs_graph_edge_t = flecs_graph_edges_get(
                 &raw mut (*(*array.offset(i as isize)).from).node.add,
-                (*array.offset(i as isize)).id as uint64_t,
+                (*array.offset(i as isize)).id as uint64_t as uint64_t,
             );
             if edge.is_null() {
                 ecs_assert_log_(
@@ -4325,8 +4341,10 @@ unsafe extern "C" fn flecs_table_clear_edge_set(
     while i_0 < count {
         let mut from: *mut ecs_graph_edges_t =
             flecs_graph_node_edges((*array.offset(i_0 as isize)).from, remove);
-        let mut edge_0: *mut ecs_graph_edge_t =
-            flecs_graph_edges_get(from, (*array.offset(i_0 as isize)).id as uint64_t);
+        let mut edge_0: *mut ecs_graph_edge_t = flecs_graph_edges_get(
+            from,
+            (*array.offset(i_0 as isize)).id as uint64_t as uint64_t,
+        );
         if edge_0.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
@@ -4400,8 +4418,9 @@ pub unsafe extern "C" fn flecs_table_clear_edges_for_base(
     mut world: *mut ecs_world_t,
     mut base: ecs_entity_t,
 ) {
-    let mut id: ecs_id_t =
-        ECS_PAIR | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(base as uint32_t as ecs_id_t);
+    let mut id: ecs_id_t = ECS_PAIR
+        | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
+            .wrapping_add(base as uint32_t as ecs_id_t);
     let mut cr: *mut ecs_component_record_t = flecs_components_get(world, id);
     if cr.is_null() {
         return;

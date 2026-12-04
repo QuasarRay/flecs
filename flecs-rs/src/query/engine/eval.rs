@@ -2616,7 +2616,7 @@ unsafe extern "C" fn flecs_query_select_dont_fragment(
                 }
                 let mut r: *mut ecs_record_t = flecs_entities_get(
                     world,
-                    *entities.offset((*op_ctx).row as isize) as ecs_entity_t,
+                    *entities.offset((*op_ctx).row as isize) as ecs_entity_t as ecs_entity_t,
                 );
                 if r.is_null() {
                     ecs_assert_log_(
@@ -2806,7 +2806,7 @@ unsafe extern "C" fn flecs_query_and_wctgt(
         if (*cr).flags & EcsIdMatchDontFragment as ecs_flags32_t == 0
             && (*cr).id
                 != ECS_PAIR
-                    | (EcsWildcard << 32 as ::core::ffi::c_int)
+                    | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
         {
             return false_0 != 0;
@@ -2858,7 +2858,7 @@ unsafe extern "C" fn flecs_query_triv(
     ))
     .is
     .trivial;
-    let mut termset: ecs_flags64_t = (*op).src.entity as ecs_flags64_t;
+    let mut termset: ecs_flags64_t = (*op).src.entity as ecs_flags64_t as ecs_flags64_t;
     let mut written: uint64_t = *(*ctx).written.offset((*ctx).op_index as isize);
     let ref mut fresh5 = *(*ctx)
         .written
@@ -3036,12 +3036,13 @@ unsafe extern "C" fn flecs_query_x_from(
     's_135: loop {
         let mut id_index: int32_t = (*op_ctx).cur_id_index;
         if !src_written {
-            let mut first_id: ecs_entity_t = *ids.offset(id_index as isize) as ecs_entity_t;
+            let mut first_id: ecs_entity_t =
+                *ids.offset(id_index as isize) as ecs_entity_t as ecs_entity_t;
             if !flecs_query_select_w_id(
                 op,
                 redo,
                 ctx,
-                first_id as ecs_id_t,
+                first_id as ecs_id_t as ecs_id_t,
                 EcsTableNotQueryable as ecs_flags32_t
                     | EcsTableIsPrefab as ecs_flags32_t
                     | EcsTableIsDisabled as ecs_flags32_t,
@@ -3334,7 +3335,7 @@ unsafe extern "C" fn flecs_query_idsright(
         }
         if !((*cur).id
             == ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(0 as ::core::ffi::c_int as uint32_t as ecs_id_t))
         {
             break;
@@ -3343,7 +3344,7 @@ unsafe extern "C" fn flecs_query_idsright(
     flecs_query_set_vars(op, (*cur).id, ctx);
     if (*op).field_index as ::core::ffi::c_int != -(1 as ::core::ffi::c_int) {
         let mut id_0: ecs_id_t =
-            flecs_query_op_get_id_w_written(op, (*op).written as uint64_t, ctx);
+            flecs_query_op_get_id_w_written(op, (*op).written as uint64_t as uint64_t, ctx);
         *(*it).ids.offset((*op).field_index as isize) = id_0;
         *(*it).sources.offset((*op).field_index as isize) = EcsWildcard;
         *((*it).columns as uintptr_t as *mut int16_t).offset((*op).field_index as isize) =
@@ -3394,7 +3395,7 @@ unsafe extern "C" fn flecs_query_idsleft(
     if (*op).field_index as ::core::ffi::c_int != -(1 as ::core::ffi::c_int) {
         let mut it: *mut ecs_iter_t = (*ctx).it;
         let mut id_0: ecs_id_t =
-            flecs_query_op_get_id_w_written(op, (*op).written as uint64_t, ctx);
+            flecs_query_op_get_id_w_written(op, (*op).written as uint64_t as uint64_t, ctx);
         *(*it).ids.offset((*op).field_index as isize) = id_0;
         *(*it).sources.offset((*op).field_index as isize) = EcsWildcard;
         *((*it).columns as uintptr_t as *mut int16_t).offset((*op).field_index as isize) =
@@ -3426,7 +3427,7 @@ unsafe extern "C" fn flecs_query_idsall_match(
     }
     if id
         == ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(0 as ::core::ffi::c_int as uint32_t as ecs_id_t)
     {
         return false_0 != 0;
@@ -3967,7 +3968,7 @@ unsafe extern "C" fn flecs_query_select_or(
         *(*ctx).written.offset(cur as isize) = *(*ctx)
             .written
             .offset((first as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as isize)
-            | (*op).written as uint64_t;
+            | (*op).written as uint64_t as uint64_t;
         result = flecs_query_run_until_for_select_or(
             redo,
             ctx,
@@ -4434,7 +4435,8 @@ pub unsafe extern "C" fn flecs_query_run_until(
         redo = (cur as ::core::ffi::c_int) < (*ctx).op_index as ::core::ffi::c_int;
         if !redo {
             *(*ctx).written.offset(cur as isize) |=
-                *(*ctx).written.offset((*ctx).op_index as isize) | (*op).written as uint64_t;
+                *(*ctx).written.offset((*ctx).op_index as isize)
+                    | (*op).written as uint64_t as uint64_t;
         }
         (*ctx).op_index = cur;
         op = ops.offset((*ctx).op_index as isize) as *const ecs_query_op_t;

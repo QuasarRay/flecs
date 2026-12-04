@@ -2184,7 +2184,8 @@ pub unsafe extern "C" fn flecs_query_tree_cache_search(
     let mut qit: *mut ecs_query_iter_t = (*ctx).qit;
     let mut impl_0: *const ecs_query_impl_t = (*ctx).query;
     let mut ops: *const ecs_query_op_t = (*qit).ops as *const ecs_query_op_t;
-    let mut cache_op: ecs_query_lbl_t = (*impl_0).tree_cache_op as ecs_query_lbl_t;
+    let mut cache_op: ecs_query_lbl_t =
+        (*impl_0).tree_cache_op as ecs_query_lbl_t as ecs_query_lbl_t;
     let mut last_op: int32_t = (*impl_0).op_count - 1 as int32_t;
     let mut test: bool = (*it).constrained_vars & 1 as ecs_flags64_t != 0 as ecs_flags64_t;
     if !(cache_op as ::core::ffi::c_int >= 0 as ::core::ffi::c_int) {
@@ -2222,7 +2223,7 @@ pub unsafe extern "C" fn flecs_query_tree_cache_search(
             ctx,
             ops,
             cache_op,
-            (*qit).op as ecs_query_lbl_t,
+            (*qit).op as ecs_query_lbl_t as ecs_query_lbl_t,
             last_op,
         ) {
             (*qit).op = flecs_itolbl(

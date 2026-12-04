@@ -2023,7 +2023,7 @@ unsafe extern "C" fn flecs_meta_ser_scalar(
                     );
                     if length == strlen(value) as ecs_size_t {
                         ecs_strbuf_appendch(str, '"' as i32 as ::core::ffi::c_char);
-                        ecs_strbuf_appendstrn(str, value, length as int32_t);
+                        ecs_strbuf_appendstrn(str, value, length as int32_t as int32_t);
                         ecs_strbuf_appendch(str, '"' as i32 as ::core::ffi::c_char);
                     } else {
                         let mut out: *mut ::core::ffi::c_char =
@@ -2237,8 +2237,11 @@ pub unsafe extern "C" fn flecs_meta_type_is_integer(
     mut world: *const ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> bool {
-    let mut prim: *const EcsPrimitive =
-        ecs_get_id(world, type_0, FLECS_IDEcsPrimitiveID_ as ecs_id_t) as *const EcsPrimitive;
+    let mut prim: *const EcsPrimitive = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsPrimitiveID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsPrimitive;
     if prim.is_null() {
         return false_0 != 0;
     }
@@ -2255,9 +2258,11 @@ pub unsafe extern "C" fn flecs_value_blit_u64(
     mut value: *const ecs_value_t,
     mut out: *mut ecs_map_key_t,
 ) -> ::core::ffi::c_int {
-    let mut comp: *const EcsComponent =
-        ecs_get_id(world, (*value).type_0, FLECS_IDEcsComponentID_ as ecs_id_t)
-            as *const EcsComponent;
+    let mut comp: *const EcsComponent = ecs_get_id(
+        world,
+        (*value).type_0,
+        FLECS_IDEcsComponentID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsComponent;
     if comp.is_null() {
         ecs_log_(
             -(3 as int32_t),
@@ -2471,7 +2476,7 @@ pub unsafe extern "C" fn flecs_meta_ser_bitmask(
             *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
                 as *mut ::core::ffi::c_void as *mut ecs_bitmask_constant_t;
         let mut key: ecs_map_key_t =
-            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t;
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t;
         if value as ecs_map_key_t & key == key {
             ecs_strbuf_list_appendstr(str, ecs_get_name(world, (*c).constant));
             value = value.wrapping_sub(key as uint32_t);
@@ -2550,7 +2555,7 @@ pub unsafe extern "C" fn flecs_meta_ser_map_key(
                 *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
                     as *mut ::core::ffi::c_void as *mut ecs_bitmask_constant_t;
             let mut constant_key: ecs_map_key_t =
-                *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t;
+                *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_map_key_t as ecs_map_key_t;
             if value as ecs_map_key_t & constant_key == constant_key {
                 ecs_strbuf_list_appendstr(str, ecs_get_name(world, (*constant).constant));
                 value = value.wrapping_sub(constant_key as uint32_t);
@@ -2662,7 +2667,7 @@ unsafe extern "C" fn flecs_meta_add_bitmask_constant(
             world,
             c,
             ECS_PAIR
-                | (EcsConstant << 32 as ::core::ffi::c_int)
+                | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(FLECS_IDecs_u32_tID_ as uint32_t as ecs_id_t),
         ) as *const uint32_t;
         if vptr.is_null() {
@@ -2865,7 +2870,7 @@ pub unsafe extern "C" fn flecs_meta_parse_enum(
                     world,
                     c,
                     ECS_PAIR
-                        | (EcsConstant << 32 as ::core::ffi::c_int)
+                        | ((EcsConstant as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(underlying as uint32_t as ecs_id_t),
                 );
                 if cptr.is_null() {

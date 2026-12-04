@@ -2077,7 +2077,7 @@ unsafe extern "C" fn flecs_command_collect_scripts(
         0 as int32_t,
         b"vec<flecs_command_script_elem_t>\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsScriptID_ as ecs_id_t);
+    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it) {
         let mut s: *mut EcsScript = ecs_field_w_size(
             &raw mut it,
@@ -2154,8 +2154,11 @@ unsafe extern "C" fn flecs_command_get_script(
     if !flecs_command_check_alive(ctx, e) {
         return ::core::ptr::null::<EcsScript>();
     }
-    let mut s: *const EcsScript =
-        ecs_get_id((*ctx).world, e, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+    let mut s: *const EcsScript = ecs_get_id(
+        (*ctx).world,
+        e,
+        FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsScript;
     if s.is_null() || !(*s).template_.is_null() {
         ecs_log_(
             -(3 as int32_t),
@@ -2186,7 +2189,11 @@ unsafe extern "C" fn flecs_command_get_owner(
     }
     let mut owner: ecs_entity_t = ecs_script_entity_owner((*ctx).world, e);
     let mut s: *const EcsScript = if owner != 0 {
-        ecs_get_id((*ctx).world, owner, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript
+        ecs_get_id(
+            (*ctx).world,
+            owner,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
+        ) as *const EcsScript
     } else {
         ::core::ptr::null::<EcsScript>()
     };
@@ -2341,7 +2348,7 @@ unsafe extern "C" fn flecs_command_scripts(
         let mut s: *const EcsScript = ecs_get_id(
             world,
             *entities.offset(i as isize),
-            FLECS_IDEcsScriptID_ as ecs_id_t,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsScript;
         let mut info: *mut ecs_shell_script_info_t = ecs_vec_append(
             ::core::ptr::null_mut::<ecs_allocator_t>(),
@@ -2488,7 +2495,7 @@ unsafe extern "C" fn flecs_command_script_grep(
             ecs_get_id(
                 world,
                 *entities.offset(i as isize),
-                FLECS_IDEcsScriptID_ as ecs_id_t,
+                FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
             ) as *const EcsScript,
             text,
             (*result).ptr as *mut ecs_vec_t,
@@ -2597,7 +2604,7 @@ unsafe extern "C" fn flecs_command_script_errors(
         let mut s: *const EcsScript = ecs_get_id(
             world,
             *entities.offset(i as isize),
-            FLECS_IDEcsScriptID_ as ecs_id_t,
+            FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t,
         ) as *const EcsScript;
         if !(*s).error.is_null() {
             let mut err: *mut ecs_shell_script_error_t = ecs_vec_append(
@@ -2687,19 +2694,20 @@ unsafe extern "C" fn flecs_command_script_replace(
                 as *const ::core::ffi::c_char,
         ) as int32_t;
         ecs_strbuf_appendstrn(&raw mut buf, ptr, prefix_len);
-        ecs_strbuf_appendstrn(&raw mut buf, with, with_len as int32_t);
+        ecs_strbuf_appendstrn(&raw mut buf, with, with_len as int32_t as int32_t);
         line = (line as ::core::ffi::c_int
             + (flecs_command_line_of(ptr, prefix_len) - 1 as int32_t) as ::core::ffi::c_int)
             as int32_t;
-        let mut last: int32_t =
-            line + flecs_command_line_of(with, with_len as int32_t - 1 as int32_t) - 1 as int32_t;
+        let mut last: int32_t = line
+            + flecs_command_line_of(with, with_len as int32_t as int32_t - 1 as int32_t)
+            - 1 as int32_t;
         l = line;
         while l <= last {
             flecs_command_line_append_unique(&raw mut lines, l);
             l += 1;
         }
         line = (line as ::core::ffi::c_int
-            + (flecs_command_line_of(with, with_len as int32_t) - 1 as int32_t)
+            + (flecs_command_line_of(with, with_len as int32_t as int32_t) - 1 as int32_t)
                 as ::core::ffi::c_int) as int32_t;
         ptr = match_0.offset(old_len as isize);
         occurrences += 1;
@@ -2792,7 +2800,8 @@ unsafe extern "C" fn flecs_command_script_write(
         }
     } else {
         let mut s: *const EcsScript =
-            ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
+            ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t)
+                as *const EcsScript;
         if !s.is_null() && !(*s).template_.is_null() {
             ecs_log_(
                 -(3 as int32_t),
@@ -3119,7 +3128,8 @@ unsafe extern "C" fn flecs_command_script_save(
         }
     } else {
         let mut ms: *mut EcsScript =
-            ecs_get_mut_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *mut EcsScript;
+            ecs_get_mut_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t as ecs_id_t)
+                as *mut EcsScript;
         ecs_os_strset(&raw mut (*ms).filename, filename);
     }
     if ecs_script_save(world, script) != 0 {

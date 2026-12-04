@@ -2395,10 +2395,11 @@ unsafe extern "C" fn flecs_term_encode_id(
     }
     let mut id: ecs_id_t = if pair as ::core::ffi::c_int != 0 {
         ECS_PAIR
-            | (first << 32 as ::core::ffi::c_int).wrapping_add(second as uint32_t as ecs_id_t)
+            | ((first as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(second as uint32_t as ecs_id_t)
             | flags
     } else {
-        first as ecs_id_t | flags
+        first as ecs_id_t as ecs_id_t | flags
     };
     if (*term).id as ::core::ffi::c_ulonglong & !ECS_ID_FLAGS_MASK != 0 {
         let mut mask: ecs_id_t = (if pair as ::core::ffi::c_int != 0 {
@@ -2527,7 +2528,9 @@ unsafe extern "C" fn flecs_term_ref_same(
     mut match_this: bool,
 ) -> bool {
     let mut mask: ecs_flags64_t = (EcsIsEntity | EcsIsVariable) as ecs_flags64_t;
-    if (*a).id & mask as ecs_entity_t != (*b).id & mask as ecs_entity_t {
+    if (*a).id & mask as ecs_entity_t as ecs_entity_t
+        != (*b).id & mask as ecs_entity_t as ecs_entity_t
+    {
         return false_0 != 0;
     }
     let mut a_id: ecs_entity_t =
@@ -2592,7 +2595,7 @@ unsafe extern "C" fn flecs_term_verify(
         && ecs_has_id(
             world,
             (id as ::core::ffi::c_ulonglong & ECS_COMPONENT_MASK) as ecs_entity_t,
-            EcsRelationship as ecs_id_t,
+            EcsRelationship as ecs_id_t as ecs_id_t,
         ) as ::core::ffi::c_int
             != 0
     {
@@ -2615,7 +2618,9 @@ unsafe extern "C" fn flecs_term_verify(
     if first_id != 0 {
         if ecs_term_ref_is_set(second) {
             if flecs_term_ref_same(src, second, false_0 != 0) as ::core::ffi::c_int != 0
-                && ecs_has_id(world, first_id, EcsAcyclic as ecs_id_t) as ::core::ffi::c_int != 0
+                && ecs_has_id(world, first_id, EcsAcyclic as ecs_id_t as ecs_id_t)
+                    as ::core::ffi::c_int
+                    != 0
                 && (*term).flags_ as ::core::ffi::c_uint & EcsTermReflexive == 0
             {
                 flecs_query_validator_error(
@@ -2626,14 +2631,14 @@ unsafe extern "C" fn flecs_term_verify(
                 return -(1 as ::core::ffi::c_int);
             }
         }
-        if second_id != 0 && !ecs_id_is_wildcard(second_id as ecs_id_t) {
+        if second_id != 0 && !ecs_id_is_wildcard(second_id as ecs_id_t as ecs_id_t) {
             let mut oneof: ecs_entity_t = flecs_get_oneof(world, first_id);
             if oneof != 0 {
                 if !ecs_has_id(
                     world,
                     second_id,
                     ECS_PAIR
-                        | (EcsChildOf << 32 as ::core::ffi::c_int)
+                        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(oneof as uint32_t as ecs_id_t),
                 ) {
                     let mut second_str: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
@@ -2674,7 +2679,7 @@ unsafe extern "C" fn flecs_term_verify(
         }
     }
     if (*term).trav != 0 {
-        if !ecs_has_id(world, (*term).trav, EcsTraversable as ecs_id_t) {
+        if !ecs_has_id(world, (*term).trav, EcsTraversable as ecs_id_t as ecs_id_t) {
             let mut r_str: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                 world,
                 0 as ecs_entity_t,
@@ -2701,7 +2706,7 @@ unsafe extern "C" fn flecs_table_can_isa(
     if table.is_null() || (*table).flags & EcsTableHasIsA as ecs_flags32_t == 0 {
         return false_0 != 0;
     }
-    return !ecs_table_has_id(world, table, EcsFinal as ecs_id_t);
+    return !ecs_table_has_id(world, table, EcsFinal as ecs_id_t as ecs_id_t);
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_term_finalize(
@@ -2777,7 +2782,7 @@ pub unsafe extern "C" fn flecs_term_finalize(
             | (*src).id as ::core::ffi::c_ulonglong & EcsTermRefFlags)
             as ecs_entity_t;
         (*src).id &= !ent_var_mask as uint64_t;
-        (*src).id |= ((*first).id & ent_var_mask as ecs_entity_t) as uint64_t;
+        (*src).id |= ((*first).id & ent_var_mask as ecs_entity_t as ecs_entity_t) as uint64_t;
         (*src).name = (*first).name;
     }
     if (*second).id as ::core::ffi::c_ulonglong & !EcsTermRefFlags
@@ -2788,7 +2793,7 @@ pub unsafe extern "C" fn flecs_term_finalize(
             | (*second).id as ::core::ffi::c_ulonglong & EcsTermRefFlags)
             as ecs_entity_t;
         (*second).id &= !ent_var_mask as uint64_t;
-        (*second).id |= ((*first).id & ent_var_mask as ecs_entity_t) as uint64_t;
+        (*second).id |= ((*first).id & ent_var_mask as ecs_entity_t as ecs_entity_t) as uint64_t;
         (*second).name = (*first).name;
     }
     if flecs_term_encode_id(term, ctx) != 0 {
@@ -2797,11 +2802,11 @@ pub unsafe extern "C" fn flecs_term_finalize(
     if (*term).oper as ::core::ffi::c_int == EcsNot as ::core::ffi::c_int
         && ((*term).id
             == ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsAny as uint32_t as ecs_id_t)
             || (*term).id
                 == ECS_PAIR
-                    | (EcsChildOf << 32 as ::core::ffi::c_int)
+                    | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t))
     {
         if !((*term).src.id as ::core::ffi::c_ulonglong & !EcsTermRefFlags
@@ -2810,7 +2815,7 @@ pub unsafe extern "C" fn flecs_term_finalize(
         {
             (*term).oper = EcsAnd as ::core::ffi::c_int as int16_t;
             (*term).id = ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(0 as ::core::ffi::c_int as uint32_t as ecs_id_t);
             (*second).id = 0 as ecs_entity_t;
             (*second).id = ((*second).id as ::core::ffi::c_ulonglong | (EcsSelf | EcsIsEntity))
@@ -2819,7 +2824,7 @@ pub unsafe extern "C" fn flecs_term_finalize(
     }
     if (*term).id
         == ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(0 as ::core::ffi::c_int as uint32_t as ecs_id_t)
     {
         (*term).flags_ = ((*term).flags_ as ::core::ffi::c_uint | EcsTermMatchAny) as ecs_flags16_t;
@@ -2849,7 +2854,9 @@ pub unsafe extern "C" fn flecs_term_finalize(
                         ctx,
                         b"traversal relationship (term::trav) '%s' specified for component '%s' which can't be inherited\0"
                             as *const u8 as *const ::core::ffi::c_char,
-                        flecs_errstr(ecs_id_str(world, (*term).trav as ecs_id_t)),
+                        flecs_errstr(
+                            ecs_id_str(world, (*term).trav as ecs_id_t as ecs_id_t),
+                        ),
                         idstr,
                     );
                     ecs_os_api.free_.expect("non-null function pointer")(
@@ -2909,7 +2916,7 @@ pub unsafe extern "C" fn flecs_term_finalize(
         if !flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsIsA << 32 as ::core::ffi::c_int)
+                | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add((*first).id as uint32_t as ecs_id_t),
         )
         .is_null()
@@ -2940,12 +2947,20 @@ pub unsafe extern "C" fn flecs_term_finalize(
                                 && (*term).oper as ::core::ffi::c_int
                                     == EcsNot as ::core::ffi::c_int)
                             {
-                                if ecs_table_has_id(world, first_table, EcsTransitive as ecs_id_t) {
+                                if ecs_table_has_id(
+                                    world,
+                                    first_table,
+                                    EcsTransitive as ecs_id_t as ecs_id_t,
+                                ) {
                                     (*term).flags_ = ((*term).flags_ as ::core::ffi::c_uint
                                         | EcsTermTransitive)
                                         as ecs_flags16_t;
                                 }
-                                if ecs_table_has_id(world, first_table, EcsReflexive as ecs_id_t) {
+                                if ecs_table_has_id(
+                                    world,
+                                    first_table,
+                                    EcsReflexive as ecs_id_t as ecs_id_t,
+                                ) {
                                     (*term).flags_ = ((*term).flags_ as ::core::ffi::c_uint
                                         | EcsTermReflexive)
                                         as ecs_flags16_t;
@@ -2955,7 +2970,7 @@ pub unsafe extern "C" fn flecs_term_finalize(
                     }
                 }
             }
-            if ecs_table_has_id(world, first_table, EcsDontFragment as ecs_id_t) {
+            if ecs_table_has_id(world, first_table, EcsDontFragment as ecs_id_t as ecs_id_t) {
                 (*term).flags_ =
                     ((*term).flags_ as ::core::ffi::c_uint | EcsTermDontFragment) as ecs_flags16_t;
             }
@@ -2968,7 +2983,11 @@ pub unsafe extern "C" fn flecs_term_finalize(
         }
         if FLECS_IDEcsMemberID_ != 0 as ecs_entity_t {
             if first_entity != 0 {
-                if ecs_has_id(world, first_entity, FLECS_IDEcsMemberID_ as ecs_id_t) {
+                if ecs_has_id(
+                    world,
+                    first_entity,
+                    FLECS_IDEcsMemberID_ as ecs_id_t as ecs_id_t,
+                ) {
                     (*term).flags_ =
                         ((*term).flags_ as ::core::ffi::c_uint | EcsTermIsMember) as ecs_flags16_t;
                 }
@@ -3034,7 +3053,7 @@ pub unsafe extern "C" fn flecs_term_finalize(
             == EcsThis as ::core::ffi::c_ulonglong
         && (*term).id
             != ECS_PAIR
-                | (EcsChildOf << 32 as ::core::ffi::c_int)
+                | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(0 as ::core::ffi::c_int as uint32_t as ecs_id_t);
     let mut trivial_term: bool = table_match as ::core::ffi::c_int != 0
         && (*term).flags_ as ::core::ffi::c_uint & EcsTermIdInherited == 0
@@ -3428,7 +3447,7 @@ unsafe extern "C" fn flecs_query_finalize_terms(
         if (*term_0).id == EcsWildcard
             || (*term_0).id
                 == ECS_PAIR
-                    | (EcsWildcard << 32 as ::core::ffi::c_int)
+                    | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsWildcard as uint32_t as ecs_id_t)
         {
             if (*term_0).inout as ::core::ffi::c_int == EcsInOutDefault as ::core::ffi::c_int {
@@ -3757,8 +3776,10 @@ unsafe extern "C" fn flecs_query_finalize_terms(
                 && (*term_1).src.id as ::core::ffi::c_ulonglong & EcsTraverseFlags == EcsSelf
                 && !ecs_id_is_wildcard((*term_1).id)
             {
-                (*q).bloom_filter =
-                    flecs_table_bloom_filter_add((*q).bloom_filter, (*term_1).id as uint64_t);
+                (*q).bloom_filter = flecs_table_bloom_filter_add(
+                    (*q).bloom_filter,
+                    (*term_1).id as uint64_t as uint64_t,
+                );
             }
             if !ecs_term_match_0(term_1) {
                 flecs_component_lock(world, (*term_1).id);
@@ -4051,7 +4072,9 @@ pub unsafe extern "C" fn flecs_query_finalize_simple(
                 || id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
                     == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong)
             && ecs_is_alive(world, component) as ::core::ffi::c_int != 0
-            && ecs_has_id(world, component, EcsRelationship as ecs_id_t) as ::core::ffi::c_int != 0
+            && ecs_has_id(world, component, EcsRelationship as ecs_id_t as ecs_id_t)
+                as ::core::ffi::c_int
+                != 0
         {
             return false_0 != 0;
         }
@@ -4105,7 +4128,7 @@ pub unsafe extern "C" fn flecs_query_finalize_simple(
     while (i as ::core::ffi::c_int) < term_count as ::core::ffi::c_int {
         let mut term_0: *mut ecs_term_t = (*q).terms.offset(i as isize) as *mut ecs_term_t;
         let mut id_0: ecs_id_t = (*term_0).id;
-        let mut first: ecs_entity_t = id_0 as ecs_entity_t;
+        let mut first: ecs_entity_t = id_0 as ecs_entity_t as ecs_entity_t;
         if id_0 as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
             == ECS_PAIR as ::core::ffi::c_ulonglong
             || id_0 as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
@@ -4215,13 +4238,13 @@ pub unsafe extern "C" fn flecs_query_finalize_simple(
                     }
                 }
             }
-            if ecs_has_id(world, first, EcsTransitive as ecs_id_t) {
+            if ecs_has_id(world, first, EcsTransitive as ecs_id_t as ecs_id_t) {
                 (*term_0).flags_ =
                     ((*term_0).flags_ as ::core::ffi::c_uint | EcsTermTransitive) as ecs_flags16_t;
                 trivial = false_0 != 0;
                 cacheable = false_0 != 0;
             }
-            if ecs_has_id(world, first, EcsReflexive as ecs_id_t) {
+            if ecs_has_id(world, first, EcsReflexive as ecs_id_t as ecs_id_t) {
                 (*term_0).flags_ =
                     ((*term_0).flags_ as ::core::ffi::c_uint | EcsTermReflexive) as ecs_flags16_t;
                 trivial = false_0 != 0;
@@ -4232,7 +4255,8 @@ pub unsafe extern "C" fn flecs_query_finalize_simple(
         if !flecs_components_get(
             world,
             ECS_PAIR
-                | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(first as uint32_t as ecs_id_t),
+                | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
+                    .wrapping_add(first as uint32_t as ecs_id_t),
         )
         .is_null()
             || cr_flags & EcsIdInheritable as ecs_flags32_t != 0
@@ -4264,7 +4288,7 @@ pub unsafe extern "C" fn flecs_query_finalize_simple(
             trivial_count += 1;
             if (*term_0).src.id as ::core::ffi::c_ulonglong & EcsTraverseFlags == EcsSelf {
                 (*q).bloom_filter =
-                    flecs_table_bloom_filter_add((*q).bloom_filter, id_0 as uint64_t);
+                    flecs_table_bloom_filter_add((*q).bloom_filter, id_0 as uint64_t as uint64_t);
             }
         }
         flecs_component_lock(world, id_0);
@@ -4348,7 +4372,7 @@ unsafe extern "C" fn flecs_query_populate_tokens(mut impl_0: *mut ecs_query_impl
     if len != 0 {
         (*impl_0).tokens = flecs_balloc(flecs_allocator_get(
             &raw mut (*(*impl_0).stage).allocator,
-            len as ecs_size_t,
+            len as ecs_size_t as ecs_size_t,
         )) as *mut ::core::ffi::c_char;
         (*impl_0).tokens_len = len;
         let mut token: *mut ::core::ffi::c_char = (*impl_0).tokens;
@@ -4379,7 +4403,7 @@ unsafe extern "C" fn flecs_query_populate_tokens(mut impl_0: *mut ecs_query_impl
             if !old_tokens.is_null() {
                 flecs_allocator_get(
                     &raw mut (*(*impl_0).stage).allocator,
-                    old_tokens_len as ecs_size_t,
+                    old_tokens_len as ecs_size_t as ecs_size_t,
                 )
             } else {
                 ::core::ptr::null_mut::<ecs_block_allocator_t>()

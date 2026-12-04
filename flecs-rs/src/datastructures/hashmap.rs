@@ -600,8 +600,10 @@ pub unsafe extern "C" fn flecs_hashmap_ensure_(
         }
     };
     let mut hash: uint64_t = (*map).hash.expect("non-null function pointer")(key);
-    let mut r: *mut *mut ecs_hm_bucket_t =
-        ecs_map_ensure(&raw mut (*map).impl_0, hash as ecs_map_key_t) as *mut *mut ecs_hm_bucket_t;
+    let mut r: *mut *mut ecs_hm_bucket_t = ecs_map_ensure(
+        &raw mut (*map).impl_0,
+        hash as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut *mut ecs_hm_bucket_t;
     while !(*r).is_null()
         && (*map).compare.expect("non-null function pointer")(
             (*r as uintptr_t).wrapping_add(16 as ::core::ffi::c_int as uintptr_t)
@@ -659,8 +661,10 @@ pub unsafe extern "C" fn flecs_hashmap_get_bucket(
             );
         }
     };
-    return ecs_map_get_deref_(&raw const (*map).impl_0, hash as ecs_map_key_t)
-        as *mut ecs_hm_bucket_t;
+    return ecs_map_get_deref_(
+        &raw const (*map).impl_0,
+        hash as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut ecs_hm_bucket_t;
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_hm_bucket_remove(
@@ -668,15 +672,20 @@ pub unsafe extern "C" fn flecs_hm_bucket_remove(
     mut bucket: *mut ecs_hm_bucket_t,
     mut hash: uint64_t,
 ) {
-    let mut head: *mut *mut ecs_hm_bucket_t =
-        ecs_map_get(&raw mut (*map).impl_0, hash as ecs_map_key_t) as *mut *mut ecs_hm_bucket_t;
+    let mut head: *mut *mut ecs_hm_bucket_t = ecs_map_get(
+        &raw mut (*map).impl_0,
+        hash as ecs_map_key_t as ecs_map_key_t,
+    ) as *mut *mut ecs_hm_bucket_t;
     let mut ptr: *mut *mut ecs_hm_bucket_t = head;
     while *ptr != bucket {
         ptr = &raw mut (**ptr).next as *mut *mut ecs_hm_bucket_t;
     }
     *ptr = (*bucket).next as *mut ecs_hm_bucket_t;
     if (*head).is_null() {
-        ecs_map_remove(&raw mut (*map).impl_0, hash as ecs_map_key_t);
+        ecs_map_remove(
+            &raw mut (*map).impl_0,
+            hash as ecs_map_key_t as ecs_map_key_t,
+        );
     }
     flecs_hm_bucket_free(map, bucket);
 }

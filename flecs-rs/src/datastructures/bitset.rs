@@ -210,25 +210,26 @@ pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 unsafe extern "C" fn flecs_bitset_ensure_size(mut bs: *mut ecs_bitset_t, mut size: ecs_size_t) {
     if (*bs).size == 0 {
-        let mut new_size: int32_t = ((size as int32_t - 1 as int32_t) / 64 as int32_t
+        let mut new_size: int32_t = ((size as int32_t as int32_t - 1 as int32_t) / 64 as int32_t
             + 1 as int32_t)
             * ::core::mem::size_of::<uint64_t>() as int32_t;
         (*bs).size =
             ((size - 1 as ecs_size_t) / 64 as ecs_size_t + 1 as ecs_size_t) * 64 as ecs_size_t;
-        (*bs).data = ecs_os_api.calloc_.expect("non-null function pointer")(new_size as ecs_size_t)
-            as *mut uint64_t;
+        (*bs).data = ecs_os_api.calloc_.expect("non-null function pointer")(
+            new_size as ecs_size_t as ecs_size_t,
+        ) as *mut uint64_t;
     } else if size > (*bs).size {
-        let mut prev_size: int32_t = (((*bs).size as int32_t - 1 as int32_t) / 64 as int32_t
-            + 1 as int32_t)
-            * ::core::mem::size_of::<uint64_t>() as int32_t;
+        let mut prev_size: int32_t =
+            (((*bs).size as int32_t as int32_t - 1 as int32_t) / 64 as int32_t + 1 as int32_t)
+                * ::core::mem::size_of::<uint64_t>() as int32_t;
         (*bs).size =
             ((size - 1 as ecs_size_t) / 64 as ecs_size_t + 1 as ecs_size_t) * 64 as ecs_size_t;
-        let mut new_size_0: int32_t = ((size as int32_t - 1 as int32_t) / 64 as int32_t
+        let mut new_size_0: int32_t = ((size as int32_t as int32_t - 1 as int32_t) / 64 as int32_t
             + 1 as int32_t)
             * ::core::mem::size_of::<uint64_t>() as int32_t;
         (*bs).data = ecs_os_api.realloc_.expect("non-null function pointer")(
             (*bs).data as *mut ::core::ffi::c_void,
-            new_size_0 as ecs_size_t,
+            new_size_0 as ecs_size_t as ecs_size_t,
         ) as *mut uint64_t;
         memset(
             ((*bs).data as uintptr_t).wrapping_add(prev_size as uintptr_t)
@@ -248,7 +249,7 @@ pub unsafe extern "C" fn flecs_bitset_init(mut bs: *mut ecs_bitset_t) {
 pub unsafe extern "C" fn flecs_bitset_ensure(mut bs: *mut ecs_bitset_t, mut count: int32_t) {
     if count > (*bs).count {
         (*bs).count = count;
-        flecs_bitset_ensure_size(bs, count as ecs_size_t);
+        flecs_bitset_ensure_size(bs, count as ecs_size_t as ecs_size_t);
     }
 }
 #[no_mangle]
@@ -261,7 +262,7 @@ pub unsafe extern "C" fn flecs_bitset_fini(mut bs: *mut ecs_bitset_t) {
 pub unsafe extern "C" fn flecs_bitset_addn(mut bs: *mut ecs_bitset_t, mut count: int32_t) {
     (*bs).count += count;
     let mut elem: int32_t = (*bs).count;
-    flecs_bitset_ensure_size(bs, elem as ecs_size_t);
+    flecs_bitset_ensure_size(bs, elem as ecs_size_t as ecs_size_t);
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_bitset_set(

@@ -2680,7 +2680,7 @@ unsafe extern "C" fn flecs_sparse_memory_get(
             * ::core::mem::size_of::<int32_t>() as int32_t
             * FLECS_SPARSE_PAGE_SIZE as int32_t) as ::core::ffi::c_int) as ecs_size_t;
     result = (result as ::core::ffi::c_int
-        + (page_count * element_size as int32_t * FLECS_SPARSE_PAGE_SIZE as int32_t)
+        + (page_count * element_size as int32_t as int32_t * FLECS_SPARSE_PAGE_SIZE as int32_t)
             as ::core::ffi::c_int) as ecs_size_t;
     return result;
 }
@@ -2726,7 +2726,7 @@ unsafe extern "C" fn flecs_identifier_memory_get(
     let mut it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(tag as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut it) {
@@ -2757,7 +2757,7 @@ unsafe extern "C" fn flecs_doc_string_memory_get(
     let mut it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsDocDescriptionID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsDocDescriptionID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(tag as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut it) {
@@ -3045,7 +3045,7 @@ pub unsafe extern "C" fn ecs_query_memory_get(
         let mut cur: *mut ecs_query_cache_group_t = (*cache).first_group;
         while !cur.is_null() {
             (*result).bytes_cache +=
-                ecs_vec_size(&raw mut (*cur).tables) * cache_elem_size as int32_t;
+                ecs_vec_size(&raw mut (*cur).tables) * cache_elem_size as int32_t as int32_t;
             let mut j: int32_t = 0;
             let mut group_table_count: int32_t = ecs_vec_count(&raw mut (*cur).tables);
             j = 0 as ::core::ffi::c_int as int32_t;
@@ -3165,7 +3165,7 @@ pub unsafe extern "C" fn ecs_queries_memory_get(
     let mut _it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsQuery as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut _it) {
@@ -3326,8 +3326,8 @@ pub unsafe extern "C" fn ecs_table_component_memory_get(
     while col < (*table).column_count as int32_t {
         let mut column: *mut ecs_column_t = columns.offset(col as isize) as *mut ecs_column_t;
         let mut component_size: ecs_size_t = (*(*column).ti).size;
-        let mut used: ecs_size_t = count as ecs_size_t * component_size;
-        let mut allocated: ecs_size_t = size as ecs_size_t * component_size;
+        let mut used: ecs_size_t = count as ecs_size_t as ecs_size_t * component_size;
+        let mut allocated: ecs_size_t = size as ecs_size_t as ecs_size_t * component_size;
         (*result).bytes_table_components += used;
         (*result).bytes_table_components_unused += allocated - used;
         col += 1;
@@ -3718,7 +3718,7 @@ unsafe extern "C" fn flecs_observers_memory_get(mut world: *const ecs_world_t) -
     let mut it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsObserver as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut it) {
@@ -3775,7 +3775,7 @@ unsafe extern "C" fn flecs_system_memory_get(
     let mut it: ecs_iter_t = ecs_each_id(
         world,
         ECS_PAIR
-            | (FLECS_IDEcsPolyID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsPolyID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsSystem as uint32_t as ecs_id_t),
     );
     while ecs_each_next(&raw mut it) {
@@ -3805,7 +3805,7 @@ unsafe extern "C" fn flecs_pipeline_memory_get(
     mut world: *const ecs_world_t,
     mut result: *mut ecs_misc_memory_t,
 ) {
-    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsPipelineID_ as ecs_id_t);
+    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsPipelineID_ as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it) {
         let mut p: *mut EcsPipeline = ecs_field_w_size(
             &raw mut it,
@@ -3833,7 +3833,7 @@ unsafe extern "C" fn flecs_reflection_memory_get(
     mut world: *const ecs_world_t,
     mut result: *mut ecs_misc_memory_t,
 ) {
-    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsStructID_ as ecs_id_t);
+    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsStructID_ as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it) {
         let mut s: *mut EcsStruct = ecs_field_w_size(
             &raw mut it,
@@ -3864,7 +3864,7 @@ unsafe extern "C" fn flecs_reflection_memory_get(
             i += 1;
         }
     }
-    let mut it_0: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsConstantsID_ as ecs_id_t);
+    let mut it_0: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsConstantsID_ as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it_0) {
         let mut c: *mut EcsConstants = ecs_field_w_size(
             &raw mut it_0,
@@ -3902,7 +3902,8 @@ unsafe extern "C" fn flecs_reflection_memory_get(
             i_0 += 1;
         }
     }
-    let mut it_1: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsTypeSerializerID_ as ecs_id_t);
+    let mut it_1: ecs_iter_t =
+        ecs_each_id(world, FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it_1) {
         let mut s_0: *mut EcsTypeSerializer = ecs_field_w_size(
             &raw mut it_1,
@@ -3959,7 +3960,7 @@ unsafe extern "C" fn flecs_stats_memory_get(
         * ecs_count_id(
             world,
             ECS_PAIR
-                | (FLECS_IDEcsWorldStatsID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsWorldStatsID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
         ) as ecs_size_t) as int32_t;
     p = 0 as ::core::ffi::c_int as int32_t;
@@ -3967,7 +3968,7 @@ unsafe extern "C" fn flecs_stats_memory_get(
         let mut it: ecs_iter_t = ecs_each_id(
             world,
             ECS_PAIR
-                | (FLECS_IDEcsSystemStatsID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsSystemStatsID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(periods[p as usize] as uint32_t as ecs_id_t),
         );
         while ecs_each_next(&raw mut it) {
@@ -3994,7 +3995,7 @@ unsafe extern "C" fn flecs_stats_memory_get(
         let mut it_0: ecs_iter_t = ecs_each_id(
             world,
             ECS_PAIR
-                | (FLECS_IDEcsPipelineStatsID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsPipelineStatsID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(periods[p as usize] as uint32_t as ecs_id_t),
         );
         while ecs_each_next(&raw mut it_0) {
@@ -4063,7 +4064,7 @@ unsafe extern "C" fn flecs_rest_memory_get(
     mut world: *const ecs_world_t,
     mut result: *mut ecs_misc_memory_t,
 ) {
-    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsRestID_ as ecs_id_t);
+    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsRestID_ as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it) {
         let mut r: *mut EcsRest = ecs_field_w_size(
             &raw mut it,
@@ -4086,7 +4087,7 @@ unsafe extern "C" fn flecs_tree_spawner_memory_get(
     mut world: *const ecs_world_t,
     mut result: *mut ecs_misc_memory_t,
 ) {
-    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsTreeSpawnerID_ as ecs_id_t);
+    let mut it: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsTreeSpawnerID_ as ecs_id_t as ecs_id_t);
     while ecs_each_next(&raw mut it) {
         let mut i: int32_t = 0 as int32_t;
         while i < it.count {
@@ -4159,8 +4160,10 @@ pub unsafe extern "C" fn ecs_misc_memory_get(mut world: *const ecs_world_t) -> e
     let mut stage_count: int32_t = (*world).stage_count;
     let mut stages: *mut *mut ecs_stage_t = (*world).stages;
     result.bytes_world = ::core::mem::size_of::<ecs_world_t>() as ecs_size_t
-        + ::core::mem::size_of::<ecs_stage_t>() as ecs_size_t * stage_count as ecs_size_t
-        + ::core::mem::size_of::<*mut ecs_stage_t>() as ecs_size_t * stage_count as ecs_size_t;
+        + ::core::mem::size_of::<ecs_stage_t>() as ecs_size_t
+            * stage_count as ecs_size_t as ecs_size_t
+        + ::core::mem::size_of::<*mut ecs_stage_t>() as ecs_size_t
+            * stage_count as ecs_size_t as ecs_size_t;
     result.bytes_world += ecs_vec_size(&raw const (*world).fini_actions)
         * ::core::mem::size_of::<ecs_action_elem_t>() as int32_t;
     let mut i: int32_t = 0 as int32_t;
@@ -8582,9 +8585,11 @@ unsafe extern "C" fn flecs_get_memory_total(
         return 0 as ecs_size_t;
     }
     let mut result: ecs_size_t = 0 as ecs_size_t;
-    let mut s: *const EcsTypeSerializer =
-        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
-            as *const EcsTypeSerializer;
+    let mut s: *const EcsTypeSerializer = ecs_get_id(
+        world,
+        type_0,
+        FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
+    ) as *const EcsTypeSerializer;
     let mut ops: *mut ecs_meta_op_t = ecs_vec_first(&raw const (*s).ops) as *mut ecs_meta_op_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw const (*s).ops);

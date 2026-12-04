@@ -1798,12 +1798,15 @@ unsafe extern "C" fn flecs_query_sparse_next_entity(
         e = *entities.offset((*op_ctx).cur as isize);
         result = false;
         if !ptr_out.is_null() {
-            let mut ptr: *mut ::core::ffi::c_void =
-                flecs_sparse_get((*op_ctx).sparse, (*(*op_ctx).sparse).size, e as uint64_t);
+            let mut ptr: *mut ::core::ffi::c_void = flecs_sparse_get(
+                (*op_ctx).sparse,
+                (*(*op_ctx).sparse).size,
+                e as uint64_t as uint64_t,
+            );
             result = !ptr.is_null();
             *ptr_out = ptr;
         } else {
-            result = flecs_sparse_has((*op_ctx).sparse, e as uint64_t);
+            result = flecs_sparse_has((*op_ctx).sparse, e as uint64_t as uint64_t);
         }
         if not {
             result = !result;
@@ -1820,7 +1823,7 @@ unsafe extern "C" fn flecs_query_sparse_next_entity(
         while ((*op_ctx).cur + 1 as int32_t) < end {
             result = flecs_sparse_has(
                 (*op_ctx).sparse,
-                *entities.offset(((*op_ctx).cur + 1 as int32_t) as isize) as uint64_t,
+                *entities.offset(((*op_ctx).cur + 1 as int32_t) as isize) as uint64_t as uint64_t,
             );
             if not {
                 result = !result;
@@ -1928,7 +1931,7 @@ unsafe extern "C" fn flecs_query_sparse_select_id(
             }
         };
         sparse_ids = flecs_sparse_ids((*op_ctx).sparse);
-        e = *sparse_ids.offset((*op_ctx).cur as isize) as ecs_entity_t;
+        e = *sparse_ids.offset((*op_ctx).cur as isize) as ecs_entity_t as ecs_entity_t;
         r = flecs_entities_get((*ctx).world, e);
         table = (*r).table;
         row = ((*r).row & 0x7ffffff as uint32_t) as int32_t;
@@ -1940,7 +1943,8 @@ unsafe extern "C" fn flecs_query_sparse_select_id(
     while (*op).src.var == 0 && (*op_ctx).cur > 0 as int32_t {
         let mut r_next: *mut ecs_record_t = flecs_entities_get(
             (*ctx).world,
-            *sparse_ids.offset(((*op_ctx).cur - 1 as int32_t) as isize) as ecs_entity_t,
+            *sparse_ids.offset(((*op_ctx).cur - 1 as int32_t) as isize) as ecs_entity_t
+                as ecs_entity_t,
         );
         if (*r_next).table != table {
             break;
@@ -2036,7 +2040,7 @@ unsafe extern "C" fn flecs_query_sparse_next_component(
 ) -> *mut ecs_component_record_t {
     let mut all: bool = id
         == ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t);
     loop {
         if all {
@@ -2082,7 +2086,7 @@ unsafe extern "C" fn flecs_query_sparse_wildcard(
     .sparse;
     let mut all: bool = id
         == ECS_PAIR
-            | (EcsWildcard << 32 as ::core::ffi::c_int)
+            | ((EcsWildcard as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsWildcard as uint32_t as ecs_id_t);
     if !redo {
         let mut cr: *mut ecs_component_record_t = if all as ::core::ffi::c_int != 0 {
@@ -2324,7 +2328,9 @@ pub unsafe extern "C" fn flecs_query_sparse_self_up(
                 let mut e: ecs_entity_t =
                     *ecs_table_entities(row.table).offset(row.offset as isize);
                 if !(*op_ctx).sparse.is_null()
-                    && flecs_sparse_has((*op_ctx).sparse, e as uint64_t) as ::core::ffi::c_int != 0
+                    && flecs_sparse_has((*op_ctx).sparse, e as uint64_t as uint64_t)
+                        as ::core::ffi::c_int
+                        != 0
                 {
                     redo = true_0 != 0;
                 } else {
@@ -2502,7 +2508,7 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
         let mut prev_table: *mut ecs_table_t = ::core::ptr::null_mut::<ecs_table_t>();
         let mut filtered: bool = false_0 != 0;
         while cur < count && n < FLECS_QUERY_SPARSE_BATCH_SIZE as int32_t {
-            let mut e: ecs_entity_t = *ids.offset(cur as isize) as ecs_entity_t;
+            let mut e: ecs_entity_t = *ids.offset(cur as isize) as ecs_entity_t as ecs_entity_t;
             let mut r: *mut ecs_record_t = flecs_entities_get((*ctx).world, e);
             if r.is_null() {
                 ecs_assert_log_(
@@ -2571,14 +2577,17 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
         }
     } else {
         while cur < count && n < FLECS_QUERY_SPARSE_BATCH_SIZE as int32_t {
-            let mut e_0: ecs_entity_t = *ids.offset(cur as isize) as ecs_entity_t;
+            let mut e_0: ecs_entity_t = *ids.offset(cur as isize) as ecs_entity_t as ecs_entity_t;
             i = 1 as int8_t;
             loop {
                 if !((i as ::core::ffi::c_int) < field_count as ::core::ffi::c_int) {
                     current_block = 10150597327160359210;
                     break;
                 }
-                if !flecs_sparse_has(*(*op_ctx).sparse.offset(i as isize), e_0 as uint64_t) {
+                if !flecs_sparse_has(
+                    *(*op_ctx).sparse.offset(i as isize),
+                    e_0 as uint64_t as uint64_t,
+                ) {
                     current_block = 15512526488502093901;
                     break;
                 }

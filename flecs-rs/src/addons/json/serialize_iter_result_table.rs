@@ -1753,7 +1753,7 @@ unsafe extern "C" fn flecs_json_type_next(
                 || ecs_id_is_wildcard((*cr).id) as ::core::ffi::c_int != 0
                 || !flecs_sparse_has(
                     (*cr).sparse as *const ecs_sparse_t,
-                    (*it).entity as uint64_t,
+                    (*it).entity as uint64_t as uint64_t,
                 )
             {
                 continue;
@@ -1792,7 +1792,7 @@ unsafe extern "C" fn flecs_json_type_next(
                 == EcsChildOf
                 || id
                     == ECS_PAIR
-                        | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                        | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                             .wrapping_add(EcsName as uint32_t as ecs_id_t))
         {
             continue;
@@ -1802,7 +1802,10 @@ unsafe extern "C" fn flecs_json_type_next(
             && (*(*it).desc).component_filter.is_some()
             && !(*(*it).desc)
                 .component_filter
-                .expect("non-null function pointer")((*it).world, id as ecs_entity_t)
+                .expect("non-null function pointer")(
+                (*it).world,
+                id as ecs_entity_t as ecs_entity_t,
+            )
         {
             continue;
         }
@@ -2098,7 +2101,7 @@ unsafe extern "C" fn flecs_json_serialize_component_value(
             type_ser = ecs_get_id(
                 world,
                 (*ti).component,
-                FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
+                FLECS_IDEcsTypeSerializerID_ as ecs_id_t as ecs_id_t,
             ) as *const EcsTypeSerializer;
         }
         has_reflection = !type_ser.is_null();
@@ -2180,7 +2183,7 @@ unsafe extern "C" fn flecs_json_serialize_table_components(
         let mut ptr: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
         if it.column != -(1 as int32_t) {
             ptr = ((*(*table).data.columns.offset(it.column as isize)).data as uintptr_t)
-                .wrapping_add(((*ti).size * row as ecs_size_t) as uintptr_t)
+                .wrapping_add(((*ti).size * row as ecs_size_t as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void;
         } else {
             let mut e: ecs_entity_t = if it.index <= (*table).type_0.count {
@@ -2191,7 +2194,7 @@ unsafe extern "C" fn flecs_json_serialize_table_components(
             ptr = flecs_sparse_get(
                 (*cr).sparse as *const ecs_sparse_t,
                 (*ti).size,
-                e as uint64_t,
+                e as uint64_t as uint64_t,
             );
         }
         if ptr.is_null() {

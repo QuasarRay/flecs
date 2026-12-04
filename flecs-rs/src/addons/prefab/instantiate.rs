@@ -1772,11 +1772,13 @@ pub unsafe extern "C" fn flecs_instantiate_alloc_child_id(
         (root_instance as uint32_t as ecs_entity_t).wrapping_add(prefab_offset);
     let mut alive_id: ecs_entity_t = flecs_entity_index_get_alive(
         &raw mut (*world).store.entity_index,
-        instance_child as uint64_t,
+        instance_child as uint64_t as uint64_t,
     ) as ecs_entity_t;
     if alive_id != 0
-        && flecs_entity_index_is_alive(&raw mut (*world).store.entity_index, alive_id as uint64_t)
-            as ::core::ffi::c_int
+        && flecs_entity_index_is_alive(
+            &raw mut (*world).store.entity_index,
+            alive_id as uint64_t as uint64_t,
+        ) as ::core::ffi::c_int
             != 0
     {
         return flecs_new_id(world);
@@ -1784,11 +1786,11 @@ pub unsafe extern "C" fn flecs_instantiate_alloc_child_id(
     instance_child = root_instance.wrapping_add(prefab_offset);
     flecs_entity_index_make_alive(
         &raw mut (*world).store.entity_index,
-        instance_child as uint64_t,
+        instance_child as uint64_t as uint64_t,
     );
     flecs_entity_index_ensure(
         &raw mut (*world).store.entity_index,
-        instance_child as uint64_t,
+        instance_child as uint64_t as uint64_t,
     );
     if !ecs_is_alive(world, instance_child) {
         ecs_assert_log_(
@@ -1856,7 +1858,7 @@ pub unsafe extern "C" fn flecs_instantiate_sparse(
                             let mut src_ptr: *mut ::core::ffi::c_void = flecs_sparse_get(
                                 (*cr).sparse as *const ecs_sparse_t,
                                 (*ti).size,
-                                child as uint64_t,
+                                child as uint64_t as uint64_t,
                             );
                             if src_ptr.is_null() {
                                 ecs_assert_log_(
@@ -1887,7 +1889,7 @@ pub unsafe extern "C" fn flecs_instantiate_sparse(
                             dst_ptr = flecs_sparse_get(
                                 (*cr).sparse as *const ecs_sparse_t,
                                 (*ti).size,
-                                instance_child as uint64_t,
+                                instance_child as uint64_t as uint64_t,
                             );
                             if dst_ptr.is_null() {
                                 ecs_assert_log_(
@@ -2015,14 +2017,16 @@ unsafe extern "C" fn flecs_instantiate_children(
     alloca_allocations.push(::std::vec::from_elem(
         0,
         (::core::mem::size_of::<ecs_entity_t>() as ecs_size_t
-            * (type_count as ecs_size_t + 1 as ecs_size_t)) as size_t as usize,
+            * (type_count as ecs_size_t as ecs_size_t + 1 as ecs_size_t)) as size_t
+            as usize,
     ));
     diff.added.array = alloca_allocations.last_mut().unwrap().as_mut_ptr()
         as *mut ::core::ffi::c_void as *mut ecs_entity_t as *mut ecs_id_t;
     alloca_allocations.push(::std::vec::from_elem(
         0,
         (::core::mem::size_of::<*mut ::core::ffi::c_void>() as ecs_size_t
-            * (type_count as ecs_size_t + 1 as ecs_size_t)) as size_t as usize,
+            * (type_count as ecs_size_t as ecs_size_t + 1 as ecs_size_t)) as size_t
+            as usize,
     ));
     let mut component_data: *mut *mut ::core::ffi::c_void =
         alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_void
@@ -2033,10 +2037,10 @@ unsafe extern "C" fn flecs_instantiate_children(
     let mut current_block_28: u64;
     i = 0 as ::core::ffi::c_int;
     while (i as int32_t) < type_count {
-        let mut id: ecs_id_t = *ids.offset(i as isize) as ecs_id_t;
+        let mut id: ecs_id_t = *ids.offset(i as isize) as ecs_id_t as ecs_id_t;
         if id
             != ECS_PAIR
-                | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+                | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsName as uint32_t as ecs_id_t)
             && ((id as ::core::ffi::c_ulonglong
                 & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
@@ -2120,8 +2124,11 @@ unsafe extern "C" fn flecs_instantiate_children(
         }
     };
     if (*table).flags & EcsTableIsPrefab as ecs_flags32_t != 0 {
-        if flecs_child_type_insert(&raw mut diff.added, component_data, EcsPrefab as ecs_id_t)
-            != -(1 as int32_t)
+        if flecs_child_type_insert(
+            &raw mut diff.added,
+            component_data,
+            EcsPrefab as ecs_id_t as ecs_id_t,
+        ) != -(1 as int32_t)
         {
             childof_base_index += 1;
         }
@@ -2129,13 +2136,15 @@ unsafe extern "C" fn flecs_instantiate_children(
     let mut child_ids: *mut ecs_entity_t = flecs_balloc_w_dbg_info(
         flecs_allocator_get(
             &raw mut (*world).allocator,
-            ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t * child_range.count as ecs_size_t,
+            ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t
+                * child_range.count as ecs_size_t as ecs_size_t,
         ),
         b"ecs_entity_t\0" as *const u8 as *const ::core::ffi::c_char,
     ) as *mut ecs_entity_t;
     let mut i_table: *mut ecs_table_t = ::core::ptr::null_mut::<ecs_table_t>();
     *diff.added.array.offset(childof_base_index as isize) = ECS_PAIR
-        | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(instance as uint32_t as ecs_id_t);
+        | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
+            .wrapping_add(instance as uint32_t as ecs_id_t);
     i_table = flecs_table_find_or_create(world, &raw mut diff.added);
     if i_table.is_null() {
         ecs_assert_log_(
@@ -2277,7 +2286,7 @@ unsafe extern "C" fn flecs_instantiate_children(
             flecs_allocator_get(
                 &raw mut (*world).allocator,
                 ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t
-                    * child_range.count as ecs_size_t,
+                    * child_range.count as ecs_size_t as ecs_size_t,
             )
         } else {
             ::core::ptr::null_mut::<ecs_block_allocator_t>()
@@ -2297,7 +2306,9 @@ pub unsafe extern "C" fn flecs_instantiate_dont_fragment(
     let mut has_isa: bool = ecs_table_get_type_index(
         world,
         (*instance_r).table,
-        ECS_PAIR | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(base as uint32_t as ecs_id_t),
+        ECS_PAIR
+            | ((EcsIsA as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(base as uint32_t as ecs_id_t),
     ) != -(1 as int32_t);
     while !cur.is_null() {
         if (*cur).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int == 0 {
@@ -2349,7 +2360,7 @@ pub unsafe extern "C" fn flecs_instantiate_dont_fragment(
                         && !(*cr_wc).sparse.is_null()
                         && flecs_sparse_has(
                             (*cr_wc).sparse as *const ecs_sparse_t,
-                            instance as uint64_t,
+                            instance as uint64_t as uint64_t,
                         ) as ::core::ffi::c_int
                             != 0
                     {
@@ -2467,8 +2478,10 @@ pub unsafe extern "C" fn flecs_instantiate(
     mut ctx: *const ecs_instantiate_ctx_t,
     mut depth: int32_t,
 ) {
-    let mut record: *mut ecs_record_t =
-        flecs_entity_index_get_any(&raw mut (*world).store.entity_index, base as uint64_t);
+    let mut record: *mut ecs_record_t = flecs_entity_index_get_any(
+        &raw mut (*world).store.entity_index,
+        base as uint64_t as uint64_t,
+    );
     let mut base_table: *mut ecs_table_t = (*record).table;
     if base_table.is_null() {
         ecs_assert_log_(
@@ -2539,7 +2552,8 @@ pub unsafe extern "C" fn flecs_instantiate(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(base as uint32_t as ecs_id_t),
+            | ((EcsChildOf as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(base as uint32_t as ecs_id_t),
     );
     if !cr.is_null() {
         if (*cr).flags & EcsIdOrderedChildren as ecs_flags32_t != 0 {
@@ -2645,7 +2659,7 @@ pub unsafe extern "C" fn flecs_get_base_component(
     }
     if component
         == ECS_PAIR
-            | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
+            | ((FLECS_IDEcsIdentifierID_ as ecs_id_t) << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsName as uint32_t as ecs_id_t)
     {
         return NULL;
