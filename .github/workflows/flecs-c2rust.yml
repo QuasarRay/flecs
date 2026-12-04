@@ -37,6 +37,7 @@ jobs:
       - name: Check out the v4.2.0-derived branch
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: true
 
       - name: Install native build prerequisites (PowerShell)
@@ -52,13 +53,15 @@ jobs:
       - name: Cache pinned C2Rust transpiler
         uses: actions/cache@v4
         with:
-          path: ~/.cargo/bin/c2rust
+          path: |
+            ~/.cargo/bin/c2rust
+            ~/.cargo/bin/c2rust-transpile
           key: c2rust-0.22.1-ubuntu-24.04-llvm-18
 
       - name: Install C2Rust v0.22.1 (PowerShell)
         run: |
           $ErrorActionPreference = 'Stop'
-          if (-not (Test-Path (Join-Path $HOME '.cargo/bin/c2rust'))) {
+          if ((-not (Test-Path (Join-Path $HOME '.cargo/bin/c2rust'))) -or (-not (Test-Path (Join-Path $HOME '.cargo/bin/c2rust-transpile')))) {
             & cargo install --locked --version 0.22.1 c2rust
             if ($LASTEXITCODE -ne 0) { throw "cargo install c2rust failed ($LASTEXITCODE)" }
           }
@@ -86,3 +89,4 @@ jobs:
             .c2rust-run/
           if-no-files-found: warn
           retention-days: 30
+          include-hidden-files: true
