@@ -345,11 +345,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -482,9 +478,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -513,7 +508,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -631,13 +626,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1186,9 +1176,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1362,36 +1351,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1402,9 +1375,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1417,41 +1388,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1507,13 +1464,11 @@ pub struct ecs_os_api_t {
     pub flags_: ecs_flags32_t,
     pub log_out_: *mut ::core::ffi::c_void,
 }
-pub const EcsWorldQuitWorkers: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 0 as ::core::ffi::c_int;
+pub const EcsWorldQuitWorkers: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 0 as ::core::ffi::c_int;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 unsafe extern "C" fn flecs_sync_worker(mut world: *mut ecs_world_t) {
     let mut stage_count: int32_t = ecs_get_stage_count(world);
     if stage_count <= 1 as int32_t {
@@ -1524,14 +1479,13 @@ unsafe extern "C" fn flecs_sync_worker(mut world: *mut ecs_world_t) {
     if (*world).workers_waiting == stage_count - 1 as int32_t {
         ecs_os_api.cond_signal_.expect("non-null function pointer")((*world).sync_cond);
     }
-    ecs_os_api
-        .cond_wait_
-        .expect("non-null function pointer")((*world).worker_cond, (*world).sync_mutex);
+    ecs_os_api.cond_wait_.expect("non-null function pointer")(
+        (*world).worker_cond,
+        (*world).sync_mutex,
+    );
     ecs_os_api.mutex_unlock_.expect("non-null function pointer")((*world).sync_mutex);
 }
-unsafe extern "C" fn flecs_worker(
-    mut arg: *mut ::core::ffi::c_void,
-) -> *mut ::core::ffi::c_void {
+unsafe extern "C" fn flecs_worker(mut arg: *mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void {
     let mut stage: *mut ecs_stage_t = arg as *mut ecs_stage_t;
     let mut world: *mut ecs_world_t = (*stage).world;
     if world.is_null() {
@@ -1546,14 +1500,14 @@ unsafe extern "C" fn flecs_worker(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                38 as ::core::ffi::c_uint,
-                b"void *flecs_worker(void *)\0" as *const u8
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
+                38 as ::core::ffi::c_uint,
+                b"void *flecs_worker(void *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
@@ -1562,8 +1516,7 @@ unsafe extern "C" fn flecs_worker(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             38 as int32_t,
@@ -1573,15 +1526,14 @@ unsafe extern "C" fn flecs_worker(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 38 as ::core::ffi::c_uint,
-                b"void *flecs_worker(void *)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"void *flecs_worker(void *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
@@ -1597,14 +1549,14 @@ unsafe extern "C" fn flecs_worker(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !stage.is_null() {} else {
+        if !stage.is_null() {
+        } else {
             __assert_fail(
                 b"stage != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                39 as ::core::ffi::c_uint,
-                b"void *flecs_worker(void *)\0" as *const u8
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
+                39 as ::core::ffi::c_uint,
+                b"void *flecs_worker(void *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
@@ -1613,8 +1565,7 @@ unsafe extern "C" fn flecs_worker(
     if !((*hdr_0).type_0 == 0x65637373 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_stage_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_stage_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             39 as int32_t,
@@ -1624,15 +1575,14 @@ unsafe extern "C" fn flecs_worker(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if (*hdr_0).type_0 == 0x65637373 as int32_t {} else {
+        if (*hdr_0).type_0 == 0x65637373 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637373)\0" as *const u8
+                b"hdr->type == (0x65637373)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 39 as ::core::ffi::c_uint,
-                b"void *flecs_worker(void *)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"void *flecs_worker(void *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
@@ -1647,18 +1597,15 @@ unsafe extern "C" fn flecs_worker(
     ecs_os_api.mutex_lock_.expect("non-null function pointer")((*world).sync_mutex);
     (*world).workers_running += 1;
     if (*world).flags & EcsWorldQuitWorkers as ecs_flags32_t == 0 {
-        ecs_os_api
-            .cond_wait_
-            .expect(
-                "non-null function pointer",
-            )((*world).worker_cond, (*world).sync_mutex);
+        ecs_os_api.cond_wait_.expect("non-null function pointer")(
+            (*world).worker_cond,
+            (*world).sync_mutex,
+        );
     }
     ecs_os_api.mutex_unlock_.expect("non-null function pointer")((*world).sync_mutex);
     while (*world).flags & EcsWorldQuitWorkers as ecs_flags32_t == 0 {
-        let mut old_scope: ecs_entity_t = ecs_set_scope(
-            stage as *mut ecs_world_t,
-            0 as ecs_entity_t,
-        );
+        let mut old_scope: ecs_entity_t =
+            ecs_set_scope(stage as *mut ecs_world_t, 0 as ecs_entity_t);
         ecs_log_(
             3 as int32_t,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
@@ -1712,11 +1659,12 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 81 as ::core::ffi::c_uint,
                 b"void flecs_create_worker_threads(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1728,8 +1676,7 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             81 as int32_t,
@@ -1739,12 +1686,12 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 81 as ::core::ffi::c_uint,
                 b"void flecs_create_worker_threads(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1759,19 +1706,20 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
             ecs_assert_log_(
                 7 as int32_t,
                 b"stage != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 86 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_1: {
-            if !stage.is_null() {} else {
+            if !stage.is_null() {
+            } else {
                 __assert_fail(
                     b"stage != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     86 as ::core::ffi::c_uint,
                     b"void flecs_create_worker_threads(ecs_world_t *)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -1782,19 +1730,20 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
             ecs_assert_log_(
                 2 as int32_t,
                 b"stage != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 87 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_2: {
-            if !stage.is_null() {} else {
+            if !stage.is_null() {
+            } else {
                 __assert_fail(
                     b"stage != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     87 as ::core::ffi::c_uint,
                     b"void flecs_create_worker_threads(ecs_world_t *)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -1806,10 +1755,9 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
         if !((*hdr_0).type_0 == 0x65637373 as int32_t) {
             ecs_assert_log_(
                 2 as int32_t,
-                b"hdr->type == ecs_stage_t_magic\0" as *const u8
+                b"hdr->type == ecs_stage_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 87 as int32_t,
                 b"%s\0" as *const u8 as *const ::core::ffi::c_char,
                 type_name_0,
@@ -1817,12 +1765,12 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_3: {
-            if (*hdr_0).type_0 == 0x65637373 as int32_t {} else {
+            if (*hdr_0).type_0 == 0x65637373 as int32_t {
+            } else {
                 __assert_fail(
-                    b"hdr->type == (0x65637373)\0" as *const u8
+                    b"hdr->type == (0x65637373)\0" as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
                     87 as ::core::ffi::c_uint,
                     b"void flecs_create_worker_threads(ecs_world_t *)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -1833,19 +1781,20 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
             ecs_assert_log_(
                 7 as int32_t,
                 b"stage->thread == 0\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 89 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_4: {
-            if (*stage).thread == 0 as ecs_os_thread_t {} else {
+            if (*stage).thread == 0 as ecs_os_thread_t {
+            } else {
                 __assert_fail(
                     b"stage->thread == 0\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     89 as ::core::ffi::c_uint,
                     b"void flecs_create_worker_threads(ecs_world_t *)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -1853,30 +1802,24 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
             }
         };
         if ecs_using_task_threads(world) {
-            (*stage).thread = ecs_os_api
-                .task_new_
-                .expect(
-                    "non-null function pointer",
-                )(
+            (*stage).thread = ecs_os_api.task_new_.expect("non-null function pointer")(
                 Some(
                     flecs_worker
                         as unsafe extern "C" fn(
                             *mut ::core::ffi::c_void,
-                        ) -> *mut ::core::ffi::c_void,
+                        )
+                            -> *mut ::core::ffi::c_void,
                 ),
                 stage as *mut ::core::ffi::c_void,
             );
         } else {
-            (*stage).thread = ecs_os_api
-                .thread_new_
-                .expect(
-                    "non-null function pointer",
-                )(
+            (*stage).thread = ecs_os_api.thread_new_.expect("non-null function pointer")(
                 Some(
                     flecs_worker
                         as unsafe extern "C" fn(
                             *mut ::core::ffi::c_void,
-                        ) -> *mut ::core::ffi::c_void,
+                        )
+                            -> *mut ::core::ffi::c_void,
                 ),
                 stage as *mut ::core::ffi::c_void,
             );
@@ -1885,19 +1828,20 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
             ecs_assert_log_(
                 10 as int32_t,
                 b"stage->thread != 0\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 100 as int32_t,
                 b"failed to create thread\0" as *const u8 as *const ::core::ffi::c_char,
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_5: {
-            if (*stage).thread != 0 as ecs_os_thread_t {} else {
+            if (*stage).thread != 0 as ecs_os_thread_t {
+            } else {
                 __assert_fail(
                     b"stage->thread != 0\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     100 as ::core::ffi::c_uint,
                     b"void flecs_create_worker_threads(ecs_world_t *)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -1907,16 +1851,12 @@ pub unsafe extern "C" fn flecs_create_worker_threads(mut world: *mut ecs_world_t
         i += 1;
     }
 }
-unsafe extern "C" fn flecs_start_workers(
-    mut world: *mut ecs_world_t,
-    mut threads: int32_t,
-) {
+unsafe extern "C" fn flecs_start_workers(mut world: *mut ecs_world_t, mut threads: int32_t) {
     ecs_set_stage_count(world, threads);
     if !(ecs_get_stage_count(world) == threads) {
         ecs_assert_log_(
             7 as int32_t,
-            b"ecs_get_stage_count(world) == threads\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_get_stage_count(world) == threads\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             110 as int32_t,
@@ -1925,12 +1865,13 @@ unsafe extern "C" fn flecs_start_workers(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if ecs_get_stage_count(world) == threads {} else {
+        if ecs_get_stage_count(world) == threads {
+        } else {
             __assert_fail(
                 b"ecs_get_stage_count(world) == threads\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 110 as ::core::ffi::c_uint,
                 b"void flecs_start_workers(ecs_world_t *, int32_t)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1954,11 +1895,12 @@ unsafe extern "C" fn flecs_wait_for_workers(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 121 as ::core::ffi::c_uint,
                 b"void flecs_wait_for_workers(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1970,8 +1912,7 @@ unsafe extern "C" fn flecs_wait_for_workers(mut world: *mut ecs_world_t) {
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             121 as int32_t,
@@ -1981,12 +1922,12 @@ unsafe extern "C" fn flecs_wait_for_workers(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 121 as ::core::ffi::c_uint,
                 b"void flecs_wait_for_workers(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2003,13 +1944,11 @@ unsafe extern "C" fn flecs_wait_for_workers(mut world: *mut ecs_world_t) {
         if (*world).workers_running == stage_count - 1 as int32_t {
             wait = false_0 != 0;
         }
-        ecs_os_api
-            .mutex_unlock_
-            .expect("non-null function pointer")((*world).sync_mutex);
+        ecs_os_api.mutex_unlock_.expect("non-null function pointer")((*world).sync_mutex);
         if !wait {
             break;
         }
-    };
+    }
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_wait_for_sync(mut world: *mut ecs_world_t) {
@@ -2022,16 +1961,14 @@ pub unsafe extern "C" fn flecs_wait_for_sync(mut world: *mut ecs_world_t) {
         b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
             as *const ::core::ffi::c_char,
         148 as int32_t,
-        b"#[bold]pipeline: waiting for worker sync\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"#[bold]pipeline: waiting for worker sync\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_os_api.mutex_lock_.expect("non-null function pointer")((*world).sync_mutex);
     if (*world).workers_waiting != stage_count - 1 as int32_t {
-        ecs_os_api
-            .cond_wait_
-            .expect(
-                "non-null function pointer",
-            )((*world).sync_cond, (*world).sync_mutex);
+        ecs_os_api.cond_wait_.expect("non-null function pointer")(
+            (*world).sync_cond,
+            (*world).sync_mutex,
+        );
     }
     if !((*world).workers_waiting == stage_count - 1 as int32_t) {
         ecs_assert_log_(
@@ -2046,12 +1983,13 @@ pub unsafe extern "C" fn flecs_wait_for_sync(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if (*world).workers_waiting == stage_count - 1 as int32_t {} else {
+        if (*world).workers_waiting == stage_count - 1 as int32_t {
+        } else {
             __assert_fail(
                 b"world->workers_waiting == (stage_count - 1)\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 157 as ::core::ffi::c_uint,
                 b"void flecs_wait_for_sync(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2082,7 +2020,9 @@ pub unsafe extern "C" fn flecs_signal_workers(mut world: *mut ecs_world_t) {
         b"#[bold]pipeline: signal workers\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_os_api.mutex_lock_.expect("non-null function pointer")((*world).sync_mutex);
-    ecs_os_api.cond_broadcast_.expect("non-null function pointer")((*world).worker_cond);
+    ecs_os_api
+        .cond_broadcast_
+        .expect("non-null function pointer")((*world).worker_cond);
     ecs_os_api.mutex_unlock_.expect("non-null function pointer")((*world).sync_mutex);
 }
 #[no_mangle]
@@ -2099,11 +2039,12 @@ pub unsafe extern "C" fn flecs_join_worker_threads(mut world: *mut ecs_world_t) 
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 183 as ::core::ffi::c_uint,
                 b"void flecs_join_worker_threads(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2115,8 +2056,7 @@ pub unsafe extern "C" fn flecs_join_worker_threads(mut world: *mut ecs_world_t) 
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             183 as int32_t,
@@ -2126,12 +2066,12 @@ pub unsafe extern "C" fn flecs_join_worker_threads(mut world: *mut ecs_world_t) 
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 183 as ::core::ffi::c_uint,
                 b"void flecs_join_worker_threads(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2155,8 +2095,7 @@ pub unsafe extern "C" fn flecs_join_worker_threads(mut world: *mut ecs_world_t) 
         return;
     }
     flecs_wait_for_workers(world);
-    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldQuitWorkers)
-        as ecs_flags32_t;
+    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldQuitWorkers) as ecs_flags32_t;
     flecs_signal_workers(world);
     i = 1 as ::core::ffi::c_int;
     while i < count {
@@ -2164,15 +2103,13 @@ pub unsafe extern "C" fn flecs_join_worker_threads(mut world: *mut ecs_world_t) 
         if ecs_using_task_threads(world) {
             ecs_os_api.task_join_.expect("non-null function pointer")((*stage_0).thread);
         } else {
-            ecs_os_api
-                .thread_join_
-                .expect("non-null function pointer")((*stage_0).thread);
+            ecs_os_api.thread_join_.expect("non-null function pointer")((*stage_0).thread);
         }
         (*stage_0).thread = 0 as ecs_os_thread_t;
         i += 1;
     }
-    (*world).flags = ((*world).flags as ::core::ffi::c_uint & !EcsWorldQuitWorkers)
-        as ecs_flags32_t;
+    (*world).flags =
+        ((*world).flags as ::core::ffi::c_uint & !EcsWorldQuitWorkers) as ecs_flags32_t;
     if !((*world).workers_running == 0 as int32_t) {
         ecs_assert_log_(
             7 as int32_t,
@@ -2185,12 +2122,12 @@ pub unsafe extern "C" fn flecs_join_worker_threads(mut world: *mut ecs_world_t) 
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*world).workers_running == 0 as int32_t {} else {
+        if (*world).workers_running == 0 as int32_t {
+        } else {
             __assert_fail(
-                b"world->workers_running == 0\0" as *const u8
+                b"world->workers_running == 0\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 222 as ::core::ffi::c_uint,
                 b"void flecs_join_worker_threads(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2216,11 +2153,12 @@ pub unsafe extern "C" fn flecs_workers_progress(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 231 as ::core::ffi::c_uint,
                 b"void flecs_workers_progress(ecs_world_t *, ecs_pipeline_state_t *, float)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2232,8 +2170,7 @@ pub unsafe extern "C" fn flecs_workers_progress(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             231 as int32_t,
@@ -2243,12 +2180,12 @@ pub unsafe extern "C" fn flecs_workers_progress(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 231 as ::core::ffi::c_uint,
                 b"void flecs_workers_progress(ecs_world_t *, ecs_pipeline_state_t *, float)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2268,11 +2205,12 @@ pub unsafe extern "C" fn flecs_workers_progress(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !ecs_is_stage(world) {} else {
+        if !ecs_is_stage(world) {
+        } else {
             __assert_fail(
                 b"!ecs_is_stage(world)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/pipeline/worker.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 233 as ::core::ffi::c_uint,
                 b"void flecs_workers_progress(ecs_world_t *, ecs_pipeline_state_t *, float)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2315,7 +2253,8 @@ unsafe extern "C" fn flecs_set_threads_internal(
             } else {
                 ecs_os_has_threading() as ::core::ffi::c_int
             }) != 0
-        {} else {
+        {
+        } else {
             __assert_fail(
                 b"threads <= 1 || (use_task_api ? ecs_os_has_task_support() : ecs_os_has_threading())\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2328,48 +2267,33 @@ unsafe extern "C" fn flecs_set_threads_internal(
         }
     };
     let mut stage_count: int32_t = ecs_get_stage_count(world);
-    let mut worker_method_changed: bool = use_task_api as ::core::ffi::c_int
-        != (*world).workers_use_task_api as ::core::ffi::c_int;
+    let mut worker_method_changed: bool =
+        use_task_api as ::core::ffi::c_int != (*world).workers_use_task_api as ::core::ffi::c_int;
     if stage_count != threads || worker_method_changed as ::core::ffi::c_int != 0 {
         if stage_count > 1 as int32_t {
             flecs_join_worker_threads(world);
             ecs_set_stage_count(world, 1 as int32_t);
             if (*world).worker_cond != 0 {
-                ecs_os_api
-                    .cond_free_
-                    .expect("non-null function pointer")((*world).worker_cond);
+                ecs_os_api.cond_free_.expect("non-null function pointer")((*world).worker_cond);
             }
             if (*world).sync_cond != 0 {
-                ecs_os_api
-                    .cond_free_
-                    .expect("non-null function pointer")((*world).sync_cond);
+                ecs_os_api.cond_free_.expect("non-null function pointer")((*world).sync_cond);
             }
             if (*world).sync_mutex != 0 {
-                ecs_os_api
-                    .mutex_free_
-                    .expect("non-null function pointer")((*world).sync_mutex);
+                ecs_os_api.mutex_free_.expect("non-null function pointer")((*world).sync_mutex);
             }
         }
         (*world).workers_use_task_api = use_task_api;
         if threads > 1 as int32_t {
-            (*world).worker_cond = ecs_os_api
-                .cond_new_
-                .expect("non-null function pointer")();
-            (*world).sync_cond = ecs_os_api
-                .cond_new_
-                .expect("non-null function pointer")();
-            (*world).sync_mutex = ecs_os_api
-                .mutex_new_
-                .expect("non-null function pointer")();
+            (*world).worker_cond = ecs_os_api.cond_new_.expect("non-null function pointer")();
+            (*world).sync_cond = ecs_os_api.cond_new_.expect("non-null function pointer")();
+            (*world).sync_mutex = ecs_os_api.mutex_new_.expect("non-null function pointer")();
             flecs_start_workers(world, threads);
         }
     }
 }
 #[no_mangle]
-pub unsafe extern "C" fn ecs_set_threads(
-    mut world: *mut ecs_world_t,
-    mut threads: int32_t,
-) {
+pub unsafe extern "C" fn ecs_set_threads(mut world: *mut ecs_world_t, mut threads: int32_t) {
     flecs_set_threads_internal(world, threads, false_0 != 0);
 }
 #[no_mangle]

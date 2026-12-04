@@ -42,10 +42,8 @@ extern "C" {
         allocator: *mut ecs_block_allocator_t,
         type_name: *const ::core::ffi::c_char,
     ) -> *mut ::core::ffi::c_void;
-    fn flecs_allocator_get(
-        a: *mut ecs_allocator_t,
-        size: ecs_size_t,
-    ) -> *mut ecs_block_allocator_t;
+    fn flecs_allocator_get(a: *mut ecs_allocator_t, size: ecs_size_t)
+        -> *mut ecs_block_allocator_t;
     static mut ecs_os_api: ecs_os_api_t;
     fn flecs_check_exclusive_world_access_write(world: *const ecs_world_t);
     fn ecs_get_world(poly: *const ::core::ffi::c_void) -> *const ecs_world_t;
@@ -65,10 +63,7 @@ extern "C" {
         index: *mut ecs_entity_index_t,
         entity: uint64_t,
     ) -> *mut ecs_record_t;
-    fn flecs_entity_index_exists(
-        index: *const ecs_entity_index_t,
-        entity: uint64_t,
-    ) -> bool;
+    fn flecs_entity_index_exists(index: *const ecs_entity_index_t, entity: uint64_t) -> bool;
     fn flecs_entity_index_new_id(index: *mut ecs_entity_index_t) -> uint64_t;
     fn flecs_entity_index_not_alive_count(index: *const ecs_entity_index_t) -> int32_t;
     fn flecs_entity_index_ensure_page(
@@ -412,11 +407,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -549,9 +540,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -580,7 +570,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -698,13 +688,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1253,9 +1238,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1402,36 +1386,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1442,9 +1410,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1457,41 +1423,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1553,16 +1505,14 @@ pub struct ecs_entity_index_page_t {
     pub records: [ecs_record_t; 1024],
 }
 pub const FLECS_ENTITY_PAGE_BITS: ::core::ffi::c_int = 10 as ::core::ffi::c_int;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const ECS_GENERATION_MASK: ::core::ffi::c_ulonglong = (0xffff
-    as ::core::ffi::c_ulonglong) << 32 as ::core::ffi::c_int;
-pub const FLECS_ENTITY_PAGE_SIZE: ::core::ffi::c_int = (1 as ::core::ffi::c_int)
-    << FLECS_ENTITY_PAGE_BITS;
-pub const FLECS_ENTITY_PAGE_MASK: ::core::ffi::c_int = FLECS_ENTITY_PAGE_SIZE
-    - 1 as ::core::ffi::c_int;
+pub const ECS_GENERATION_MASK: ::core::ffi::c_ulonglong =
+    (0xffff as ::core::ffi::c_ulonglong) << 32 as ::core::ffi::c_int;
+pub const FLECS_ENTITY_PAGE_SIZE: ::core::ffi::c_int =
+    (1 as ::core::ffi::c_int) << FLECS_ENTITY_PAGE_BITS;
+pub const FLECS_ENTITY_PAGE_MASK: ::core::ffi::c_int =
+    FLECS_ENTITY_PAGE_SIZE - 1 as ::core::ffi::c_int;
 unsafe extern "C" fn flecs_entity_range_contains(
     mut range: *const ecs_entity_range_t,
     mut id: uint32_t,
@@ -1573,9 +1523,8 @@ unsafe extern "C" fn flecs_entity_index_find_range(
     mut index: *const ecs_entity_index_t,
     mut id: uint32_t,
 ) -> *mut ecs_entity_range_t {
-    let mut ranges: *mut *mut ecs_entity_range_t = ecs_vec_first(
-        &raw const (*index).ranges,
-    ) as *mut *mut ecs_entity_range_t;
+    let mut ranges: *mut *mut ecs_entity_range_t =
+        ecs_vec_first(&raw const (*index).ranges) as *mut *mut ecs_entity_range_t;
     let mut lo: int32_t = 0 as int32_t;
     let mut hi: int32_t = ecs_vec_count(&raw const (*index).ranges) - 1 as int32_t;
     while lo <= hi {
@@ -1586,7 +1535,7 @@ unsafe extern "C" fn flecs_entity_index_find_range(
         } else if (*r).max != 0 && id > (*r).max {
             lo = mid + 1 as int32_t;
         } else {
-            return r
+            return r;
         }
     }
     return ::core::ptr::null_mut::<ecs_entity_range_t>();
@@ -1597,10 +1546,12 @@ pub unsafe extern "C" fn flecs_entity_ranges_on_ensure(
     mut id: uint32_t,
 ) {
     let mut active: *mut ecs_entity_range_t = (*index).active_range;
-    if active.is_null()
-        || flecs_entity_range_contains(active, id) as ::core::ffi::c_int != 0
-    {
-        (*index).max_id = if id > (*index).max_id { id } else { (*index).max_id };
+    if active.is_null() || flecs_entity_range_contains(active, id) as ::core::ffi::c_int != 0 {
+        (*index).max_id = if id > (*index).max_id {
+            id
+        } else {
+            (*index).max_id
+        };
         return;
     }
     let mut range: *mut ecs_entity_range_t = flecs_entity_index_find_range(index, id);
@@ -1616,9 +1567,7 @@ pub unsafe extern "C" fn flecs_entity_ranges_on_delete(
 ) {
     let mut active: *mut ecs_entity_range_t = (*index).active_range;
     let mut id: uint32_t = entity as uint32_t;
-    if active.is_null()
-        || flecs_entity_range_contains(active, id) as ::core::ffi::c_int != 0
-    {
+    if active.is_null() || flecs_entity_range_contains(active, id) as ::core::ffi::c_int != 0 {
         return;
     }
     let mut last: int32_t = ecs_vec_count(&raw mut (*index).dense) - 1 as int32_t;
@@ -1639,13 +1588,13 @@ pub unsafe extern "C" fn flecs_entity_ranges_on_delete(
             &raw mut (*range).recycled,
             ::core::mem::size_of::<uint64_t>() as ecs_size_t,
         ) as *mut uint64_t)
-            .offset(0 as ::core::ffi::c_int as isize) = (entity
-            as ::core::ffi::c_ulonglong & !ECS_GENERATION_MASK
-            | (0xffff as ::core::ffi::c_ulonglong
-                & ((entity as ::core::ffi::c_ulonglong & ECS_GENERATION_MASK)
-                    >> 32 as ::core::ffi::c_int)
-                    .wrapping_add(1 as ::core::ffi::c_ulonglong))
-                << 32 as ::core::ffi::c_int) as uint64_t;
+            .offset(0 as ::core::ffi::c_int as isize) =
+            (entity as ::core::ffi::c_ulonglong & !ECS_GENERATION_MASK
+                | (0xffff as ::core::ffi::c_ulonglong
+                    & ((entity as ::core::ffi::c_ulonglong & ECS_GENERATION_MASK)
+                        >> 32 as ::core::ffi::c_int)
+                        .wrapping_add(1 as ::core::ffi::c_ulonglong))
+                    << 32 as ::core::ffi::c_int) as uint64_t;
     }
 }
 #[no_mangle]
@@ -1656,8 +1605,8 @@ pub unsafe extern "C" fn flecs_entity_index_set_range(
     if !(flecs_entity_index_find_range(index, (*range).min) == range) {
         ecs_assert_log_(
             2 as int32_t,
-            b"flecs_entity_index_find_range(index, (range)->min) == (range)\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"flecs_entity_index_find_range(index, (range)->min) == (range)\0" as *const u8
+                as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             93 as int32_t,
@@ -1667,12 +1616,13 @@ pub unsafe extern "C" fn flecs_entity_index_set_range(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if flecs_entity_index_find_range(index, (*range).min) == range {} else {
+        if flecs_entity_index_find_range(index, (*range).min) == range {
+        } else {
             __assert_fail(
-                b"flecs_entity_index_find_range(index, (range)->min) == (range)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"flecs_entity_index_find_range(index, (range)->min) == (range)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 93 as ::core::ffi::c_uint,
                 b"void flecs_entity_index_set_range(ecs_entity_index_t *, ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -1695,8 +1645,7 @@ pub unsafe extern "C" fn flecs_entity_index_set_range(
         if not_alive_count != 0 {
             memcpy(
                 ecs_vec_first(&raw mut (*prev).recycled),
-                ids.offset(alive_count as isize) as *mut uint64_t
-                    as *const ::core::ffi::c_void,
+                ids.offset(alive_count as isize) as *mut uint64_t as *const ::core::ffi::c_void,
                 (::core::mem::size_of::<uint64_t>() as ecs_size_t as size_t)
                     .wrapping_mul(not_alive_count as size_t),
             );
@@ -1706,8 +1655,8 @@ pub unsafe extern "C" fn flecs_entity_index_set_range(
     let mut i: int32_t = 0;
     i = alive_count;
     while i < dense_count {
-        (*flecs_entity_index_get_any(index, *ids.offset(i as isize))).dense = 0
-            as ::core::ffi::c_int as int32_t;
+        (*flecs_entity_index_get_any(index, *ids.offset(i as isize))).dense =
+            0 as ::core::ffi::c_int as int32_t;
         i += 1;
     }
     let mut recycled_count: int32_t = ecs_vec_count(&raw mut (*range).recycled);
@@ -1718,34 +1667,35 @@ pub unsafe extern "C" fn flecs_entity_index_set_range(
         alive_count + recycled_count,
     );
     ids = ecs_vec_first(&raw mut (*index).dense) as *mut uint64_t;
-    let mut src: *mut uint64_t = ecs_vec_first(&raw mut (*range).recycled)
-        as *mut uint64_t;
+    let mut src: *mut uint64_t = ecs_vec_first(&raw mut (*range).recycled) as *mut uint64_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < recycled_count {
         let ref mut fresh2 = *ids.offset((alive_count + i) as isize);
         *fresh2 = *src.offset(i as isize);
         let mut id: uint32_t = *fresh2 as uint32_t;
-        let mut r: *mut ecs_record_t = (&raw mut (*(flecs_entity_index_ensure_page
-            as unsafe extern "C" fn(
-                *mut ecs_entity_index_t,
-                uint32_t,
-            ) -> *mut ecs_entity_index_page_t)(index, id))
+        let mut r: *mut ecs_record_t =
+            (&raw mut (*(flecs_entity_index_ensure_page
+                as unsafe extern "C" fn(
+                    *mut ecs_entity_index_t,
+                    uint32_t,
+                ) -> *mut ecs_entity_index_page_t)(index, id))
             .records as *mut ecs_record_t)
-            .offset((id & FLECS_ENTITY_PAGE_MASK as uint32_t) as isize)
-            as *mut ecs_record_t;
+                .offset((id & FLECS_ENTITY_PAGE_MASK as uint32_t) as isize)
+                as *mut ecs_record_t;
         if !(*r).table.is_null() {
             ecs_assert_log_(
                 7 as int32_t,
                 b"r->table == NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 129 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if (*r).table.is_null() {} else {
+            if (*r).table.is_null() {
+            } else {
                 __assert_fail(
                     b"r->table == ((void*)0)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -1782,7 +1732,8 @@ pub unsafe extern "C" fn ecs_entity_range_new(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
@@ -1798,8 +1749,7 @@ pub unsafe extern "C" fn ecs_entity_range_new(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             144 as int32_t,
@@ -1809,7 +1759,8 @@ pub unsafe extern "C" fn ecs_entity_range_new(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
                 b"hdr->type == (0x65637377)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1833,7 +1784,8 @@ pub unsafe extern "C" fn ecs_entity_range_new(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if min > 0 as uint32_t {} else {
+        if min > 0 as uint32_t {
+        } else {
             __assert_fail(
                 b"min > 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
@@ -1856,7 +1808,8 @@ pub unsafe extern "C" fn ecs_entity_range_new(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if max == 0 || max >= min {} else {
+        if max == 0 || max >= min {
+        } else {
             __assert_fail(
                 b"!max || max >= min\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
@@ -1882,7 +1835,8 @@ pub unsafe extern "C" fn ecs_entity_range_new(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_3: {
-        if flecs_entity_index_not_alive_count(index) == 0 as int32_t {} else {
+        if flecs_entity_index_not_alive_count(index) == 0 as int32_t {
+        } else {
             __assert_fail(
                 b"flecs_entity_index_not_alive_count(index) == 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1899,10 +1853,9 @@ pub unsafe extern "C" fn ecs_entity_range_new(
         if !(max == 0 || max >= (*index).max_id) {
             ecs_assert_log_(
                 1 as int32_t,
-                b"!max || max >= index->max_id\0" as *const u8
+                b"!max || max >= index->max_id\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 162 as int32_t,
                 b"range [%u, %u] cannot be below last alive entity id %u\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1913,7 +1866,8 @@ pub unsafe extern "C" fn ecs_entity_range_new(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_4: {
-            if max == 0 || max >= (*index).max_id {} else {
+            if max == 0 || max >= (*index).max_id {
+            } else {
                 __assert_fail(
                     b"!max || max >= index->max_id\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -1931,15 +1885,15 @@ pub unsafe extern "C" fn ecs_entity_range_new(
             world,
             1 as uint32_t,
             min.wrapping_sub(1 as uint32_t),
-        ) as uintptr_t as *mut ecs_entity_range_t;
+        ) as uintptr_t
+            as *mut ecs_entity_range_t;
         (*default_range).cur = (*index).max_id;
         flecs_entity_index_set_range(index, default_range);
     }
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw mut (*index).ranges);
-    let mut ranges: *mut *mut ecs_entity_range_t = ecs_vec_first(
-        &raw mut (*index).ranges,
-    ) as *mut *mut ecs_entity_range_t;
+    let mut ranges: *mut *mut ecs_entity_range_t =
+        ecs_vec_first(&raw mut (*index).ranges) as *mut *mut ecs_entity_range_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         if !(!flecs_entity_range_contains(*ranges.offset(i as isize), min)
@@ -1966,7 +1920,8 @@ pub unsafe extern "C" fn ecs_entity_range_new(
             if !flecs_entity_range_contains(*ranges.offset(i as isize), min)
                 && ((**ranges.offset(i as isize)).min < min
                     || max != 0 && (**ranges.offset(i as isize)).min > max)
-            {} else {
+            {
+            } else {
                 __assert_fail(
                     b"!flecs_entity_range_contains(ranges[i], min) && (ranges[i]->min < min || (max && ranges[i]->min > max))\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -2034,11 +1989,12 @@ pub unsafe extern "C" fn ecs_entity_range_set(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 218 as ::core::ffi::c_uint,
                 b"void ecs_entity_range_set(ecs_world_t *, const ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2050,8 +2006,7 @@ pub unsafe extern "C" fn ecs_entity_range_set(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             218 as int32_t,
@@ -2061,12 +2016,12 @@ pub unsafe extern "C" fn ecs_entity_range_set(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 218 as ::core::ffi::c_uint,
                 b"void ecs_entity_range_set(ecs_world_t *, const ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2085,11 +2040,12 @@ pub unsafe extern "C" fn ecs_entity_range_set(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !range.is_null() {} else {
+        if !range.is_null() {
+        } else {
             __assert_fail(
                 b"range != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 219 as ::core::ffi::c_uint,
                 b"void ecs_entity_range_set(ecs_world_t *, const ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2118,11 +2074,12 @@ pub unsafe extern "C" fn ecs_new_from_range(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 232 as ::core::ffi::c_uint,
                 b"ecs_entity_t ecs_new_from_range(ecs_world_t *, const ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2141,11 +2098,12 @@ pub unsafe extern "C" fn ecs_new_from_range(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !range.is_null() {} else {
+        if !range.is_null() {
+        } else {
             __assert_fail(
                 b"range != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 233 as ::core::ffi::c_uint,
                 b"ecs_entity_t ecs_new_from_range(ecs_world_t *, const ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2157,8 +2115,7 @@ pub unsafe extern "C" fn ecs_new_from_range(
     if (*world).flags & (1 as ecs_flags32_t) << 7 as ::core::ffi::c_int != 0 {
         ecs_assert_log_(
             1 as int32_t,
-            b"!(world->flags & EcsWorldMultiThreaded)\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"!(world->flags & EcsWorldMultiThreaded)\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             240 as int32_t,
@@ -2168,13 +2125,12 @@ pub unsafe extern "C" fn ecs_new_from_range(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*world).flags & (1 as ecs_flags32_t) << 7 as ::core::ffi::c_int == 0
-        {} else {
+        if (*world).flags & (1 as ecs_flags32_t) << 7 as ::core::ffi::c_int == 0 {
+        } else {
             __assert_fail(
-                b"!(world->flags & (1u << 7))\0" as *const u8
+                b"!(world->flags & (1u << 7))\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 240 as ::core::ffi::c_uint,
                 b"ecs_entity_t ecs_new_from_range(ecs_world_t *, const ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2182,13 +2138,11 @@ pub unsafe extern "C" fn ecs_new_from_range(
         }
     };
     let mut index: *mut ecs_entity_index_t = &raw mut (*world).store.entity_index;
-    if !(flecs_entity_index_find_range(index, (*range).min)
-        == range as *mut ecs_entity_range_t)
-    {
+    if !(flecs_entity_index_find_range(index, (*range).min) == range as *mut ecs_entity_range_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"flecs_entity_index_find_range(index, (range)->min) == (range)\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"flecs_entity_index_find_range(index, (range)->min) == (range)\0" as *const u8
+                as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             243 as int32_t,
@@ -2198,14 +2152,13 @@ pub unsafe extern "C" fn ecs_new_from_range(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if flecs_entity_index_find_range(index, (*range).min)
-            == range as *mut ecs_entity_range_t
-        {} else {
+        if flecs_entity_index_find_range(index, (*range).min) == range as *mut ecs_entity_range_t {
+        } else {
             __assert_fail(
-                b"flecs_entity_index_find_range(index, (range)->min) == (range)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"flecs_entity_index_find_range(index, (range)->min) == (range)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 243 as ::core::ffi::c_uint,
                 b"ecs_entity_t ecs_new_from_range(ecs_world_t *, const ecs_entity_range_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2225,27 +2178,38 @@ pub unsafe extern "C" fn ecs_new_from_range(
         ecs_vec_remove_last(&raw mut (*r).recycled);
         flecs_entity_index_ensure(index, e as uint64_t);
     } else {
-        if !((*r).cur < (if (*r).max != 0 { (*r).max } else { 4294967295 as uint32_t }))
+        if !((*r).cur
+            < (if (*r).max != 0 {
+                (*r).max
+            } else {
+                4294967295 as uint32_t
+            }))
         {
             ecs_assert_log_(
                 5 as int32_t,
                 b"r->cur < (r->max ? r->max : UINT32_MAX)\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 255 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_3: {
-            if (*r).cur < (if (*r).max != 0 { (*r).max } else { 4294967295 as uint32_t })
-            {} else {
+            if (*r).cur
+                < (if (*r).max != 0 {
+                    (*r).max
+                } else {
+                    4294967295 as uint32_t
+                })
+            {
+            } else {
                 __assert_fail(
                     b"r->cur < (r->max ? r->max : (4294967295U))\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     255 as ::core::ffi::c_uint,
                     b"ecs_entity_t ecs_new_from_range(ecs_world_t *, const ecs_entity_range_t *)\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -2259,22 +2223,23 @@ pub unsafe extern "C" fn ecs_new_from_range(
                 1 as int32_t,
                 b"!flecs_entity_index_exists(index, e)\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 259 as int32_t,
-                b"new entity %u id already in use (likely due to overlapping ranges)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"new entity %u id already in use (likely due to overlapping ranges)\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 e as uint32_t,
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_4: {
-            if !flecs_entity_index_exists(index, e as uint64_t) {} else {
+            if !flecs_entity_index_exists(index, e as uint64_t) {
+            } else {
                 __assert_fail(
                     b"!flecs_entity_index_exists(index, e)\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     259 as ::core::ffi::c_uint,
                     b"ecs_entity_t ecs_new_from_range(ecs_world_t *, const ecs_entity_range_t *)\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -2302,11 +2267,12 @@ pub unsafe extern "C" fn ecs_entity_range_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/entity_ranges.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 272 as ::core::ffi::c_uint,
                 b"const ecs_entity_range_t *ecs_entity_range_get(const ecs_world_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,

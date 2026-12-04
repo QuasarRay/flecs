@@ -1,23 +1,14 @@
 use ::c2rust_bitfields;
 extern "C" {
-    fn ecs_vec_fini(
-        allocator: *mut ecs_allocator_t,
-        vec: *mut ecs_vec_t,
-        size: ecs_size_t,
-    );
-    fn flecs_bfree(
-        allocator: *mut ecs_block_allocator_t,
-        memory: *mut ::core::ffi::c_void,
-    );
+    fn ecs_vec_fini(allocator: *mut ecs_allocator_t, vec: *mut ecs_vec_t, size: ecs_size_t);
+    fn flecs_bfree(allocator: *mut ecs_block_allocator_t, memory: *mut ::core::ffi::c_void);
     fn flecs_bfree_w_dbg_info(
         allocator: *mut ecs_block_allocator_t,
         memory: *mut ::core::ffi::c_void,
         type_name: *const ::core::ffi::c_char,
     );
-    fn flecs_allocator_get(
-        a: *mut ecs_allocator_t,
-        size: ecs_size_t,
-    ) -> *mut ecs_block_allocator_t;
+    fn flecs_allocator_get(a: *mut ecs_allocator_t, size: ecs_size_t)
+        -> *mut ecs_block_allocator_t;
     fn flecs_strfree(a: *mut ecs_allocator_t, str: *mut ::core::ffi::c_char);
     fn ecs_script_free(script: *mut ecs_script_t);
     fn ecs_ptr_free_w_type_info(
@@ -332,11 +323,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -471,13 +458,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -637,9 +619,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -678,7 +659,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1255,9 +1236,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_value_t {
@@ -1640,14 +1620,9 @@ pub struct ecs_expr_script_t {
     pub script: *mut ecs_script_t,
 }
 pub type flecs_expr_visit_action_t = Option<
-    unsafe extern "C" fn(
-        *mut *mut ecs_expr_node_t,
-        *mut ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
+    unsafe extern "C" fn(*mut *mut ecs_expr_node_t, *mut ::core::ffi::c_void) -> ::core::ffi::c_int,
 >;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 unsafe extern "C" fn flecs_expr_free_child(
     mut node: *mut *mut ecs_expr_node_t,
     mut ctx: *mut ::core::ffi::c_void,
@@ -1674,8 +1649,7 @@ pub unsafe extern "C" fn flecs_expr_visit_free(
         ),
         script as *mut ::core::ffi::c_void,
     );
-    let mut a: *mut ecs_allocator_t = &raw mut (*(script as *mut ecs_script_impl_t))
-        .allocator;
+    let mut a: *mut ecs_allocator_t = &raw mut (*(script as *mut ecs_script_impl_t)).allocator;
     match (*node).kind as ::core::ffi::c_uint {
         0 => {
             let mut n: *mut ecs_expr_value_node_t = node as *mut ecs_expr_value_node_t;
@@ -1685,8 +1659,8 @@ pub unsafe extern "C" fn flecs_expr_visit_free(
             }
         }
         1 => {
-            let mut n_0: *mut ecs_expr_interpolated_string_t = node
-                as *mut ecs_expr_interpolated_string_t;
+            let mut n_0: *mut ecs_expr_interpolated_string_t =
+                node as *mut ecs_expr_interpolated_string_t;
             ecs_vec_fini(
                 a as *mut ecs_allocator_t,
                 &raw mut (*n_0).fragments,
@@ -1740,15 +1714,13 @@ pub unsafe extern "C" fn flecs_expr_visit_free(
             );
         }
         21 => {
-            let mut entity: *mut ecs_script_entity_t = (*(node as *mut ecs_expr_new_t))
-                .entity;
+            let mut entity: *mut ecs_script_entity_t = (*(node as *mut ecs_expr_new_t)).entity;
             if !entity.is_null() {
                 flecs_script_visit_free_node(script, entity as *mut ecs_script_node_t);
             }
         }
         22 => {
-            let mut nested: *mut ecs_script_t = (*(node as *mut ecs_expr_script_t))
-                .script;
+            let mut nested: *mut ecs_script_t = (*(node as *mut ecs_expr_script_t)).script;
             if !nested.is_null() {
                 ecs_script_free(nested);
             }

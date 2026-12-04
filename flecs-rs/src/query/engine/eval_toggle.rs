@@ -33,10 +33,7 @@ extern "C" {
         fmt: *const ::core::ffi::c_char,
         ...
     );
-    fn flecs_table_get_toggle(
-        table: *mut ecs_table_t,
-        id: ecs_id_t,
-    ) -> *mut ecs_bitset_t;
+    fn flecs_table_get_toggle(table: *mut ecs_table_t, id: ecs_id_t) -> *mut ecs_bitset_t;
     fn flecs_op_ctx_(ctx: *const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t;
     fn flecs_query_get_range(
         op: *const ecs_query_op_t,
@@ -391,11 +388,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -528,9 +521,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -559,7 +551,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -677,13 +669,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1232,9 +1219,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1394,36 +1380,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1434,9 +1404,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1449,41 +1417,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1582,9 +1536,7 @@ pub type ecs_group_delete_action_t = Option<
         *mut ::core::ffi::c_void,
     ) -> (),
 >;
-pub type flecs_poly_dtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
+pub type flecs_poly_dtor_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_query_impl_t {
@@ -1672,10 +1624,9 @@ pub struct flecs_query_row_mask_t {
     pub mask: ecs_flags64_t,
     pub has_bitset: bool,
 }
-pub const EcsTableHasToggle: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 15 as ::core::ffi::c_uint;
-pub const UINT64_MAX: ::core::ffi::c_ulong = 18446744073709551615
-    as ::core::ffi::c_ulong;
+pub const EcsTableHasToggle: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 15 as ::core::ffi::c_uint;
+pub const UINT64_MAX: ::core::ffi::c_ulong = 18446744073709551615 as ::core::ffi::c_ulong;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const EcsQuerySrc: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
@@ -1707,8 +1658,7 @@ unsafe extern "C" fn flecs_query_get_row_mask(
                 if (*it).set_fields as uint64_t & field_bit == 0 {
                     ecs_assert_log_(
                         7 as int32_t,
-                        b"it->set_fields & field_bit\0" as *const u8
-                            as *const ::core::ffi::c_char,
+                        b"it->set_fields & field_bit\0" as *const u8 as *const ::core::ffi::c_char,
                         b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
                             as *const u8 as *const ::core::ffi::c_char,
                         55 as int32_t,
@@ -1717,7 +1667,8 @@ unsafe extern "C" fn flecs_query_get_row_mask(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label: {
-                    if (*it).set_fields as uint64_t & field_bit != 0 {} else {
+                    if (*it).set_fields as uint64_t & field_bit != 0 {
+                    } else {
                         __assert_fail(
                             b"it->set_fields & field_bit\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -1732,8 +1683,8 @@ unsafe extern "C" fn flecs_query_get_row_mask(
             } else {
                 ecs_abort_(
                     7 as int32_t,
-                    b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     57 as int32_t,
                     ::core::ptr::null::<::core::ffi::c_char>(),
                 );
@@ -1763,7 +1714,8 @@ unsafe extern "C" fn flecs_query_get_row_mask(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_0: {
-                    if 64 as int32_t * block_index < (*bs).size {} else {
+                    if 64 as int32_t * block_index < (*bs).size {
+                    } else {
                         __assert_fail(
                             b"(64 * block_index) < bs->size\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -1775,8 +1727,8 @@ unsafe extern "C" fn flecs_query_get_row_mask(
                         );
                     }
                 };
-                let mut block: ecs_flags64_t = *(*bs).data.offset(block_index as isize)
-                    as ecs_flags64_t;
+                let mut block: ecs_flags64_t =
+                    *(*bs).data.offset(block_index as isize) as ecs_flags64_t;
                 if not_fields & field_bit as ecs_flags64_t != 0 {
                     block = !block;
                 }
@@ -1798,8 +1750,7 @@ unsafe extern "C" fn flecs_query_toggle_for_up(
 ) -> bool {
     let mut i: int32_t = 0;
     let mut field_count: int32_t = (*it).field_count as int32_t;
-    let mut fields: ecs_flags64_t = (and_fields | not_fields)
-        & (*it).up_fields as ecs_flags64_t;
+    let mut fields: ecs_flags64_t = (and_fields | not_fields) & (*it).up_fields as ecs_flags64_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < field_count {
         let mut field_bit: uint64_t = ((1 as ::core::ffi::c_ulonglong) << i) as uint64_t;
@@ -1819,7 +1770,8 @@ unsafe extern "C" fn flecs_query_toggle_for_up(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label: {
-                    if src != 0 as ecs_entity_t {} else {
+                    if src != 0 as ecs_entity_t {
+                    } else {
                         __assert_fail(
                             b"src != 0\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
@@ -1830,11 +1782,7 @@ unsafe extern "C" fn flecs_query_toggle_for_up(
                         );
                     }
                 };
-                match_0 = ecs_is_enabled_id(
-                    (*it).stage,
-                    src,
-                    *(*it).ids.offset(i as isize),
-                );
+                match_0 = ecs_is_enabled_id((*it).stage, src, *(*it).ids.offset(i as isize));
             }
             if field_bit & not_fields as uint64_t != 0 {
                 match_0 = !match_0;
@@ -1872,31 +1820,28 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
     let mut current_block: u64;
     let mut it: *mut ecs_iter_t = (*ctx).it;
     let mut op_ctx: *mut ecs_query_toggle_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .toggle;
-    let mut range: ecs_table_range_t = flecs_query_get_range(
-        op,
-        &raw const (*op).src,
-        EcsQuerySrc as ecs_flags16_t,
-        ctx,
-    );
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .toggle;
+    let mut range: ecs_table_range_t =
+        flecs_query_get_range(op, &raw const (*op).src, EcsQuerySrc as ecs_flags16_t, ctx);
     let mut table: *mut ecs_table_t = range.table;
     if table.is_null() {
         ecs_assert_log_(
             7 as int32_t,
             b"table != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             132 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !table.is_null() {} else {
+        if !table.is_null() {
+        } else {
             __assert_fail(
                 b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
@@ -1916,26 +1861,24 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
             if !flecs_query_toggle_for_up(it, and_fields, not_fields) {
                 return false_0 != 0;
             }
-            (*it).set_fields
-                &= !(not_fields & up_fields as ecs_flags64_t) as ecs_flags32_t;
+            (*it).set_fields &= !(not_fields & up_fields as ecs_flags64_t) as ecs_flags32_t;
         }
     }
-    not_fields
-        &= flecs_ito_(
-            ::core::mem::size_of::<uint64_t>() as size_t,
-            flecs_signed_uint64_t__ != 0,
-            false_0 != 0,
-            !up_fields as uint64_t,
-            b"illegal conversion from value (~up_fields) to type uint64_t\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
+    not_fields &= flecs_ito_(
+        ::core::mem::size_of::<uint64_t>() as size_t,
+        flecs_signed_uint64_t__ != 0,
+        false_0 != 0,
+        !up_fields as uint64_t,
+        b"illegal conversion from value (~up_fields) to type uint64_t\0" as *const u8
+            as *const ::core::ffi::c_char,
+    );
     if (*table).flags & EcsTableHasToggle as ecs_flags32_t == 0 {
         if not_fields != 0 {
-            return false_0 != 0
+            return false_0 != 0;
         } else if !redo {
-            return true_0 != 0
+            return true_0 != 0;
         } else {
-            return false_0 != 0
+            return false_0 != 0;
         }
     }
     if !table.is_null() && range.count == 0 {
@@ -1965,15 +1908,16 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
             ecs_assert_log_(
                 7 as int32_t,
                 b"cur <= last\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 193 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if cur <= last {} else {
+            if cur <= last {
+            } else {
                 __assert_fail(
                     b"cur <= last\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
@@ -2033,9 +1977,7 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                     }
                     _ => {
                         first_bit = cur - block_index * 64 as int32_t;
-                        last_bit = if (64 as int32_t)
-                            < last - block_index * 64 as int32_t
-                        {
+                        last_bit = if (64 as int32_t) < last - block_index * 64 as int32_t {
                             64 as int32_t
                         } else {
                             last - block_index * 64 as int32_t
@@ -2043,17 +1985,18 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                         if !(first_bit >= 0 as int32_t) {
                             ecs_assert_log_(
                                 7 as int32_t,
-                                b"first_bit >= 0\0" as *const u8
-                                    as *const ::core::ffi::c_char,
+                                b"first_bit >= 0\0" as *const u8 as *const ::core::ffi::c_char,
                                 b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                                    as *const u8 as *const ::core::ffi::c_char,
+                                    as *const u8
+                                    as *const ::core::ffi::c_char,
                                 241 as int32_t,
                                 ::core::ptr::null::<::core::ffi::c_char>(),
                             );
                             ecs_os_api.abort_.expect("non-null function pointer")();
                         }
                         '_c2rust_label_1: {
-                            if first_bit >= 0 as int32_t {} else {
+                            if first_bit >= 0 as int32_t {
+                            } else {
                                 __assert_fail(
                                     b"first_bit >= 0\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -2068,17 +2011,18 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                         if !(first_bit < 64 as int32_t) {
                             ecs_assert_log_(
                                 7 as int32_t,
-                                b"first_bit < 64\0" as *const u8
-                                    as *const ::core::ffi::c_char,
+                                b"first_bit < 64\0" as *const u8 as *const ::core::ffi::c_char,
                                 b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                                    as *const u8 as *const ::core::ffi::c_char,
+                                    as *const u8
+                                    as *const ::core::ffi::c_char,
                                 242 as int32_t,
                                 ::core::ptr::null::<::core::ffi::c_char>(),
                             );
                             ecs_os_api.abort_.expect("non-null function pointer")();
                         }
                         '_c2rust_label_2: {
-                            if first_bit < 64 as int32_t {} else {
+                            if first_bit < 64 as int32_t {
+                            } else {
                                 __assert_fail(
                                     b"first_bit < 64\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -2093,17 +2037,18 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                         if !(last_bit >= 0 as int32_t) {
                             ecs_assert_log_(
                                 7 as int32_t,
-                                b"last_bit >= 0\0" as *const u8
-                                    as *const ::core::ffi::c_char,
+                                b"last_bit >= 0\0" as *const u8 as *const ::core::ffi::c_char,
                                 b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                                    as *const u8 as *const ::core::ffi::c_char,
+                                    as *const u8
+                                    as *const ::core::ffi::c_char,
                                 243 as int32_t,
                                 ::core::ptr::null::<::core::ffi::c_char>(),
                             );
                             ecs_os_api.abort_.expect("non-null function pointer")();
                         }
                         '_c2rust_label_3: {
-                            if last_bit >= 0 as int32_t {} else {
+                            if last_bit >= 0 as int32_t {
+                            } else {
                                 __assert_fail(
                                     b"last_bit >= 0\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -2118,17 +2063,18 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                         if !(last_bit <= 64 as int32_t) {
                             ecs_assert_log_(
                                 7 as int32_t,
-                                b"last_bit <= 64\0" as *const u8
-                                    as *const ::core::ffi::c_char,
+                                b"last_bit <= 64\0" as *const u8 as *const ::core::ffi::c_char,
                                 b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                                    as *const u8 as *const ::core::ffi::c_char,
+                                    as *const u8
+                                    as *const ::core::ffi::c_char,
                                 244 as int32_t,
                                 ::core::ptr::null::<::core::ffi::c_char>(),
                             );
                             ecs_os_api.abort_.expect("non-null function pointer")();
                         }
                         '_c2rust_label_4: {
-                            if last_bit <= 64 as int32_t {} else {
+                            if last_bit <= 64 as int32_t {
+                            } else {
                                 __assert_fail(
                                     b"last_bit <= 64\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -2146,14 +2092,16 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                                 b"last_bit >= first_bit\0" as *const u8
                                     as *const ::core::ffi::c_char,
                                 b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
-                                    as *const u8 as *const ::core::ffi::c_char,
+                                    as *const u8
+                                    as *const ::core::ffi::c_char,
                                 245 as int32_t,
                                 ::core::ptr::null::<::core::ffi::c_char>(),
                             );
                             ecs_os_api.abort_.expect("non-null function pointer")();
                         }
                         '_c2rust_label_5: {
-                            if last_bit >= first_bit {} else {
+                            if last_bit >= first_bit {
+                            } else {
                                 __assert_fail(
                                     b"last_bit >= first_bit\0" as *const u8
                                         as *const ::core::ffi::c_char,
@@ -2181,9 +2129,7 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                             tz = flecs_ctz64(masked);
                             run = masked >> tz;
                             run_len = 0;
-                            if !run as ::core::ffi::c_ulonglong
-                                == 0 as ::core::ffi::c_ulonglong
-                            {
+                            if !run as ::core::ffi::c_ulonglong == 0 as ::core::ffi::c_ulonglong {
                                 run_len = 64 as int32_t - tz;
                             } else {
                                 run_len = flecs_ctz64(!run);
@@ -2206,7 +2152,8 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
                                 ecs_os_api.abort_.expect("non-null function pointer")();
                             }
                             '_c2rust_label_6: {
-                                if cur <= last {} else {
+                                if cur <= last {
+                                } else {
                                     __assert_fail(
                                         b"cur <= last\0" as *const u8 as *const ::core::ffi::c_char,
                                         b"/home/runner/work/flecs/flecs/src/query/engine/eval_toggle.c\0"
@@ -2238,21 +2185,19 @@ unsafe extern "C" fn flecs_query_toggle_cmp(
             }
             match current_block {
                 15241436965907224728 => {}
-                _ => {
-                    match current_block {
-                        790185930182612747 => return true_0 != 0,
-                        _ => {
-                            let mut fresh0: ecs_table_range_t = ecs_table_range_t {
-                                table: table,
-                                offset: row,
-                                count: cur - row,
-                            };
-                            flecs_query_src_set_range(op, &raw mut fresh0, ctx);
-                            (*op_ctx).cur = cur;
-                            return true_0 != 0;
-                        }
+                _ => match current_block {
+                    790185930182612747 => return true_0 != 0,
+                    _ => {
+                        let mut fresh0: ecs_table_range_t = ecs_table_range_t {
+                            table: table,
+                            offset: row,
+                            count: cur - row,
+                        };
+                        flecs_query_src_set_range(op, &raw mut fresh0, ctx);
+                        (*op_ctx).cur = cur;
+                        return true_0 != 0;
                     }
-                }
+                },
             }
         }
         _ => {}
@@ -2269,17 +2214,17 @@ pub unsafe extern "C" fn flecs_query_toggle(
 ) -> bool {
     let mut it: *mut ecs_iter_t = (*ctx).it;
     let mut op_ctx: *mut ecs_query_toggle_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .toggle;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .toggle;
     if !redo {
         (*op_ctx).prev_set_fields = (*it).set_fields;
     }
     let mut and_fields: ecs_flags64_t = (*op).first.entity as ecs_flags64_t;
-    let mut not_fields: ecs_flags64_t = (*op).second.entity as ecs_flags64_t
-        & (*op_ctx).prev_set_fields as ecs_flags64_t;
+    let mut not_fields: ecs_flags64_t =
+        (*op).second.entity as ecs_flags64_t & (*op_ctx).prev_set_fields as ecs_flags64_t;
     return flecs_query_toggle_cmp(op, redo, ctx, and_fields, not_fields);
 }
 #[no_mangle]
@@ -2293,11 +2238,11 @@ pub unsafe extern "C" fn flecs_query_toggle_option(
     let mut result: bool = false;
     let mut it: *mut ecs_iter_t = (*ctx).it;
     let mut op_ctx: *mut ecs_query_toggle_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .toggle;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .toggle;
     if !redo {
         (*op_ctx).prev_set_fields = (*it).set_fields;
         (*op_ctx).optional_not = false_0 != 0;
@@ -2307,8 +2252,8 @@ pub unsafe extern "C" fn flecs_query_toggle_option(
         and_fields = 0 as ecs_flags64_t;
         not_fields = 0 as ecs_flags64_t;
         if (*op_ctx).optional_not {
-            not_fields = ((*op).first.entity & (*op_ctx).prev_set_fields as ecs_entity_t)
-                as ecs_flags64_t;
+            not_fields =
+                ((*op).first.entity & (*op_ctx).prev_set_fields as ecs_entity_t) as ecs_flags64_t;
         } else {
             and_fields = (*op).first.entity as ecs_flags64_t;
         }

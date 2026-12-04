@@ -23,11 +23,7 @@ extern "C" {
         elem_count: int32_t,
         type_name: *const ::core::ffi::c_char,
     );
-    fn ecs_vec_fini(
-        allocator: *mut ecs_allocator_t,
-        vec: *mut ecs_vec_t,
-        size: ecs_size_t,
-    );
+    fn ecs_vec_fini(allocator: *mut ecs_allocator_t, vec: *mut ecs_vec_t, size: ecs_size_t);
     fn ecs_vec_append(
         allocator: *mut ecs_allocator_t,
         vec: *mut ecs_vec_t,
@@ -53,14 +49,9 @@ extern "C" {
     ) -> *mut ::core::ffi::c_void;
     fn ecs_vec_first(vec: *const ecs_vec_t) -> *mut ::core::ffi::c_void;
     static mut ecs_os_api: ecs_os_api_t;
-    fn flecs_entities_get(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *mut ecs_record_t;
-    fn flecs_components_get(
-        world: *const ecs_world_t,
-        id: ecs_id_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_entities_get(world: *const ecs_world_t, entity: ecs_entity_t) -> *mut ecs_record_t;
+    fn flecs_components_get(world: *const ecs_world_t, id: ecs_id_t)
+        -> *mut ecs_component_record_t;
     fn flecs_components_ensure(
         world: *mut ecs_world_t,
         id: ecs_id_t,
@@ -95,10 +86,7 @@ extern "C" {
         size: size_t,
     ) -> *mut ::core::ffi::c_void;
     fn ecs_get_parent(world: *const ecs_world_t, entity: ecs_entity_t) -> ecs_entity_t;
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
     fn ecs_set_name(
         world: *mut ecs_world_t,
         entity: ecs_entity_t,
@@ -139,10 +127,8 @@ extern "C" {
         index: *const ecs_entity_index_t,
         entity: uint64_t,
     ) -> *mut ecs_record_t;
-    fn flecs_entity_index_get_alive(
-        index: *const ecs_entity_index_t,
-        entity: uint64_t,
-    ) -> uint64_t;
+    fn flecs_entity_index_get_alive(index: *const ecs_entity_index_t, entity: uint64_t)
+        -> uint64_t;
     fn flecs_type_add(world: *mut ecs_world_t, type_0: *mut ecs_type_t, add: ecs_id_t);
     fn flecs_type_free(world: *mut ecs_world_t, type_0: *mut ecs_type_t);
     fn flecs_table_find_or_create(
@@ -542,11 +528,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -679,9 +661,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -710,7 +691,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -828,13 +809,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1383,9 +1359,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1531,36 +1506,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1571,9 +1530,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1586,41 +1543,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1706,35 +1649,31 @@ pub struct ecs_instantiate_ctx_t {
     pub root_prefab: ecs_entity_t,
     pub root_instance: ecs_entity_t,
 }
-pub const FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE: ::core::ffi::c_int = 6
-    as ::core::ffi::c_int;
-pub const EcsWorldFini: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 4 as ::core::ffi::c_int;
-pub const EcsEntityIsTraversable: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 29 as ::core::ffi::c_int;
-pub const EcsEntityHasDontFragment: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 28 as ::core::ffi::c_int;
-pub const EcsIdOnInstantiateInherit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 7 as ::core::ffi::c_int;
-pub const EcsIdOnInstantiateDontInherit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 8 as ::core::ffi::c_int;
-pub const EcsEventNoOnSet: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 16 as ::core::ffi::c_uint;
-pub const EcsTableIsPrefab: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 1 as ::core::ffi::c_uint;
-pub const EcsTableHasParent: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 5 as ::core::ffi::c_uint;
-pub const EcsTableHasOnAdd: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 16 as ::core::ffi::c_uint;
-pub const EcsTableHasSparse: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 21 as ::core::ffi::c_uint;
-pub const EcsTableHasUpNotify: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 31 as ::core::ffi::c_uint;
-pub const EcsTableAddEdgeFlags: ::core::ffi::c_uint = EcsTableHasOnAdd
-    | EcsTableHasSparse | EcsTableHasUpNotify;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE: ::core::ffi::c_int = 6 as ::core::ffi::c_int;
+pub const EcsWorldFini: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint) << 4 as ::core::ffi::c_int;
+pub const EcsEntityIsTraversable: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 29 as ::core::ffi::c_int;
+pub const EcsEntityHasDontFragment: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 28 as ::core::ffi::c_int;
+pub const EcsIdOnInstantiateInherit: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 7 as ::core::ffi::c_int;
+pub const EcsIdOnInstantiateDontInherit: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 8 as ::core::ffi::c_int;
+pub const EcsEventNoOnSet: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 16 as ::core::ffi::c_uint;
+pub const EcsTableIsPrefab: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 1 as ::core::ffi::c_uint;
+pub const EcsTableHasParent: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 5 as ::core::ffi::c_uint;
+pub const EcsTableHasOnAdd: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 16 as ::core::ffi::c_uint;
+pub const EcsTableHasSparse: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 21 as ::core::ffi::c_uint;
+pub const EcsTableHasUpNotify: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 31 as ::core::ffi::c_uint;
+pub const EcsTableAddEdgeFlags: ::core::ffi::c_uint =
+    EcsTableHasOnAdd | EcsTableHasSparse | EcsTableHasUpNotify;
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 unsafe extern "C" fn flecs_prefab_spawner_build_type(
@@ -1754,20 +1693,21 @@ unsafe extern "C" fn flecs_prefab_spawner_build_type(
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         let mut id: ecs_id_t = *(*src).array.offset(i as isize);
-        let mut tr: *mut ecs_table_record_t = (*(*table)._).records.offset(i as isize)
-            as *mut ecs_table_record_t;
-        let mut cr: *mut ecs_component_record_t = (*tr).hdr.cr
-            as *mut ecs_component_record_t;
+        let mut tr: *mut ecs_table_record_t =
+            (*(*table).__0).records.offset(i as isize) as *mut ecs_table_record_t;
+        let mut cr: *mut ecs_component_record_t = (*tr).hdr.cr as *mut ecs_component_record_t;
         if !((*cr).flags
             & (EcsIdOnInstantiateDontInherit as ecs_flags32_t
-                | EcsIdOnInstantiateInherit as ecs_flags32_t) != 0)
+                | EcsIdOnInstantiateInherit as ecs_flags32_t)
+            != 0)
         {
             if id & ECS_AUTO_OVERRIDE != 0 {
                 flecs_type_add(world, &raw mut dst, id & !ECS_AUTO_OVERRIDE);
             } else {
                 let mut rel: ecs_entity_t = ((id as ::core::ffi::c_ulonglong
                     & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
-                    >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t;
+                    >> 32 as ::core::ffi::c_int)
+                    as uint32_t as ecs_entity_t;
                 if !(rel == EcsIsA) {
                     if rel == EcsParentDepth {
                         id = ECS_VALUE_PAIR
@@ -1783,9 +1723,7 @@ unsafe extern "C" fn flecs_prefab_spawner_build_type(
     flecs_type_add(
         world,
         &raw mut dst,
-        ECS_PAIR
-            | (EcsIsA << 32 as ::core::ffi::c_int)
-                .wrapping_add(child as uint32_t as ecs_id_t),
+        ECS_PAIR | (EcsIsA << 32 as ::core::ffi::c_int).wrapping_add(child as uint32_t as ecs_id_t),
     );
     return dst;
 }
@@ -1799,8 +1737,7 @@ unsafe extern "C" fn flecs_prefab_spawner_build_from_cr(
     let mut children_vec: *mut ecs_vec_t = &raw mut (*(*cr).pair).ordered_children;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(children_vec);
-    let mut children: *mut ecs_entity_t = ecs_vec_first(children_vec)
-        as *mut ecs_entity_t;
+    let mut children: *mut ecs_entity_t = ecs_vec_first(children_vec) as *mut ecs_entity_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         let mut child: ecs_entity_t = *children.offset(i as isize);
@@ -1809,15 +1746,16 @@ unsafe extern "C" fn flecs_prefab_spawner_build_from_cr(
             ecs_assert_log_(
                 7 as int32_t,
                 b"r != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 78 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label: {
-            if !r.is_null() {} else {
+            if !r.is_null() {
+            } else {
                 __assert_fail(
                     b"r != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
@@ -1833,15 +1771,16 @@ unsafe extern "C" fn flecs_prefab_spawner_build_from_cr(
             ecs_assert_log_(
                 7 as int32_t,
                 b"table != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 80 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if !table.is_null() {} else {
+            if !table.is_null() {
+            } else {
                 __assert_fail(
                     b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
@@ -1857,30 +1796,28 @@ unsafe extern "C" fn flecs_prefab_spawner_build_from_cr(
                 ::core::ptr::null_mut::<ecs_allocator_t>(),
                 spawner,
                 ::core::mem::size_of::<ecs_tree_spawner_child_t>() as ecs_size_t,
-            ) as *mut ecs_tree_spawner_child_t;
+            )
+                as *mut ecs_tree_spawner_child_t;
             (*elem).parent_index = parent_index;
             (*elem).child_name = ::core::ptr::null::<::core::ffi::c_char>();
             (*elem).child = child as uint32_t;
-            let mut type_0: ecs_type_t = flecs_prefab_spawner_build_type(
-                world,
-                child,
-                table,
-                depth,
-            );
+            let mut type_0: ecs_type_t =
+                flecs_prefab_spawner_build_type(world, child, table, depth);
             (*elem).table = flecs_table_find_or_create(world, &raw mut type_0);
             if (*elem).table.is_null() {
                 ecs_assert_log_(
                     7 as int32_t,
                     b"elem->table != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     95 as int32_t,
                     ::core::ptr::null::<::core::ffi::c_char>(),
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label_1: {
-                if !(*elem).table.is_null() {} else {
+                if !(*elem).table.is_null() {
+                } else {
                     __assert_fail(
                         b"elem->table != ((void*)0)\0" as *const u8
                             as *const ::core::ffi::c_char,
@@ -1921,10 +1858,9 @@ unsafe extern "C" fn flecs_spawner_transpose_depth(
     mut dst: *mut ecs_vec_t,
     mut depth: int32_t,
 ) {
-    let mut src: *mut ecs_vec_t = &raw mut (*(&raw mut (*spawner).data
-        as *mut ecs_tree_spawner_t)
+    let mut src: *mut ecs_vec_t = &raw mut (*(&raw mut (*spawner).data as *mut ecs_tree_spawner_t)
         .offset(0 as ::core::ffi::c_int as isize))
-        .children;
+    .children;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(src);
     ecs_vec_set_count(
@@ -1939,20 +1875,18 @@ unsafe extern "C" fn flecs_spawner_transpose_depth(
             src,
             ::core::mem::size_of::<ecs_tree_spawner_child_t>() as ecs_size_t,
             i,
-        ) as *mut ecs_tree_spawner_child_t;
+        )
+            as *mut ecs_tree_spawner_child_t;
         let mut dst_elem: *mut ecs_tree_spawner_child_t = ecs_vec_get(
             dst,
             ::core::mem::size_of::<ecs_tree_spawner_child_t>() as ecs_size_t,
             i,
-        ) as *mut ecs_tree_spawner_child_t;
+        )
+            as *mut ecs_tree_spawner_child_t;
         (*dst_elem).child_name = (*src_elem).child_name;
         (*dst_elem).parent_index = (*src_elem).parent_index;
         (*dst_elem).child = (*src_elem).child;
-        let mut src_depth: int32_t = flecs_relation_depth(
-            world,
-            EcsChildOf,
-            (*src_elem).table,
-        );
+        let mut src_depth: int32_t = flecs_relation_depth(world, EcsChildOf, (*src_elem).table);
         let mut depth_pair: ecs_id_t = ECS_VALUE_PAIR
             | (EcsParentDepth << 32 as ::core::ffi::c_int)
                 .wrapping_add((src_depth + depth) as uint32_t as ecs_id_t);
@@ -1968,12 +1902,8 @@ unsafe extern "C" fn flecs_spawner_transpose_depth(
             added_flags: 0,
             removed_flags: 0,
         };
-        (*dst_elem).table = flecs_table_traverse_add(
-            world,
-            (*src_elem).table,
-            &raw mut depth_pair,
-            &raw mut diff,
-        );
+        (*dst_elem).table =
+            flecs_table_traverse_add(world, (*src_elem).table, &raw mut depth_pair, &raw mut diff);
         flecs_table_keep((*dst_elem).table);
         i += 1;
     }
@@ -1983,8 +1913,7 @@ unsafe extern "C" fn flecs_tree_spawner_is_empty(mut ts: *const EcsTreeSpawner) 
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE as int32_t {
         if ecs_vec_count(
-            &raw const (*(&raw const (*ts).data as *const ecs_tree_spawner_t)
-                .offset(i as isize))
+            &raw const (*(&raw const (*ts).data as *const ecs_tree_spawner_t).offset(i as isize))
                 .children,
         ) != 0
         {
@@ -2003,7 +1932,8 @@ pub unsafe extern "C" fn flecs_tree_spawner_assert_not_instantiated(
         return;
     }
     let mut r: *mut ecs_record_t = flecs_entities_get(world, parent);
-    if r.is_null() || (*r).table.is_null()
+    if r.is_null()
+        || (*r).table.is_null()
         || (*(*r).table).flags & EcsTableIsPrefab as ecs_flags32_t == 0
     {
         return;
@@ -2014,11 +1944,8 @@ pub unsafe extern "C" fn flecs_tree_spawner_assert_not_instantiated(
         if r.is_null() || (*r).table.is_null() {
             break;
         }
-        let mut ts: *const EcsTreeSpawner = ecs_get_id(
-            world,
-            cur,
-            FLECS_IDEcsTreeSpawnerID_ as ecs_id_t,
-        ) as *const EcsTreeSpawner;
+        let mut ts: *const EcsTreeSpawner =
+            ecs_get_id(world, cur, FLECS_IDEcsTreeSpawnerID_ as ecs_id_t) as *const EcsTreeSpawner;
         if !ts.is_null() && !flecs_tree_spawner_is_empty(ts) {
             let mut path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                 world,
@@ -2029,8 +1956,8 @@ pub unsafe extern "C" fn flecs_tree_spawner_assert_not_instantiated(
             );
             ecs_abort_(
                 1 as int32_t,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 191 as int32_t,
                 b"cannot change children of prefab '%s' after it has been instantiated\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2050,8 +1977,7 @@ pub unsafe extern "C" fn flecs_prefab_spawner_build(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(base as uint32_t as ecs_id_t),
+            | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(base as uint32_t as ecs_id_t),
     );
     if cr.is_null() {
         return ::core::ptr::null_mut::<EcsTreeSpawner>();
@@ -2068,17 +1994,9 @@ pub unsafe extern "C" fn flecs_prefab_spawner_build(
         0 as int32_t,
         b"vec<ecs_tree_spawner_child_t>\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    flecs_prefab_spawner_build_from_cr(
-        world,
-        cr,
-        &raw mut spawner,
-        0 as int32_t,
-        1 as int32_t,
-    );
-    base = flecs_entity_index_get_alive(
-        &raw mut (*world).store.entity_index,
-        base as uint64_t,
-    ) as ecs_entity_t;
+    flecs_prefab_spawner_build_from_cr(world, cr, &raw mut spawner, 0 as int32_t, 1 as int32_t);
+    base = flecs_entity_index_get_alive(&raw mut (*world).store.entity_index, base as uint64_t)
+        as ecs_entity_t;
     let mut ts: *mut EcsTreeSpawner = ecs_ensure_id(
         world,
         base,
@@ -2091,8 +2009,7 @@ pub unsafe extern "C" fn flecs_prefab_spawner_build(
     while i < FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE as int32_t {
         ecs_vec_init_w_dbg_info(
             ::core::ptr::null_mut::<ecs_allocator_t>(),
-            &raw mut (*(&raw mut (*ts).data as *mut ecs_tree_spawner_t)
-                .offset(i as isize))
+            &raw mut (*(&raw mut (*ts).data as *mut ecs_tree_spawner_t).offset(i as isize))
                 .children,
             ::core::mem::size_of::<ecs_tree_spawner_child_t>() as ecs_size_t,
             0 as int32_t,
@@ -2111,19 +2028,14 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
     mut ctx: *const ecs_instantiate_ctx_t,
 ) {
     let mut r_instance: *mut ecs_record_t = flecs_entities_get(world, instance);
-    let mut depth: int32_t = flecs_relation_depth(
-        world,
-        EcsChildOf,
-        (*r_instance).table,
-    );
+    let mut depth: int32_t = flecs_relation_depth(world, EcsChildOf, (*r_instance).table);
     let mut i: int32_t = 0;
     let mut child_count: int32_t = ecs_vec_count(
         &raw mut (*(&raw mut (*spawner).data as *mut ecs_tree_spawner_t)
             .offset(0 as ::core::ffi::c_int as isize))
-            .children,
+        .children,
     );
-    let mut is_prefab: bool = (*(*r_instance).table).flags
-        & EcsTableIsPrefab as ecs_flags32_t != 0;
+    let mut is_prefab: bool = (*(*r_instance).table).flags & EcsTableIsPrefab as ecs_flags32_t != 0;
     let mut ctx_cur: ecs_instantiate_ctx_t = ecs_instantiate_ctx_t {
         root_prefab: base,
         root_instance: instance,
@@ -2140,7 +2052,7 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
     if depth < FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE as int32_t {
         vec = &raw mut (*(&raw mut (*spawner).data as *mut ecs_tree_spawner_t)
             .offset(depth as isize))
-            .children;
+        .children;
     } else {
         vec = &raw mut tmp_vec;
         ecs_vec_init_w_dbg_info(
@@ -2154,36 +2066,33 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
     if depth != 0 && ecs_vec_count(vec) != child_count {
         flecs_spawner_transpose_depth(world, spawner, vec, depth);
     }
-    let mut spawn_children: *mut ecs_tree_spawner_child_t = ecs_vec_first(vec)
-        as *mut ecs_tree_spawner_child_t;
+    let mut spawn_children: *mut ecs_tree_spawner_child_t =
+        ecs_vec_first(vec) as *mut ecs_tree_spawner_child_t;
     ecs_vec_set_min_count(
         &raw mut (*world).allocator,
         &raw mut (*world).allocators.tree_spawner,
         ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t,
         child_count + 1 as int32_t,
     );
-    let mut parents: *mut ecs_entity_t = ecs_vec_first(
-        &raw mut (*world).allocators.tree_spawner,
-    ) as *mut ecs_entity_t;
+    let mut parents: *mut ecs_entity_t =
+        ecs_vec_first(&raw mut (*world).allocators.tree_spawner) as *mut ecs_entity_t;
     *parents.offset(0 as ::core::ffi::c_int as isize) = instance;
-    let mut cr: *mut ecs_component_record_t = ::core::ptr::null_mut::<
-        ecs_component_record_t,
-    >();
+    let mut cr: *mut ecs_component_record_t = ::core::ptr::null_mut::<ecs_component_record_t>();
     let mut old_parent: ecs_entity_t = 0 as ecs_entity_t;
     if !(ecs_vec_count(vec) == child_count) {
         ecs_assert_log_(
             7 as int32_t,
-            b"ecs_vec_count(vec) == child_count\0" as *const u8
+            b"ecs_vec_count(vec) == child_count\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             267 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if ecs_vec_count(vec) == child_count {} else {
+        if ecs_vec_count(vec) == child_count {
+        } else {
             __assert_fail(
                 b"ecs_vec_count(vec) == child_count\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2197,8 +2106,8 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
     };
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < child_count {
-        let mut spawn_child: *mut ecs_tree_spawner_child_t = spawn_children
-            .offset(i as isize) as *mut ecs_tree_spawner_child_t;
+        let mut spawn_child: *mut ecs_tree_spawner_child_t =
+            spawn_children.offset(i as isize) as *mut ecs_tree_spawner_child_t;
         let ref mut fresh0 = *parents.offset((i + 1 as int32_t) as isize);
         *fresh0 = flecs_instantiate_alloc_child_id(
             world,
@@ -2212,15 +2121,16 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
             ecs_assert_log_(
                 7 as int32_t,
                 b"table != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 275 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if !table.is_null() {} else {
+            if !table.is_null() {
+            } else {
                 __assert_fail(
                     b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
@@ -2231,9 +2141,7 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
                 );
             }
         };
-        let mut child_name: *const ::core::ffi::c_char = ::core::ptr::null::<
-            ::core::ffi::c_char,
-        >();
+        let mut child_name: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
         if is_prefab {
             let mut diff: ecs_table_diff_t = ecs_table_diff_t {
                 added: ecs_type_t {
@@ -2260,17 +2168,11 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
                 id = ECS_PAIR
                     | (FLECS_IDEcsIdentifierID_ << 32 as ::core::ffi::c_int)
                         .wrapping_add(EcsName as uint32_t as ecs_id_t);
-                table = flecs_table_traverse_add(
-                    world,
-                    table,
-                    &raw mut id,
-                    &raw mut diff,
-                );
+                table = flecs_table_traverse_add(world, table, &raw mut id, &raw mut diff);
             }
         }
         let mut r: *mut ecs_record_t = flecs_entities_get(world, entity);
-        let mut flags: ecs_flags32_t = (*table).flags
-            & EcsTableAddEdgeFlags as ecs_flags32_t;
+        let mut flags: ecs_flags32_t = (*table).flags & EcsTableAddEdgeFlags as ecs_flags32_t;
         let mut table_diff: ecs_table_diff_t = ecs_table_diff_t {
             added: (*table).type_0,
             removed: ecs_type_t {
@@ -2280,21 +2182,21 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
             added_flags: flags,
             removed_flags: 0,
         };
-        let mut parent: ecs_entity_t = *parents
-            .offset((*spawn_child).parent_index as isize);
+        let mut parent: ecs_entity_t = *parents.offset((*spawn_child).parent_index as isize);
         if !(parent != 0 as ecs_entity_t) {
             ecs_assert_log_(
                 7 as int32_t,
                 b"parent != 0\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 300 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_1: {
-            if parent != 0 as ecs_entity_t {} else {
+            if parent != 0 as ecs_entity_t {
+            } else {
                 __assert_fail(
                     b"parent != 0\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
@@ -2318,15 +2220,16 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
             ecs_assert_log_(
                 7 as int32_t,
                 b"cr != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 306 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_2: {
-            if !cr.is_null() {} else {
+            if !cr.is_null() {
+            } else {
                 __assert_fail(
                     b"cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
@@ -2341,22 +2244,22 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
         (*r).table = table;
         (*r).row = row as uint32_t;
         flecs_table_append(world, table, entity, true_0 != 0, true_0 != 0);
-        let mut parent_column: int32_t = *(*table)
-            .component_map
-            .offset(FLECS_IDEcsParentID_ as isize) as int32_t;
+        let mut parent_column: int32_t =
+            *(*table).component_map.offset(FLECS_IDEcsParentID_ as isize) as int32_t;
         if !(parent_column != 0 as int32_t) {
             ecs_assert_log_(
                 7 as int32_t,
                 b"parent_column != 0\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 314 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_3: {
-            if parent_column != 0 as int32_t {} else {
+            if parent_column != 0 as int32_t {
+            } else {
                 __assert_fail(
                     b"parent_column != 0\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
@@ -2371,7 +2274,7 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
             .data
             .columns
             .offset((parent_column - 1 as int32_t) as isize))
-            .data as *mut EcsParent;
+        .data as *mut EcsParent;
         parent_ptr = parent_ptr.offset(row as isize) as *mut EcsParent;
         (*parent_ptr).value = parent;
         flecs_actions_new(
@@ -2397,15 +2300,16 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
             ecs_assert_log_(
                 7 as int32_t,
                 b"spawn_r != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/prefab/tree_spawner.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 331 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_4: {
-            if !spawn_r.is_null() {} else {
+            if !spawn_r.is_null() {
+            } else {
                 __assert_fail(
                     b"spawn_r != ((void*)0)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -2432,11 +2336,7 @@ pub unsafe extern "C" fn flecs_spawner_instantiate(
             true_0 != 0,
         );
         if (*spawn_r).row & EcsEntityHasDontFragment as uint32_t != 0 {
-            flecs_instantiate_dont_fragment(
-                world,
-                (*spawn_child).child as ecs_entity_t,
-                entity,
-            );
+            flecs_instantiate_dont_fragment(world, (*spawn_child).child as ecs_entity_t, entity);
         }
         i += 1;
     }
@@ -2455,14 +2355,12 @@ pub unsafe extern "C" fn flecs_fini_prefab(mut world: *mut ecs_world_t) {
         let mut i: int32_t = 0;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < it.count {
-            EcsTreeSpawner_free(
-                ecs_field_at_w_size(
-                    &raw mut it,
-                    ::core::mem::size_of::<EcsTreeSpawner>() as size_t,
-                    0 as int8_t,
-                    i,
-                ) as *mut EcsTreeSpawner,
-            );
+            EcsTreeSpawner_free(ecs_field_at_w_size(
+                &raw mut it,
+                ::core::mem::size_of::<EcsTreeSpawner>() as size_t,
+                0 as int8_t,
+                i,
+            ) as *mut EcsTreeSpawner);
             i += 1;
         }
     }
@@ -2472,10 +2370,8 @@ pub unsafe extern "C" fn flecs_tree_spawner_fini(
     mut world: *mut ecs_world_t,
     mut parent: ecs_entity_t,
 ) {
-    let mut r: *mut ecs_record_t = flecs_entity_index_get_any(
-        &raw mut (*world).store.entity_index,
-        parent as uint64_t,
-    );
+    let mut r: *mut ecs_record_t =
+        flecs_entity_index_get_any(&raw mut (*world).store.entity_index, parent as uint64_t);
     if (*r).table.is_null() {
         return;
     }
@@ -2487,13 +2383,13 @@ pub unsafe extern "C" fn flecs_tree_spawner_fini(
         return;
     }
     let mut ts: *mut EcsTreeSpawner = flecs_get_mut(
-            world,
-            parent,
-            FLECS_IDEcsTreeSpawnerID_,
-            r,
-            ::core::mem::size_of::<EcsTreeSpawner>() as ecs_size_t,
-        )
-        .ptr as *mut EcsTreeSpawner;
+        world,
+        parent,
+        FLECS_IDEcsTreeSpawnerID_,
+        r,
+        ::core::mem::size_of::<EcsTreeSpawner>() as ecs_size_t,
+    )
+    .ptr as *mut EcsTreeSpawner;
     if !ts.is_null() {
         EcsTreeSpawner_free(ts);
         memset(

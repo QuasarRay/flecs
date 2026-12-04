@@ -5,20 +5,14 @@ extern "C" {
         world: *const ecs_world_t,
         state: *mut ecs_suspend_readonly_state_t,
     ) -> *mut ecs_world_t;
-    fn flecs_resume_readonly(
-        world: *mut ecs_world_t,
-        state: *mut ecs_suspend_readonly_state_t,
-    );
+    fn flecs_resume_readonly(world: *mut ecs_world_t, state: *mut ecs_suspend_readonly_state_t);
     static ECS_PAIR: ecs_id_t;
     static FLECS_IDEcsComponentID_: ecs_entity_t;
     static EcsOnInstantiate: ecs_entity_t;
     static EcsDontInherit: ecs_entity_t;
     static EcsOnSet: ecs_entity_t;
     fn ecs_new_low_id(world: *mut ecs_world_t) -> ecs_entity_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_add_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_get_id(
         world: *const ecs_world_t,
@@ -33,22 +27,14 @@ extern "C" {
         ptr: *const ::core::ffi::c_void,
     );
     fn ecs_is_alive(world: *const ecs_world_t, e: ecs_entity_t) -> bool;
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
     fn ecs_component_init(
         world: *mut ecs_world_t,
         desc: *const ecs_component_desc_t,
     ) -> ecs_entity_t;
-    fn ecs_get_type_info(
-        world: *const ecs_world_t,
-        component: ecs_id_t,
-    ) -> *const ecs_type_info_t;
-    fn ecs_observer_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_observer_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_get_type_info(world: *const ecs_world_t, component: ecs_id_t) -> *const ecs_type_info_t;
+    fn ecs_observer_init(world: *mut ecs_world_t, desc: *const ecs_observer_desc_t)
+        -> ecs_entity_t;
     fn ecs_field_w_size(
         it: *const ecs_iter_t,
         size: size_t,
@@ -373,11 +359,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -510,9 +492,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -541,7 +522,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -659,13 +640,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1214,9 +1190,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1525,8 +1500,7 @@ unsafe extern "C" fn flecs_set_array(mut it: *mut ecs_iter_t) {
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/array_ts.c\0"
                     as *const u8 as *const ::core::ffi::c_char,
                 21 as int32_t,
-                b"array '%s' has no element type\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"array '%s' has no element type\0" as *const u8 as *const ::core::ffi::c_char,
                 ecs_get_name(world, e),
             );
         } else if elem_count == 0 {
@@ -1544,17 +1518,14 @@ unsafe extern "C" fn flecs_set_array(mut it: *mut ecs_iter_t) {
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/array_ts.c\0"
                     as *const u8 as *const ::core::ffi::c_char,
                 31 as int32_t,
-                b"array '%s' has invalid element type\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"array '%s' has invalid element type\0" as *const u8 as *const ::core::ffi::c_char,
                 ecs_get_name(world, e),
             );
         } else {
             flecs_meta_detect_cycles(world, elem_type, e);
-            let mut elem_ptr: *const EcsComponent = ecs_get_id(
-                world,
-                elem_type,
-                FLECS_IDEcsComponentID_ as ecs_id_t,
-            ) as *const EcsComponent;
+            let mut elem_ptr: *const EcsComponent =
+                ecs_get_id(world, elem_type, FLECS_IDEcsComponentID_ as ecs_id_t)
+                    as *const EcsComponent;
             if elem_ptr.is_null() {
                 ecs_log_(
                     -(3 as int32_t),
@@ -1607,8 +1578,7 @@ unsafe extern "C" fn flecs_set_vector(mut it: *mut ecs_iter_t) {
                 b"/home/runner/work/flecs/flecs/src/addons/meta/type_support/array_ts.c\0"
                     as *const u8 as *const ::core::ffi::c_char,
                 66 as int32_t,
-                b"vector '%s' has no element type\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"vector '%s' has no element type\0" as *const u8 as *const ::core::ffi::c_char,
                 ecs_get_name(world, e),
             );
         } else if !ecs_is_alive(world, elem_type) {

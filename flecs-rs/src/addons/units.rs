@@ -2,10 +2,7 @@ use ::c2rust_bitfields;
 extern "C" {
     pub type ecs_script_runtime_t;
     static EcsModule: ecs_entity_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_add_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_set_scope(world: *mut ecs_world_t, scope: ecs_entity_t) -> ecs_entity_t;
     fn ecs_set_name_prefix(
@@ -136,18 +133,12 @@ extern "C" {
         world: *mut ecs_world_t,
         desc: *const ecs_primitive_desc_t,
     ) -> ecs_entity_t;
-    fn ecs_unit_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_unit_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_unit_init(world: *mut ecs_world_t, desc: *const ecs_unit_desc_t) -> ecs_entity_t;
     fn ecs_unit_prefix_init(
         world: *mut ecs_world_t,
         desc: *const ecs_unit_prefix_desc_t,
     ) -> ecs_entity_t;
-    fn ecs_quantity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_quantity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn FlecsMetaImport(world: *mut ecs_world_t);
     fn ecs_import_c(
         world: *mut ecs_world_t,
@@ -456,11 +447,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -593,9 +580,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -624,7 +610,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -742,13 +728,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1297,9 +1278,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -2077,8 +2057,7 @@ static mut flecs_unit_definitions: [flecs_unit_definition_t; 114] = unsafe {
             over: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             prefix: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             symbol: b"s\0" as *const u8 as *const ::core::ffi::c_char,
-            brief: b"Time amount in seconds\0" as *const u8
-                as *const ::core::ffi::c_char,
+            brief: b"Time amount in seconds\0" as *const u8 as *const ::core::ffi::c_char,
             kind: EcsF32,
             factor: 0,
             power: 0,
@@ -2222,8 +2201,8 @@ static mut flecs_unit_definitions: [flecs_unit_definition_t; 114] = unsafe {
             over: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             prefix: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             symbol: ::core::ptr::null::<::core::ffi::c_char>(),
-            brief: b"Time passed since an epoch (e.g. \"5pm\", \"March 3rd 2022\")\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            brief: b"Time passed since an epoch (e.g. \"5pm\", \"March 3rd 2022\")\0" as *const u8
+                as *const ::core::ffi::c_char,
             kind: 0 as ecs_primitive_kind_t,
             factor: 0,
             power: 0,
@@ -2790,8 +2769,8 @@ static mut flecs_unit_definitions: [flecs_unit_definition_t; 114] = unsafe {
             over: &raw const EcsSeconds as *mut ecs_entity_t,
             prefix: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             symbol: ::core::ptr::null::<::core::ffi::c_char>(),
-            brief: b"Unit of speed increase (e.g. \"5 meters/second/second\")\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            brief: b"Unit of speed increase (e.g. \"5 meters/second/second\")\0" as *const u8
+                as *const ::core::ffi::c_char,
             kind: EcsF32,
             factor: 0,
             power: 0,
@@ -2882,8 +2861,8 @@ static mut flecs_unit_definitions: [flecs_unit_definition_t; 114] = unsafe {
             over: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             prefix: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             symbol: ::core::ptr::null::<::core::ffi::c_char>(),
-            brief: b"Units of information (e.g. \"8 bits\", \"100 megabytes\")\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            brief: b"Units of information (e.g. \"8 bits\", \"100 megabytes\")\0" as *const u8
+                as *const ::core::ffi::c_char,
             kind: 0 as ecs_primitive_kind_t,
             factor: 0,
             power: 0,
@@ -3099,8 +3078,8 @@ static mut flecs_unit_definitions: [flecs_unit_definition_t; 114] = unsafe {
             over: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             prefix: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             symbol: ::core::ptr::null::<::core::ffi::c_char>(),
-            brief: b"Units of data transmission (e.g. \"100 megabits/second\")\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            brief: b"Units of data transmission (e.g. \"100 megabits/second\")\0" as *const u8
+                as *const ::core::ffi::c_char,
             kind: 0 as ecs_primitive_kind_t,
             factor: 0,
             power: 0,
@@ -3280,8 +3259,8 @@ static mut flecs_unit_definitions: [flecs_unit_definition_t; 114] = unsafe {
             over: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             prefix: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             symbol: ::core::ptr::null::<::core::ffi::c_char>(),
-            brief: b"Units of rotation (e.g. \"1.2 radians\", \"180 degrees\")\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            brief: b"Units of rotation (e.g. \"1.2 radians\", \"180 degrees\")\0" as *const u8
+                as *const ::core::ffi::c_char,
             kind: 0 as ecs_primitive_kind_t,
             factor: 0,
             power: 0,
@@ -3534,8 +3513,7 @@ static mut flecs_unit_definitions: [flecs_unit_definition_t; 114] = unsafe {
             over: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             prefix: ::core::ptr::null::<ecs_entity_t>() as *mut ecs_entity_t,
             symbol: ::core::ptr::null::<::core::ffi::c_char>(),
-            brief: b"Universal resource identifier.\0" as *const u8
-                as *const ::core::ffi::c_char,
+            brief: b"Universal resource identifier.\0" as *const u8 as *const ::core::ffi::c_char,
             kind: 0 as ecs_primitive_kind_t,
             factor: 0,
             power: 0,
@@ -3651,15 +3629,15 @@ pub unsafe extern "C" fn FlecsUnitsImport(mut world: *mut ecs_world_t) {
         b"FlecsMeta\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_set_name_prefix(world, b"Ecs\0" as *const u8 as *const ::core::ffi::c_char);
-    let mut count: int32_t = (::core::mem::size_of::<[flecs_unit_definition_t; 114]>()
-        as usize)
+    let mut count: int32_t = (::core::mem::size_of::<[flecs_unit_definition_t; 114]>() as usize)
         .wrapping_div(::core::mem::size_of::<flecs_unit_definition_t>() as usize)
         as int32_t;
     let mut i: int32_t = 0 as int32_t;
     while i < count {
         let mut def: *const flecs_unit_definition_t = (&raw const flecs_unit_definitions
             as *const flecs_unit_definition_t)
-            .offset(i as isize) as *const flecs_unit_definition_t;
+            .offset(i as isize)
+            as *const flecs_unit_definition_t;
         let mut parent: ecs_entity_t = FLECS_IDFlecsUnitsID_;
         if !(*def).parent.is_null() {
             parent = *(*def).parent;
@@ -3754,9 +3732,9 @@ pub unsafe extern "C" fn FlecsUnitsImport(mut world: *mut ecs_world_t) {
     );
     let mut i_0: int32_t = 0 as int32_t;
     while i_0 < count {
-        let mut def_0: *const flecs_unit_definition_t = (&raw const flecs_unit_definitions
-            as *const flecs_unit_definition_t)
-            .offset(i_0 as isize) as *const flecs_unit_definition_t;
+        let mut def_0: *const flecs_unit_definition_t =
+            (&raw const flecs_unit_definitions as *const flecs_unit_definition_t)
+                .offset(i_0 as isize) as *const flecs_unit_definition_t;
         if !(*def_0).brief.is_null() {
             ecs_doc_set_brief(world, *(*def_0).id, (*def_0).brief);
         }

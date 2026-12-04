@@ -30,10 +30,8 @@ extern "C" {
         __s2: *const ::core::ffi::c_char,
         __n: size_t,
     ) -> ::core::ffi::c_int;
-    fn strchr(
-        __s: *const ::core::ffi::c_char,
-        __c: ::core::ffi::c_int,
-    ) -> *mut ::core::ffi::c_char;
+    fn strchr(__s: *const ::core::ffi::c_char, __c: ::core::ffi::c_int)
+        -> *mut ::core::ffi::c_char;
     fn strrchr(
         __s: *const ::core::ffi::c_char,
         __c: ::core::ffi::c_int,
@@ -55,26 +53,13 @@ extern "C" {
         world: *const ecs_world_t,
         state: *mut ecs_suspend_readonly_state_t,
     ) -> *mut ecs_world_t;
-    fn flecs_resume_readonly(
-        world: *mut ecs_world_t,
-        state: *mut ecs_suspend_readonly_state_t,
-    );
-    fn flecs_component_ids_get(
-        world: *const ecs_world_t,
-        index: int32_t,
-    ) -> ecs_entity_t;
-    fn flecs_component_ids_set(
-        world: *mut ecs_world_t,
-        index: int32_t,
-        id: ecs_entity_t,
-    );
+    fn flecs_resume_readonly(world: *mut ecs_world_t, state: *mut ecs_suspend_readonly_state_t);
+    fn flecs_component_ids_get(world: *const ecs_world_t, index: int32_t) -> ecs_entity_t;
+    fn flecs_component_ids_set(world: *mut ecs_world_t, index: int32_t, id: ecs_entity_t);
     static ECS_PAIR: ecs_id_t;
     static FLECS_IDEcsComponentID_: ecs_entity_t;
     static EcsConstant: ecs_entity_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_get_id(
         world: *const ecs_world_t,
         entity: ecs_entity_t,
@@ -86,11 +71,7 @@ extern "C" {
         component: ecs_id_t,
         size: size_t,
     ) -> *mut ::core::ffi::c_void;
-    fn ecs_modified_id(
-        world: *mut ecs_world_t,
-        entity: ecs_entity_t,
-        component: ecs_id_t,
-    );
+    fn ecs_modified_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_set_id(
         world: *mut ecs_world_t,
         entity: ecs_entity_t,
@@ -100,15 +81,8 @@ extern "C" {
     );
     fn ecs_is_valid(world: *const ecs_world_t, e: ecs_entity_t) -> bool;
     fn ecs_is_alive(world: *const ecs_world_t, e: ecs_entity_t) -> bool;
-    fn ecs_has_id(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-        component: ecs_id_t,
-    ) -> bool;
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
+    fn ecs_has_id(world: *const ecs_world_t, entity: ecs_entity_t, component: ecs_id_t) -> bool;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
     fn ecs_get_symbol(
         world: *const ecs_world_t,
         entity: ecs_entity_t,
@@ -535,11 +509,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -672,9 +642,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -703,7 +672,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -821,13 +790,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1376,9 +1340,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1517,36 +1480,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1557,9 +1504,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1572,41 +1517,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1750,10 +1681,7 @@ pub struct ecs_serializer_t {
     pub ctx: *mut ::core::ffi::c_void,
 }
 pub type ecs_meta_serialize_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_serializer_t,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
+    unsafe extern "C" fn(*const ecs_serializer_t, *const ::core::ffi::c_void) -> ::core::ffi::c_int,
 >;
 pub type ecs_meta_serialize_member_t = Option<
     unsafe extern "C" fn(
@@ -1777,39 +1705,23 @@ pub struct EcsOpaque {
     pub serialize_member: ecs_meta_serialize_member_t,
     pub serialize_element: ecs_meta_serialize_element_t,
     pub assign_bool: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, bool) -> ()>,
-    pub assign_char: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_char) -> (),
-    >,
-    pub assign_int: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, int64_t) -> (),
-    >,
-    pub assign_uint: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, uint64_t) -> (),
-    >,
-    pub assign_float: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_double) -> (),
-    >,
-    pub assign_string: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *const ::core::ffi::c_char) -> (),
-    >,
+    pub assign_char:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_char) -> ()>,
+    pub assign_int: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int64_t) -> ()>,
+    pub assign_uint: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, uint64_t) -> ()>,
+    pub assign_float:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_double) -> ()>,
+    pub assign_string:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *const ::core::ffi::c_char) -> ()>,
     pub assign_entity: Option<
-        unsafe extern "C" fn(
-            *mut ::core::ffi::c_void,
-            *mut ecs_world_t,
-            ecs_entity_t,
-        ) -> (),
+        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_entity_t) -> (),
     >,
-    pub assign_id: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_id_t) -> (),
-    >,
+    pub assign_id:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_id_t) -> ()>,
     pub assign_null: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>,
     pub clear: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>,
-    pub ensure_element: Option<
-        unsafe extern "C" fn(
-            *mut ::core::ffi::c_void,
-            size_t,
-        ) -> *mut ::core::ffi::c_void,
-    >,
+    pub ensure_element:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t) -> *mut ::core::ffi::c_void>,
     pub ensure_member: Option<
         unsafe extern "C" fn(
             *mut ::core::ffi::c_void,
@@ -1911,9 +1823,7 @@ pub struct ecs_meta_cursor_t {
     >,
     pub lookup_ctx: *mut ::core::ffi::c_void,
 }
-pub type ecs_cpp_type_action_t = Option<
-    unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t) -> (),
->;
+pub type ecs_cpp_type_action_t = Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_cpp_component_desc_t {
@@ -1929,34 +1839,28 @@ pub struct ecs_cpp_component_desc_t {
     pub is_component: bool,
     pub explicit_registration: bool,
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const flecs_signed_size_t__: ::core::ffi::c_int = false_0;
 pub const flecs_signed_int32_t__: ::core::ffi::c_int = true_0;
 pub const flecs_signed_ecs_size_t__: ::core::ffi::c_int = true_0;
-pub const ECS_CONST_PREFIX: [::core::ffi::c_char; 7] = unsafe {
-    ::core::mem::transmute::<[u8; 7], [::core::ffi::c_char; 7]>(*b"const \0")
-};
-pub const ECS_STRUCT_PREFIX: [::core::ffi::c_char; 8] = unsafe {
-    ::core::mem::transmute::<[u8; 8], [::core::ffi::c_char; 8]>(*b"struct \0")
-};
-pub const ECS_CLASS_PREFIX: [::core::ffi::c_char; 7] = unsafe {
-    ::core::mem::transmute::<[u8; 7], [::core::ffi::c_char; 7]>(*b"class \0")
-};
-pub const ECS_ENUM_PREFIX: [::core::ffi::c_char; 6] = unsafe {
-    ::core::mem::transmute::<[u8; 6], [::core::ffi::c_char; 6]>(*b"enum \0")
-};
-pub const ECS_CONST_LEN: ecs_size_t = -(1 as ecs_size_t)
-    + ::core::mem::size_of::<[::core::ffi::c_char; 7]>() as ecs_size_t;
-pub const ECS_STRUCT_LEN: ecs_size_t = -(1 as ecs_size_t)
-    + ::core::mem::size_of::<[::core::ffi::c_char; 8]>() as ecs_size_t;
-pub const ECS_CLASS_LEN: ecs_size_t = -(1 as ecs_size_t)
-    + ::core::mem::size_of::<[::core::ffi::c_char; 7]>() as ecs_size_t;
-pub const ECS_ENUM_LEN: ecs_size_t = -(1 as ecs_size_t)
-    + ::core::mem::size_of::<[::core::ffi::c_char; 6]>() as ecs_size_t;
+pub const ECS_CONST_PREFIX: [::core::ffi::c_char; 7] =
+    unsafe { ::core::mem::transmute::<[u8; 7], [::core::ffi::c_char; 7]>(*b"const \0") };
+pub const ECS_STRUCT_PREFIX: [::core::ffi::c_char; 8] =
+    unsafe { ::core::mem::transmute::<[u8; 8], [::core::ffi::c_char; 8]>(*b"struct \0") };
+pub const ECS_CLASS_PREFIX: [::core::ffi::c_char; 7] =
+    unsafe { ::core::mem::transmute::<[u8; 7], [::core::ffi::c_char; 7]>(*b"class \0") };
+pub const ECS_ENUM_PREFIX: [::core::ffi::c_char; 6] =
+    unsafe { ::core::mem::transmute::<[u8; 6], [::core::ffi::c_char; 6]>(*b"enum \0") };
+pub const ECS_CONST_LEN: ecs_size_t =
+    -(1 as ecs_size_t) + ::core::mem::size_of::<[::core::ffi::c_char; 7]>() as ecs_size_t;
+pub const ECS_STRUCT_LEN: ecs_size_t =
+    -(1 as ecs_size_t) + ::core::mem::size_of::<[::core::ffi::c_char; 8]>() as ecs_size_t;
+pub const ECS_CLASS_LEN: ecs_size_t =
+    -(1 as ecs_size_t) + ::core::mem::size_of::<[::core::ffi::c_char; 7]>() as ecs_size_t;
+pub const ECS_ENUM_LEN: ecs_size_t =
+    -(1 as ecs_size_t) + ::core::mem::size_of::<[::core::ffi::c_char; 6]>() as ecs_size_t;
 unsafe extern "C" fn ecs_cpp_strip_prefix(
     mut typeName: *mut ::core::ffi::c_char,
     mut len: ecs_size_t,
@@ -1969,8 +1873,7 @@ unsafe extern "C" fn ecs_cpp_strip_prefix(
             typeName.offset(prefix_len as isize) as *const ::core::ffi::c_void,
             (len - prefix_len) as size_t,
         );
-        *typeName.offset((len - prefix_len) as isize) = '\0' as i32
-            as ::core::ffi::c_char;
+        *typeName.offset((len - prefix_len) as isize) = '\0' as i32 as ::core::ffi::c_char;
         len -= prefix_len;
     }
     return len;
@@ -1978,44 +1881,31 @@ unsafe extern "C" fn ecs_cpp_strip_prefix(
 unsafe extern "C" fn ecs_cpp_trim_type_name(mut typeName: *mut ::core::ffi::c_char) {
     let mut len: ecs_size_t = strlen(typeName) as ecs_size_t;
     len = ecs_cpp_strip_prefix(typeName, len, ECS_CONST_PREFIX.as_ptr(), ECS_CONST_LEN);
-    len = ecs_cpp_strip_prefix(
-        typeName,
-        len,
-        ECS_STRUCT_PREFIX.as_ptr(),
-        ECS_STRUCT_LEN,
-    );
+    len = ecs_cpp_strip_prefix(typeName, len, ECS_STRUCT_PREFIX.as_ptr(), ECS_STRUCT_LEN);
     len = ecs_cpp_strip_prefix(typeName, len, ECS_CLASS_PREFIX.as_ptr(), ECS_CLASS_LEN);
     len = ecs_cpp_strip_prefix(typeName, len, ECS_ENUM_PREFIX.as_ptr(), ECS_ENUM_LEN);
-    while *typeName.offset((len - 1 as ecs_size_t) as isize) as ::core::ffi::c_int
-        == ' ' as i32
-        || *typeName.offset((len - 1 as ecs_size_t) as isize) as ::core::ffi::c_int
-            == '&' as i32
-        || *typeName.offset((len - 1 as ecs_size_t) as isize) as ::core::ffi::c_int
-            == '*' as i32
+    while *typeName.offset((len - 1 as ecs_size_t) as isize) as ::core::ffi::c_int == ' ' as i32
+        || *typeName.offset((len - 1 as ecs_size_t) as isize) as ::core::ffi::c_int == '&' as i32
+        || *typeName.offset((len - 1 as ecs_size_t) as isize) as ::core::ffi::c_int == '*' as i32
     {
         len -= 1;
         *typeName.offset(len as isize) = '\0' as i32 as ::core::ffi::c_char;
     }
     if len > ECS_CONST_LEN {
         if strncmp(
-            typeName
-                .offset(
-                    (len
-                        - (-(1 as ecs_size_t)
-                            + ::core::mem::size_of::<[::core::ffi::c_char; 7]>()
-                                as ecs_size_t)) as isize,
-                ) as *mut ::core::ffi::c_char,
+            typeName.offset(
+                (len - (-(1 as ecs_size_t)
+                    + ::core::mem::size_of::<[::core::ffi::c_char; 7]>() as ecs_size_t))
+                    as isize,
+            ) as *mut ::core::ffi::c_char,
             b" const\0" as *const u8 as *const ::core::ffi::c_char,
-            (-(1 as ecs_size_t)
-                + ::core::mem::size_of::<[::core::ffi::c_char; 7]>() as ecs_size_t)
+            (-(1 as ecs_size_t) + ::core::mem::size_of::<[::core::ffi::c_char; 7]>() as ecs_size_t)
                 as size_t,
         ) == 0
         {
-            *typeName.offset((len - ECS_CONST_LEN) as isize) = '\0' as i32
-                as ::core::ffi::c_char;
+            *typeName.offset((len - ECS_CONST_LEN) as isize) = '\0' as i32 as ::core::ffi::c_char;
         }
-        len = (len as ::core::ffi::c_int - ECS_CONST_LEN as ::core::ffi::c_int)
-            as ecs_size_t;
+        len = (len as ::core::ffi::c_int - ECS_CONST_LEN as ::core::ffi::c_int) as ecs_size_t;
     }
     if len > ECS_STRUCT_LEN {
         let mut ptr: *mut ::core::ffi::c_char = typeName;
@@ -2027,34 +1917,28 @@ unsafe extern "C" fn ecs_cpp_trim_type_name(mut typeName: *mut ::core::ffi::c_ch
             if ptr.is_null() {
                 break;
             }
-            if *ptr.offset(-(1 as ::core::ffi::c_int) as isize) as ::core::ffi::c_int
-                == '<' as i32
+            if *ptr.offset(-(1 as ::core::ffi::c_int) as isize) as ::core::ffi::c_int == '<' as i32
                 || *ptr.offset(-(1 as ::core::ffi::c_int) as isize) as ::core::ffi::c_int
                     == ',' as i32
-                || *(*__ctype_b_loc())
-                    .offset(
-                        *ptr.offset(-(1 as ::core::ffi::c_int) as isize)
-                            as ::core::ffi::c_int as isize,
-                    ) as ::core::ffi::c_int
-                    & _ISspace as ::core::ffi::c_int as ::core::ffi::c_ushort
-                        as ::core::ffi::c_int != 0
+                || *(*__ctype_b_loc()).offset(
+                    *ptr.offset(-(1 as ::core::ffi::c_int) as isize) as ::core::ffi::c_int as isize
+                ) as ::core::ffi::c_int
+                    & _ISspace as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+                    != 0
             {
                 memmove(
                     ptr as *mut ::core::ffi::c_void,
-                    ptr
-                        .offset(
-                            (-(1 as ecs_size_t)
-                                + ::core::mem::size_of::<[::core::ffi::c_char; 8]>()
-                                    as ecs_size_t) as isize,
-                        ) as *const ::core::ffi::c_void,
-                    (strlen(
-                        ptr
-                            .offset(
-                                (-(1 as ecs_size_t)
-                                    + ::core::mem::size_of::<[::core::ffi::c_char; 8]>()
-                                        as ecs_size_t) as isize,
-                            ),
-                    ) as ecs_size_t + 1 as ecs_size_t) as size_t,
+                    ptr.offset(
+                        (-(1 as ecs_size_t)
+                            + ::core::mem::size_of::<[::core::ffi::c_char; 8]>() as ecs_size_t)
+                            as isize,
+                    ) as *const ::core::ffi::c_void,
+                    (strlen(ptr.offset(
+                        (-(1 as ecs_size_t)
+                            + ::core::mem::size_of::<[::core::ffi::c_char; 8]>() as ecs_size_t)
+                            as isize,
+                    )) as ecs_size_t
+                        + 1 as ecs_size_t) as size_t,
                 );
                 len = (len as ::core::ffi::c_int - ECS_STRUCT_LEN as ::core::ffi::c_int)
                     as ecs_size_t;
@@ -2096,14 +1980,15 @@ pub unsafe extern "C" fn ecs_cpp_get_symbol_name(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !type_name.is_null() {} else {
+        if !type_name.is_null() {
+        } else {
             __assert_fail(
                 b"type_name != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 100 as ::core::ffi::c_uint,
-                b"char *ecs_cpp_get_symbol_name(char *, const char *, size_t)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"char *ecs_cpp_get_symbol_name(char *, const char *, size_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -2118,19 +2003,15 @@ pub unsafe extern "C" fn ecs_cpp_get_symbol_name(
         ) as size_t;
     }
     if symbol_name.is_null() {
-        symbol_name = ecs_os_api
-            .malloc_
-            .expect(
-                "non-null function pointer",
-            )(
+        symbol_name = ecs_os_api.malloc_.expect("non-null function pointer")(
             ::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t
                 * flecs_ito_(
                     ::core::mem::size_of::<int32_t>() as size_t,
                     1 as ::core::ffi::c_int != 0,
                     0 as ::core::ffi::c_int != 0,
                     len.wrapping_add(1 as size_t) as uint64_t,
-                    b"illegal conversion from value (len + 1) to type int32_t\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"illegal conversion from value (len + 1) to type int32_t\0" as *const u8
+                        as *const ::core::ffi::c_char,
                 ) as ecs_size_t,
         ) as *mut ::core::ffi::c_char;
         if symbol_name.is_null() {
@@ -2145,15 +2026,15 @@ pub unsafe extern "C" fn ecs_cpp_get_symbol_name(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if !symbol_name.is_null() {} else {
+            if !symbol_name.is_null() {
+            } else {
                 __assert_fail(
-                    b"symbol_name != ((void*)0)\0" as *const u8
+                    b"symbol_name != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
                     108 as ::core::ffi::c_uint,
-                    b"char *ecs_cpp_get_symbol_name(char *, const char *, size_t)\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"char *ecs_cpp_get_symbol_name(char *, const char *, size_t)\0" as *const u8
+                        as *const ::core::ffi::c_char,
                 );
             }
         };
@@ -2164,8 +2045,7 @@ pub unsafe extern "C" fn ecs_cpp_get_symbol_name(
     ptr = type_name;
     while i < len && *ptr as ::core::ffi::c_int != 0 {
         if *ptr as ::core::ffi::c_int == ':' as i32
-            && *ptr.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == ':' as i32
+            && *ptr.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == ':' as i32
         {
             *symbol_name.offset(i as isize) = '.' as i32 as ::core::ffi::c_char;
             ptr = ptr.offset(1);
@@ -2192,8 +2072,8 @@ unsafe extern "C" fn flecs_cpp_func_rchr(
                 flecs_signed_ecs_size_t__ != 0,
                 false_0 != 0,
                 func_back_len as uint64_t,
-                b"illegal conversion from value (func_back_len) to type ecs_size_t\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"illegal conversion from value (func_back_len) to type ecs_size_t\0" as *const u8
+                    as *const ::core::ffi::c_char,
             ) as ecs_size_t) as ::core::ffi::c_long
     {
         return ::core::ptr::null::<::core::ffi::c_char>();
@@ -2221,23 +2101,19 @@ pub unsafe extern "C" fn ecs_cpp_get_constant_name(
         flecs_signed_ecs_size_t__ != 0,
         false_0 != 0,
         func_name_len as uint64_t,
-        b"illegal conversion from value (func_name_len) to type ecs_size_t\0"
-            as *const u8 as *const ::core::ffi::c_char,
+        b"illegal conversion from value (func_name_len) to type ecs_size_t\0" as *const u8
+            as *const ::core::ffi::c_char,
     ) as ecs_size_t;
     let mut fb_len: ecs_size_t = flecs_ito_(
         ::core::mem::size_of::<ecs_size_t>() as size_t,
         flecs_signed_ecs_size_t__ != 0,
         false_0 != 0,
         func_back_len as uint64_t,
-        b"illegal conversion from value (func_back_len) to type ecs_size_t\0"
-            as *const u8 as *const ::core::ffi::c_char,
+        b"illegal conversion from value (func_back_len) to type ecs_size_t\0" as *const u8
+            as *const ::core::ffi::c_char,
     ) as ecs_size_t;
-    let mut start: *const ::core::ffi::c_char = flecs_cpp_func_rchr(
-        func_name,
-        f_len,
-        fb_len,
-        ' ' as i32 as ::core::ffi::c_char,
-    );
+    let mut start: *const ::core::ffi::c_char =
+        flecs_cpp_func_rchr(func_name, f_len, fb_len, ' ' as i32 as ::core::ffi::c_char);
     start = flecs_cpp_func_max(
         start,
         flecs_cpp_func_rchr(func_name, f_len, fb_len, ')' as i32 as ::core::ffi::c_char),
@@ -2263,7 +2139,8 @@ pub unsafe extern "C" fn ecs_cpp_get_constant_name(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !start.is_null() {} else {
+        if !start.is_null() {
+        } else {
             __assert_fail(
                 b"start != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -2320,75 +2197,76 @@ pub unsafe extern "C" fn ecs_cpp_trim_module(
                 ecs_assert_log_(
                     2 as int32_t,
                     b"type_name[0]\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     196 as int32_t,
                     b"invalid C++ type name\0" as *const u8 as *const ::core::ffi::c_char,
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label: {
-                if *type_name.offset(0 as ::core::ffi::c_int as isize) != 0 {} else {
+                if *type_name.offset(0 as ::core::ffi::c_int as isize) != 0 {
+                } else {
                     __assert_fail(
                         b"type_name[0]\0" as *const u8 as *const ::core::ffi::c_char,
-                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         196 as ::core::ffi::c_uint,
                         b"const char *ecs_cpp_trim_module(ecs_world_t *, const char *)\0"
                             as *const u8 as *const ::core::ffi::c_char,
                     );
                 }
             };
-            if !(*type_name.offset(0 as ::core::ffi::c_int as isize)
-                as ::core::ffi::c_int == ':' as i32)
+            if !(*type_name.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                == ':' as i32)
             {
                 ecs_assert_log_(
                     2 as int32_t,
                     b"type_name[0] == ':'\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     198 as int32_t,
                     b"invalid C++ type name\0" as *const u8 as *const ::core::ffi::c_char,
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label_0: {
-                if *type_name.offset(0 as ::core::ffi::c_int as isize)
-                    as ::core::ffi::c_int == ':' as i32
-                {} else {
+                if *type_name.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                    == ':' as i32
+                {
+                } else {
                     __assert_fail(
-                        b"type_name[0] == ':'\0" as *const u8
+                        b"type_name[0] == ':'\0" as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
                             as *const ::core::ffi::c_char,
-                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
                         198 as ::core::ffi::c_uint,
                         b"const char *ecs_cpp_trim_module(ecs_world_t *, const char *)\0"
                             as *const u8 as *const ::core::ffi::c_char,
                     );
                 }
             };
-            if !(*type_name.offset(1 as ::core::ffi::c_int as isize)
-                as ::core::ffi::c_int == ':' as i32)
+            if !(*type_name.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                == ':' as i32)
             {
                 ecs_assert_log_(
                     2 as int32_t,
                     b"type_name[1] == ':'\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     200 as int32_t,
                     b"invalid C++ type name\0" as *const u8 as *const ::core::ffi::c_char,
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label_1: {
-                if *type_name.offset(1 as ::core::ffi::c_int as isize)
-                    as ::core::ffi::c_int == ':' as i32
-                {} else {
+                if *type_name.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                    == ':' as i32
+                {
+                } else {
                     __assert_fail(
-                        b"type_name[1] == ':'\0" as *const u8
+                        b"type_name[1] == ':'\0" as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
                             as *const ::core::ffi::c_char,
-                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
                         200 as ::core::ffi::c_uint,
                         b"const char *ecs_cpp_trim_module(ecs_world_t *, const char *)\0"
                             as *const u8 as *const ::core::ffi::c_char,
@@ -2403,9 +2281,7 @@ pub unsafe extern "C" fn ecs_cpp_trim_module(
             }
         }
     }
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(path as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(path as *mut ::core::ffi::c_void);
     return type_name;
 }
 #[no_mangle]
@@ -2426,7 +2302,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !desc.is_null() {} else {
+        if !desc.is_null() {
+        } else {
             __assert_fail(
                 b"desc != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -2441,7 +2318,10 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
     let mut cpp_symbol: *const ::core::ffi::c_char = (*desc).cpp_symbol;
     let mut existing: bool = false_0 != 0;
     let mut c: ecs_entity_t = flecs_component_ids_get(world, (*desc).ids_index);
-    if c == 0 || !ecs_is_alive(world, c) {} else { return c }
+    if c == 0 || !ecs_is_alive(world, c) {
+    } else {
+        return c;
+    }
     if (*desc).cpp_name.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -2454,7 +2334,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !(*desc).cpp_name.is_null() {} else {
+        if !(*desc).cpp_name.is_null() {
+        } else {
             __assert_fail(
                 b"desc->cpp_name != ((void*)0)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2468,18 +2349,13 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
     };
     if (*desc).cpp_symbol.is_null() {
         let mut len: ecs_size_t = strlen((*desc).cpp_name) as ecs_size_t;
-        alloca_allocations
-            .push(
-                ::std::vec::from_elem(
-                    0,
-                    (::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t
-                        * (len + 1 as ecs_size_t)) as size_t as usize,
-                ),
-            );
-        let mut symbol_name: *mut ::core::ffi::c_char = alloca_allocations
-            .last_mut()
-            .unwrap()
-            .as_mut_ptr() as *mut ::core::ffi::c_char;
+        alloca_allocations.push(::std::vec::from_elem(
+            0,
+            (::core::mem::size_of::<::core::ffi::c_char>() as ecs_size_t * (len + 1 as ecs_size_t))
+                as size_t as usize,
+        ));
+        let mut symbol_name: *mut ::core::ffi::c_char =
+            alloca_allocations.last_mut().unwrap().as_mut_ptr() as *mut ::core::ffi::c_char;
         cpp_symbol = ecs_cpp_get_symbol_name(
             symbol_name,
             (*desc).cpp_name,
@@ -2493,9 +2369,7 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             ) as size_t,
         );
     }
-    let mut user_name: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
+    let mut user_name: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
     let mut implicit_name: bool = true_0 != 0;
     let mut module: ecs_entity_t = 0 as ecs_entity_t;
     if (*desc).explicit_registration {
@@ -2508,20 +2382,18 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
         module = ecs_get_scope(world);
         if module != 0 && implicit_name as ::core::ffi::c_int != 0 {
             let mut start: *const ::core::ffi::c_char = strchr(user_name, '<' as i32);
-            let mut last_elem: *const ::core::ffi::c_char = ::core::ptr::null::<
-                ::core::ffi::c_char,
-            >();
+            let mut last_elem: *const ::core::ffi::c_char =
+                ::core::ptr::null::<::core::ffi::c_char>();
             if !start.is_null() {
                 let mut ptr: *const ::core::ffi::c_char = start;
-                while *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                    != 0
-                    && *ptr.offset(0 as ::core::ffi::c_int as isize)
-                        as ::core::ffi::c_int != ':' as i32 && ptr > user_name
+                while *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != 0
+                    && *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                        != ':' as i32
+                    && ptr > user_name
                 {
                     ptr = ptr.offset(-1);
                 }
-                if *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                    == ':' as i32
+                if *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == ':' as i32
                 {
                     last_elem = ptr;
                 }
@@ -2544,16 +2416,12 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             false_0 != 0,
         );
         existing = c != 0 as ecs_entity_t
-            && ecs_has_id(world, c, FLECS_IDEcsComponentID_ as ecs_id_t)
-                as ::core::ffi::c_int != 0;
+            && ecs_has_id(world, c, FLECS_IDEcsComponentID_ as ecs_id_t) as ::core::ffi::c_int != 0;
     }
     ecs_set_scope(world, prev_scope);
     if c != 0 {
-        let mut component: *const EcsComponent = ecs_get_id(
-            world,
-            c,
-            FLECS_IDEcsComponentID_ as ecs_id_t,
-        ) as *const EcsComponent;
+        let mut component: *const EcsComponent =
+            ecs_get_id(world, c, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
         if !component.is_null() {
             let mut sym: *const ::core::ffi::c_char = ecs_get_symbol(world, c);
             if !sym.is_null() && strcmp(sym, cpp_symbol) != 0 {
@@ -2578,8 +2446,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
                     );
                     ecs_abort_(
                         21 as int32_t,
-                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         343 as int32_t,
                         ::core::ptr::null::<::core::ffi::c_char>(),
                     );
@@ -2593,7 +2461,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
                     (*component).size as uint64_t,
                     b"illegal conversion from value ((component->size)) to type size_t\0"
                         as *const u8 as *const ::core::ffi::c_char,
-                ) as size_t != (*desc).size
+                ) as size_t
+                    != (*desc).size
                     || flecs_ito_(
                         ::core::mem::size_of::<size_t>() as size_t,
                         flecs_signed_size_t__ != 0,
@@ -2601,7 +2470,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
                         (*component).alignment as uint64_t,
                         b"illegal conversion from value ((component->alignment)) to type size_t\0"
                             as *const u8 as *const ::core::ffi::c_char,
-                    ) as size_t != (*desc).alignment
+                    ) as size_t
+                        != (*desc).alignment
                 {
                     ecs_log_(
                         -(3 as int32_t),
@@ -2614,19 +2484,17 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
                     );
                     ecs_abort_(
                         23 as int32_t,
-                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         352 as int32_t,
                         ::core::ptr::null::<::core::ffi::c_char>(),
                     );
                     ecs_os_api.abort_.expect("non-null function pointer")();
                     abort();
                 }
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(type_path as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    type_path as *mut ::core::ffi::c_void,
+                );
             } else if sym.is_null() {
                 ecs_set_symbol(world, c, cpp_symbol);
             }
@@ -2636,8 +2504,7 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
         if !(c == 0 as ecs_entity_t || c == (*desc).id) {
             ecs_assert_log_(
                 26 as int32_t,
-                b"c == 0 || (c == desc->id)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"c == 0 || (c == desc->id)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 366 as int32_t,
@@ -2647,7 +2514,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_1: {
-            if c == 0 as ecs_entity_t || c == (*desc).id {} else {
+            if c == 0 as ecs_entity_t || c == (*desc).id {
+            } else {
                 __assert_fail(
                     b"c == 0 || (c == desc->id)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -2660,9 +2528,7 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             }
         };
     }
-    let mut symbol: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
+    let mut symbol: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
     if c != 0 {
         symbol = ecs_get_symbol(world, c);
     }
@@ -2670,17 +2536,12 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
         symbol = cpp_symbol;
     }
     prev_scope = ecs_set_scope(world, module);
-    let mut existing_name: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
+    let mut existing_name: *mut ::core::ffi::c_char =
+        ::core::ptr::null_mut::<::core::ffi::c_char>();
     if c == 0 {
         if name.is_null() {
-            let mut e: ecs_id_t = ecs_lookup_symbol(
-                world,
-                symbol,
-                false_0 != 0,
-                false_0 != 0,
-            ) as ecs_id_t;
+            let mut e: ecs_id_t =
+                ecs_lookup_symbol(world, symbol, false_0 != 0, false_0 != 0) as ecs_id_t;
             if e != 0 {
                 existing_name = ecs_get_path_w_sep(
                     world,
@@ -2724,7 +2585,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_2: {
-            if c != 0 as ecs_entity_t {} else {
+            if c != 0 as ecs_entity_t {
+            } else {
                 __assert_fail(
                     b"c != 0\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
@@ -2751,8 +2613,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
                     flecs_signed_int32_t__ != 0,
                     false_0 != 0,
                     (*desc).size as uint64_t,
-                    b"illegal conversion from value (desc->size) to type int32_t\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"illegal conversion from value (desc->size) to type int32_t\0" as *const u8
+                        as *const ::core::ffi::c_char,
                 ) as ecs_size_t,
                 alignment: (flecs_ito_
                     as unsafe extern "C" fn(
@@ -2813,7 +2675,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_3: {
-            if c != 0 as ecs_entity_t {} else {
+            if c != 0 as ecs_entity_t {
+            } else {
                 __assert_fail(
                     b"c != 0\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0"
@@ -2849,7 +2712,8 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_4: {
-        if c != 0 as ecs_entity_t {} else {
+        if c != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"c != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -2860,9 +2724,7 @@ pub unsafe extern "C" fn ecs_cpp_component_register(
             );
         }
     };
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(existing_name as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(existing_name as *mut ::core::ffi::c_void);
     ecs_set_scope(world, prev_scope);
     flecs_component_ids_set(world, (*desc).ids_index, c);
     if (*desc).lifecycle_action.is_some() && (*desc).size != 0 && !existing {
@@ -2921,7 +2783,8 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !name.is_null() {} else {
+        if !name.is_null() {
+        } else {
             __assert_fail(
                 b"name != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -2944,7 +2807,8 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !value.is_null() {} else {
+        if !value.is_null() {
+        } else {
             __assert_fail(
                 b"value != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -2967,7 +2831,8 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if parent != 0 as ecs_entity_t {} else {
+        if parent != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"parent != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -2982,9 +2847,7 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
     let mut parent_name_len: ecs_size_t = strlen(parent_name) as ecs_size_t;
     if strncmp(name, parent_name, parent_name_len as size_t) == 0 {
         name = name.offset(parent_name_len as isize);
-        if *name.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '_' as i32
-        {
+        if *name.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '_' as i32 {
             name = name.offset(1);
         }
     }
@@ -3013,7 +2876,8 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if id != 0 as ecs_entity_t {} else {
+        if id != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"id != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -3025,11 +2889,8 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         }
     };
     ecs_set_scope(world, prev);
-    let mut cptr: *const EcsComponent = ecs_get_id(
-        world,
-        parent,
-        FLECS_IDEcsComponentID_ as ecs_id_t,
-    ) as *const EcsComponent;
+    let mut cptr: *const EcsComponent =
+        ecs_get_id(world, parent, FLECS_IDEcsComponentID_ as ecs_id_t) as *const EcsComponent;
     if cptr.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -3042,7 +2903,8 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_3: {
-        if !cptr.is_null() {} else {
+        if !cptr.is_null() {
+        } else {
             __assert_fail(
                 b"cptr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
@@ -3068,9 +2930,7 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
             type_0: value_type,
             ptr: value,
         };
-        let mut str: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-            ::core::ffi::c_char,
-        >();
+        let mut str: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
         let mut cur: ecs_meta_cursor_t = ecs_meta_cursor(
             world,
             FLECS_IDecs_string_tID_,
@@ -3088,9 +2948,7 @@ pub unsafe extern "C" fn ecs_cpp_enum_constant_register(
             name,
             str,
         );
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(str as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(str as *mut ::core::ffi::c_void);
     }
     return id;
 }
@@ -3099,11 +2957,8 @@ pub unsafe extern "C" fn ecs_cpp_last_member(
     mut world: *const ecs_world_t,
     mut type_0: ecs_entity_t,
 ) -> *mut ecs_member_t {
-    let mut st: *const EcsStruct = ecs_get_id(
-        world,
-        type_0,
-        FLECS_IDEcsStructID_ as ecs_id_t,
-    ) as *const EcsStruct;
+    let mut st: *const EcsStruct =
+        ecs_get_id(world, type_0, FLECS_IDEcsStructID_ as ecs_id_t) as *const EcsStruct;
     if st.is_null() {
         let mut type_str: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
@@ -3120,9 +2975,7 @@ pub unsafe extern "C" fn ecs_cpp_last_member(
             b"entity '%s' is not a struct\0" as *const u8 as *const ::core::ffi::c_char,
             type_str,
         );
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(type_str as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(type_str as *mut ::core::ffi::c_void);
         return ::core::ptr::null_mut::<ecs_member_t>();
     }
     let mut m: *mut ecs_member_t = ecs_vec_get(
@@ -3142,7 +2995,8 @@ pub unsafe extern "C" fn ecs_cpp_last_member(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !m.is_null() {} else {
+        if !m.is_null() {
+        } else {
             __assert_fail(
                 b"m != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8

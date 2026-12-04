@@ -27,10 +27,7 @@ extern "C" {
     fn ecs_map_next(iter: *mut ecs_map_iter_t) -> bool;
     static mut ecs_os_api: ecs_os_api_t;
     static FLECS_IDEcsPipelineID_: ecs_entity_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_component_init(
         world: *mut ecs_world_t,
         desc: *const ecs_component_desc_t,
@@ -61,10 +58,7 @@ extern "C" {
         stats: *mut ecs_pipeline_stats_t,
     ) -> bool;
     fn ecs_pipeline_stats_fini(stats: *mut ecs_pipeline_stats_t);
-    fn ecs_pipeline_stats_reduce(
-        dst: *mut ecs_pipeline_stats_t,
-        src: *const ecs_pipeline_stats_t,
-    );
+    fn ecs_pipeline_stats_reduce(dst: *mut ecs_pipeline_stats_t, src: *const ecs_pipeline_stats_t);
     fn ecs_pipeline_stats_reduce_last(
         stats: *mut ecs_pipeline_stats_t,
         old: *const ecs_pipeline_stats_t,
@@ -376,11 +370,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -513,9 +503,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -544,7 +533,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -662,13 +651,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1217,9 +1201,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1393,36 +1376,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1433,9 +1400,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1448,41 +1413,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1583,25 +1534,15 @@ pub struct EcsPipelineStats {
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_stats_api_t {
-    pub copy_last: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ::core::ffi::c_void) -> (),
-    >,
+    pub copy_last:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ::core::ffi::c_void) -> ()>,
     pub get: Option<
-        unsafe extern "C" fn(
-            *mut ecs_world_t,
-            ecs_entity_t,
-            *mut ::core::ffi::c_void,
-        ) -> (),
+        unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> (),
     >,
-    pub reduce: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ::core::ffi::c_void) -> (),
-    >,
+    pub reduce:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ::core::ffi::c_void) -> ()>,
     pub reduce_last: Option<
-        unsafe extern "C" fn(
-            *mut ::core::ffi::c_void,
-            *mut ::core::ffi::c_void,
-            int32_t,
-        ) -> (),
+        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ::core::ffi::c_void, int32_t) -> (),
     >,
     pub repeat_last: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>,
     pub set_t: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t) -> ()>,
@@ -1617,14 +1558,11 @@ pub static mut FLECS_IDEcsPipelineStatsID_: ecs_entity_t = 0;
 unsafe extern "C" fn flecs_pipeline_monitor_dtor(mut ptr: *mut EcsPipelineStats) {
     let mut it: ecs_map_iter_t = ecs_map_iter(&raw mut (*ptr).stats);
     while ecs_map_next(&raw mut it) {
-        let mut stats: *mut ecs_pipeline_stats_t = *it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_pipeline_stats_t;
+        let mut stats: *mut ecs_pipeline_stats_t =
+            *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_pipeline_stats_t;
         ecs_pipeline_stats_fini(stats);
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(stats as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(stats as *mut ::core::ffi::c_void);
     }
     ecs_map_fini(&raw mut (*ptr).stats);
 }
@@ -1635,14 +1573,17 @@ unsafe extern "C" fn EcsPipelineStats_ctor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsPipelineStats = (_ptr as *mut EcsPipelineStats)
-            .offset(i as isize) as *mut EcsPipelineStats;
+        let mut ptr: *mut EcsPipelineStats =
+            (_ptr as *mut EcsPipelineStats).offset(i as isize) as *mut EcsPipelineStats;
         memset(
             ptr as *mut ::core::ffi::c_void,
             0 as ::core::ffi::c_int,
             ::core::mem::size_of::<EcsPipelineStats>() as ecs_size_t as size_t,
         );
-        ecs_map_init(&raw mut (*ptr).stats, ::core::ptr::null_mut::<ecs_allocator_t>());
+        ecs_map_init(
+            &raw mut (*ptr).stats,
+            ::core::ptr::null_mut::<ecs_allocator_t>(),
+        );
         i += 1;
     }
 }
@@ -1654,17 +1595,16 @@ unsafe extern "C" fn EcsPipelineStats_copy(
 ) {
     let mut i: int32_t = 0 as int32_t;
     if i < _count {
-        let mut dst: *mut EcsPipelineStats = (_dst_ptr as *mut EcsPipelineStats)
-            .offset(i as isize) as *mut EcsPipelineStats;
-        let mut src: *const EcsPipelineStats = (_src_ptr as *const EcsPipelineStats)
-            .offset(i as isize) as *const EcsPipelineStats;
+        let mut dst: *mut EcsPipelineStats =
+            (_dst_ptr as *mut EcsPipelineStats).offset(i as isize) as *mut EcsPipelineStats;
+        let mut src: *const EcsPipelineStats =
+            (_src_ptr as *const EcsPipelineStats).offset(i as isize) as *const EcsPipelineStats;
         ecs_abort_(
             1 as int32_t,
-            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
-            33 as int32_t,
-            b"cannot copy pipeline stats component\0" as *const u8
+            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0" as *const u8
                 as *const ::core::ffi::c_char,
+            33 as int32_t,
+            b"cannot copy pipeline stats component\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
         abort();
@@ -1678,10 +1618,10 @@ unsafe extern "C" fn EcsPipelineStats_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsPipelineStats = (_dst_ptr as *mut EcsPipelineStats)
-            .offset(i as isize) as *mut EcsPipelineStats;
-        let mut src: *mut EcsPipelineStats = (_src_ptr as *mut EcsPipelineStats)
-            .offset(i as isize) as *mut EcsPipelineStats;
+        let mut dst: *mut EcsPipelineStats =
+            (_dst_ptr as *mut EcsPipelineStats).offset(i as isize) as *mut EcsPipelineStats;
+        let mut src: *mut EcsPipelineStats =
+            (_src_ptr as *mut EcsPipelineStats).offset(i as isize) as *mut EcsPipelineStats;
         flecs_pipeline_monitor_dtor(dst);
         memcpy(
             dst as *mut ::core::ffi::c_void,
@@ -1703,8 +1643,8 @@ unsafe extern "C" fn EcsPipelineStats_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsPipelineStats = (_ptr as *mut EcsPipelineStats)
-            .offset(i as isize) as *mut EcsPipelineStats;
+        let mut ptr: *mut EcsPipelineStats =
+            (_ptr as *mut EcsPipelineStats).offset(i as isize) as *mut EcsPipelineStats;
         flecs_pipeline_monitor_dtor(ptr);
         i += 1;
     }
@@ -1717,19 +1657,20 @@ unsafe extern "C" fn flecs_pipeline_stats_set_t(
         ecs_assert_log_(
             7 as int32_t,
             b"t >= 0\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             49 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if t >= 0 as int32_t {} else {
+        if t >= 0 as int32_t {
+        } else {
             __assert_fail(
                 b"t >= 0\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 49 as ::core::ffi::c_uint,
                 b"void flecs_pipeline_stats_set_t(void *, int32_t)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1740,19 +1681,20 @@ unsafe extern "C" fn flecs_pipeline_stats_set_t(
         ecs_assert_log_(
             7 as int32_t,
             b"t < ECS_STAT_WINDOW\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             50 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if t < 60 as int32_t {} else {
+        if t < 60 as int32_t {
+        } else {
             __assert_fail(
                 b"t < (60)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 50 as ::core::ffi::c_uint,
                 b"void flecs_pipeline_stats_set_t(void *, int32_t)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1797,9 +1739,7 @@ unsafe extern "C" fn flecs_pipeline_stats_reduce_last(
         reduce_count,
     );
 }
-unsafe extern "C" fn flecs_pipeline_stats_repeat_last(
-    mut stats: *mut ::core::ffi::c_void,
-) {
+unsafe extern "C" fn flecs_pipeline_stats_repeat_last(mut stats: *mut ::core::ffi::c_void) {
     ecs_pipeline_stats_repeat_last(stats as *mut ecs_pipeline_stats_t);
 }
 unsafe extern "C" fn flecs_pipeline_stats_fini(mut stats: *mut ::core::ffi::c_void) {
@@ -1858,30 +1798,27 @@ pub unsafe extern "C" fn FlecsPipelineMonitorImport(mut world: *mut ecs_world_t)
     edesc.symbol = b"EcsPipelineStats\0" as *const u8 as *const ::core::ffi::c_char;
     desc.entity = ecs_entity_init(world, &raw mut edesc);
     desc.type_0.size = ::core::mem::size_of::<EcsPipelineStats>() as ecs_size_t;
-    desc.type_0.alignment = ::core::mem::align_of::<EcsPipelineStats>() as int64_t
-        as ecs_size_t;
+    desc.type_0.alignment = ::core::mem::align_of::<EcsPipelineStats>() as int64_t as ecs_size_t;
     FLECS_IDEcsPipelineStatsID_ = ecs_component_init(world, &raw mut desc);
     if !(FLECS_IDEcsPipelineStatsID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(EcsPipelineStats) != 0\0" as *const u8
+            b"ecs_id(EcsPipelineStats) != 0\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             100 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsPipelineStats\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if FLECS_IDEcsPipelineStatsID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsPipelineStatsID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsPipelineStatsID_ != 0\0" as *const u8
+                b"FLECS_IDEcsPipelineStatsID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/stats/pipeline_monitor.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 100 as ::core::ffi::c_uint,
                 b"void FlecsPipelineMonitorImport(ecs_world_t *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1946,10 +1883,7 @@ pub unsafe extern "C" fn FlecsPipelineMonitorImport(mut world: *mut ecs_world_t)
     let mut api: ecs_stats_api_t = ecs_stats_api_t {
         copy_last: Some(
             flecs_pipeline_stats_copy_last
-                as unsafe extern "C" fn(
-                    *mut ::core::ffi::c_void,
-                    *mut ::core::ffi::c_void,
-                ) -> (),
+                as unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ::core::ffi::c_void) -> (),
         ),
         get: Some(
             flecs_pipeline_stats_get
@@ -1961,10 +1895,7 @@ pub unsafe extern "C" fn FlecsPipelineMonitorImport(mut world: *mut ecs_world_t)
         ),
         reduce: Some(
             flecs_pipeline_stats_reduce
-                as unsafe extern "C" fn(
-                    *mut ::core::ffi::c_void,
-                    *mut ::core::ffi::c_void,
-                ) -> (),
+                as unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ::core::ffi::c_void) -> (),
         ),
         reduce_last: Some(
             flecs_pipeline_stats_reduce_last
@@ -1983,8 +1914,7 @@ pub unsafe extern "C" fn FlecsPipelineMonitorImport(mut world: *mut ecs_world_t)
                 as unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t) -> (),
         ),
         fini: Some(
-            flecs_pipeline_stats_fini
-                as unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
+            flecs_pipeline_stats_fini as unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
         ),
         stats_size: ::core::mem::size_of::<ecs_pipeline_stats_t>() as ecs_size_t,
         monitor_component_id: FLECS_IDEcsPipelineStatsID_,

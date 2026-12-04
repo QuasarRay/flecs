@@ -15,11 +15,7 @@ extern "C" {
         __src: *const ::core::ffi::c_void,
         __n: size_t,
     ) -> *mut ::core::ffi::c_void;
-    fn flecs_sparse_remove(
-        sparse: *mut ecs_sparse_t,
-        size: ecs_size_t,
-        id: uint64_t,
-    ) -> bool;
+    fn flecs_sparse_remove(sparse: *mut ecs_sparse_t, size: ecs_size_t, id: uint64_t) -> bool;
     fn flecs_sparse_get_dense(
         sparse: *const ecs_sparse_t,
         elem_size: ecs_size_t,
@@ -56,14 +52,9 @@ extern "C" {
         count: int32_t,
         type_info: *const ecs_type_info_t,
     );
-    fn flecs_entities_get(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *mut ecs_record_t;
-    fn flecs_components_get(
-        world: *const ecs_world_t,
-        id: ecs_id_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_entities_get(world: *const ecs_world_t, entity: ecs_entity_t) -> *mut ecs_record_t;
+    fn flecs_components_get(world: *const ecs_world_t, id: ecs_id_t)
+        -> *mut ecs_component_record_t;
     fn flecs_component_get_table(
         cr: *const ecs_component_record_t,
         table: *const ecs_table_t,
@@ -101,16 +92,10 @@ extern "C" {
         fmt: *const ::core::ffi::c_char,
         ...
     );
-    fn flecs_entity_index_get_alive(
-        index: *const ecs_entity_index_t,
-        entity: uint64_t,
-    ) -> uint64_t;
-    fn flecs_component_first_next(
-        cr: *mut ecs_component_record_t,
-    ) -> *mut ecs_component_record_t;
-    fn flecs_component_second_next(
-        cr: *mut ecs_component_record_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_entity_index_get_alive(index: *const ecs_entity_index_t, entity: uint64_t)
+        -> uint64_t;
+    fn flecs_component_first_next(cr: *mut ecs_component_record_t) -> *mut ecs_component_record_t;
+    fn flecs_component_second_next(cr: *mut ecs_component_record_t) -> *mut ecs_component_record_t;
     fn flecs_type_add(world: *mut ecs_world_t, type_0: *mut ecs_type_t, add: ecs_id_t);
     fn flecs_type_remove_ignoring_generation(
         world: *mut ecs_world_t,
@@ -132,11 +117,7 @@ extern "C" {
         hook: ecs_iter_action_t,
         ptr: *mut ::core::ffi::c_void,
     );
-    fn flecs_emit(
-        world: *mut ecs_world_t,
-        stage: *mut ecs_world_t,
-        desc: *mut ecs_event_desc_t,
-    );
+    fn flecs_emit(world: *mut ecs_world_t, stage: *mut ecs_world_t, desc: *mut ecs_event_desc_t);
 }
 pub type __int8_t = i8;
 pub type __uint8_t = u8;
@@ -472,11 +453,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -609,9 +586,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -640,7 +616,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -758,13 +734,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1313,9 +1284,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1462,36 +1432,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1502,9 +1456,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1517,41 +1469,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1623,23 +1561,21 @@ pub struct ecs_event_desc_t {
     pub observable: *mut ::core::ffi::c_void,
     pub flags: ecs_flags32_t,
 }
-pub const EcsIdExclusive: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 9 as ::core::ffi::c_int;
-pub const EcsIdDontFragment: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 22 as ::core::ffi::c_int;
-pub const EcsIdMatchDontFragment: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 23 as ::core::ffi::c_int;
-pub const EcsTableHasIsA: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 2 as ::core::ffi::c_uint;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const EcsIdExclusive: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 9 as ::core::ffi::c_int;
+pub const EcsIdDontFragment: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 22 as ::core::ffi::c_int;
+pub const EcsIdMatchDontFragment: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 23 as ::core::ffi::c_int;
+pub const EcsTableHasIsA: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 2 as ::core::ffi::c_uint;
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong = (0xff
-    as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
-pub const EcsUp: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 62 as ::core::ffi::c_int;
+pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong =
+    (0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
+pub const EcsUp: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 62 as ::core::ffi::c_int;
 #[no_mangle]
 pub unsafe extern "C" fn flecs_component_sparse_has(
     mut cr: *mut ecs_component_record_t,
@@ -1657,11 +1593,12 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !cr.is_null() {} else {
+        if !cr.is_null() {
+        } else {
             __assert_fail(
                 b"cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 12 as ::core::ffi::c_uint,
                 b"_Bool flecs_component_sparse_has(ecs_component_record_t *, ecs_entity_t)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -1680,11 +1617,12 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if entity != 0 as ecs_entity_t {} else {
+        if entity != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 13 as ::core::ffi::c_uint,
                 b"_Bool flecs_component_sparse_has(ecs_component_record_t *, ecs_entity_t)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -1710,17 +1648,15 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
                     if (*cur).sparse.is_null() {
                         continue;
                     }
-                    if flecs_sparse_has(
-                        (*cur).sparse as *const ecs_sparse_t,
-                        entity as uint64_t,
-                    ) {
+                    if flecs_sparse_has((*cur).sparse as *const ecs_sparse_t, entity as uint64_t) {
                         return true_0 != 0;
                     }
                 }
             }
             if ((id as ::core::ffi::c_ulonglong
                 & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
-                >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t == EcsWildcard
+                >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t
+                == EcsWildcard
                 && (*cr).flags & EcsIdMatchDontFragment as ecs_flags32_t != 0
             {
                 let mut cur_0: *mut ecs_component_record_t = cr;
@@ -1732,10 +1668,8 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
                     if (*cur_0).sparse.is_null() {
                         continue;
                     }
-                    if flecs_sparse_has(
-                        (*cur_0).sparse as *const ecs_sparse_t,
-                        entity as uint64_t,
-                    ) {
+                    if flecs_sparse_has((*cur_0).sparse as *const ecs_sparse_t, entity as uint64_t)
+                    {
                         return true_0 != 0;
                     }
                 }
@@ -1748,21 +1682,20 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
             ecs_assert_log_(
                 7 as int32_t,
                 b"cr->flags & EcsIdSparse\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 53 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_1: {
-            if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0
-            {} else {
+            if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {
+            } else {
                 __assert_fail(
-                    b"cr->flags & (1u << 21)\0" as *const u8
+                    b"cr->flags & (1u << 21)\0" as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
                     53 as ::core::ffi::c_uint,
                     b"_Bool flecs_component_sparse_has(ecs_component_record_t *, ecs_entity_t)\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -1773,20 +1706,20 @@ pub unsafe extern "C" fn flecs_component_sparse_has(
             ecs_assert_log_(
                 7 as int32_t,
                 b"cr->sparse != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 54 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_2: {
-            if !(*cr).sparse.is_null() {} else {
+            if !(*cr).sparse.is_null() {
+            } else {
                 __assert_fail(
-                    b"cr->sparse != ((void*)0)\0" as *const u8
+                    b"cr->sparse != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
                     54 as ::core::ffi::c_uint,
                     b"_Bool flecs_component_sparse_has(ecs_component_record_t *, ecs_entity_t)\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -1815,7 +1748,8 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !cr.is_null() {} else {
+        if !cr.is_null() {
+        } else {
             __assert_fail(
                 b"cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -1838,7 +1772,8 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr->flags & (1u << 21)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -1861,7 +1796,8 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if entity != 0 as ecs_entity_t {} else {
+        if entity != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -1888,7 +1824,8 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if !table.is_null() {} else {
+        if !table.is_null() {
+        } else {
             __assert_fail(
                 b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -1905,15 +1842,16 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
             ecs_assert_log_(
                 7 as int32_t,
                 b"tr != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 79 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_3: {
-            if !tr.is_null() {} else {
+            if !tr.is_null() {
+            } else {
                 __assert_fail(
                     b"tr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -1924,9 +1862,8 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
                 );
             }
         };
-        let mut ttr: *const ecs_table_record_t = (*(*table)._)
-            .records
-            .offset((*tr).index as isize) as *mut ecs_table_record_t;
+        let mut ttr: *const ecs_table_record_t =
+            (*(*table).__0).records.offset((*tr).index as isize) as *mut ecs_table_record_t;
         cr = (*ttr).hdr.cr as *mut ecs_component_record_t;
     } else {
         let mut tgt: ecs_entity_t = 0 as ecs_entity_t;
@@ -1949,12 +1886,12 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
             if type_0.is_null() {
                 return NULL;
             }
-            tgt = *(*type_0).array.offset(0 as ::core::ffi::c_int as isize)
-                as ecs_entity_t;
+            tgt = *(*type_0).array.offset(0 as ::core::ffi::c_int as isize) as ecs_entity_t;
         }
         if (((*cr).id as ::core::ffi::c_ulonglong
             & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
-            >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t == EcsWildcard
+            >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t
+            == EcsWildcard
         {
             cr = flecs_components_get(
                 world,
@@ -1968,15 +1905,16 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
                     7 as int32_t,
                     b"ECS_PAIR_SECOND(cr->id) == EcsWildcard\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     112 as int32_t,
                     ::core::ptr::null::<::core::ffi::c_char>(),
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label_4: {
-                if (*cr).id as uint32_t as ecs_entity_t == EcsWildcard {} else {
+                if (*cr).id as uint32_t as ecs_entity_t == EcsWildcard {
+                } else {
                     __assert_fail(
                         b"(((uint32_t)(cr->id))) == EcsWildcard\0" as *const u8
                             as *const ::core::ffi::c_char,
@@ -1992,9 +1930,10 @@ pub unsafe extern "C" fn flecs_component_sparse_get(
                 world,
                 ECS_PAIR
                     | (((((*cr).id as ::core::ffi::c_ulonglong
-                        & !((0xff as ::core::ffi::c_ulonglong)
-                            << 60 as ::core::ffi::c_int)) >> 32 as ::core::ffi::c_int)
-                        as uint32_t as ecs_id_t) << 32 as ::core::ffi::c_int)
+                        & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
+                        >> 32 as ::core::ffi::c_int) as uint32_t
+                        as ecs_id_t)
+                        << 32 as ::core::ffi::c_int)
                         .wrapping_add(tgt as uint32_t as ecs_id_t),
             );
         }
@@ -2020,7 +1959,8 @@ unsafe extern "C" fn flecs_component_sparse_remove_intern(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !cr.is_null() {} else {
+        if !cr.is_null() {
+        } else {
             __assert_fail(
                 b"cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2043,7 +1983,8 @@ unsafe extern "C" fn flecs_component_sparse_remove_intern(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr->flags & (1u << 21)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2117,7 +2058,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_remove(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !parent.is_null() {} else {
+        if !parent.is_null() {
+        } else {
             __assert_fail(
                 b"parent != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2151,7 +2093,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_remove(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*type_0).count > 0 as int32_t {} else {
+        if (*type_0).count > 0 as int32_t {
+        } else {
             __assert_fail(
                 b"type->count > 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2163,16 +2106,11 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_remove(
         }
     };
     let mut old_type_count: int32_t = (*type_0).count;
-    flecs_type_remove_ignoring_generation(
-        world,
-        type_0,
-        (*cr).id as uint32_t as ecs_id_t,
-    );
+    flecs_type_remove_ignoring_generation(world, type_0, (*cr).id as uint32_t as ecs_id_t);
     if !((*type_0).count != old_type_count) {
         ecs_assert_log_(
             7 as int32_t,
-            b"type->count != old_type_count\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"type->count != old_type_count\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             182 as int32_t,
@@ -2181,7 +2119,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_remove(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*type_0).count != old_type_count {} else {
+        if (*type_0).count != old_type_count {
+        } else {
             __assert_fail(
                 b"type->count != old_type_count\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2218,7 +2157,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_remove(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !parent.is_null() {} else {
+        if !parent.is_null() {
+        } else {
             __assert_fail(
                 b"parent != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2241,7 +2181,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_remove(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !(*parent).sparse.is_null() {} else {
+        if !(*parent).sparse.is_null() {
+        } else {
             __assert_fail(
                 b"parent->sparse != ((void*)0)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2282,8 +2223,8 @@ pub unsafe extern "C" fn flecs_component_sparse_remove(
             ecs_assert_log_(
                 7 as int32_t,
                 b"ECS_IS_PAIR(id)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 215 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
@@ -2296,7 +2237,8 @@ pub unsafe extern "C" fn flecs_component_sparse_remove(
                 || id as ::core::ffi::c_ulonglong
                     & (0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int
                     == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong
-            {} else {
+            {
+            } else {
                 __assert_fail(
                     b"((((id) & (0xFFull << 60)) == ECS_PAIR) || (((id) & (0xFFull << 60)) == ECS_VALUE_PAIR))\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -2311,10 +2253,9 @@ pub unsafe extern "C" fn flecs_component_sparse_remove(
         if !(id as uint32_t as ecs_entity_t == EcsWildcard) {
             ecs_assert_log_(
                 6 as int32_t,
-                b"ECS_PAIR_SECOND(id) == EcsWildcard\0" as *const u8
+                b"ECS_PAIR_SECOND(id) == EcsWildcard\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 218 as int32_t,
                 b"remove(*, T) not supported for DontFragment targets\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2322,7 +2263,8 @@ pub unsafe extern "C" fn flecs_component_sparse_remove(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if id as uint32_t as ecs_entity_t == EcsWildcard {} else {
+            if id as uint32_t as ecs_entity_t == EcsWildcard {
+            } else {
                 __assert_fail(
                     b"(((uint32_t)(id))) == EcsWildcard\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -2366,12 +2308,7 @@ pub unsafe extern "C" fn flecs_component_sparse_remove(
         }
         return;
     }
-    let mut entity_0: ecs_entity_t = flecs_component_sparse_remove_intern(
-        world,
-        cr,
-        table,
-        row,
-    );
+    let mut entity_0: ecs_entity_t = flecs_component_sparse_remove_intern(world, cr, table, row);
     if entity_0 != 0 {
         if dont_fragment {
             if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
@@ -2382,11 +2319,7 @@ pub unsafe extern "C" fn flecs_component_sparse_remove(
                 if flags & EcsIdExclusive as ecs_flags32_t != 0 {
                     flecs_component_sparse_dont_fragment_exclusive_remove(cr, entity_0);
                 } else {
-                    flecs_component_sparse_dont_fragment_pair_remove(
-                        world,
-                        cr,
-                        entity_0,
-                    );
+                    flecs_component_sparse_dont_fragment_pair_remove(world, cr, entity_0);
                 }
             }
         }
@@ -2398,8 +2331,7 @@ unsafe extern "C" fn flecs_component_sparse_remove_all_id(
 ) {
     let mut component_id: ecs_id_t = (*cr).id;
     let mut sparse: *mut ecs_sparse_t = (*cr).sparse as *mut ecs_sparse_t;
-    let mut entities: *const ecs_entity_t = flecs_sparse_ids(sparse)
-        as *const ecs_entity_t;
+    let mut entities: *const ecs_entity_t = flecs_sparse_ids(sparse) as *const ecs_entity_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = flecs_sparse_count(sparse);
     let mut ti: *const ecs_type_info_t = (*cr).type_info;
@@ -2431,11 +2363,8 @@ unsafe extern "C" fn flecs_component_sparse_remove_all_id(
         if dtor {
             i = 0 as ::core::ffi::c_int as int32_t;
             while i < count {
-                let mut ptr: *mut ::core::ffi::c_void = flecs_sparse_get_dense(
-                    sparse,
-                    0 as ecs_size_t,
-                    i,
-                );
+                let mut ptr: *mut ::core::ffi::c_void =
+                    flecs_sparse_get_dense(sparse, 0 as ecs_size_t, i);
                 flecs_type_info_dtor(ptr, 1 as int32_t, ti);
                 i += 1;
             }
@@ -2500,8 +2429,7 @@ pub unsafe extern "C" fn flecs_component_sparse_remove_all(
     if (*cr).flags & (1 as ecs_flags32_t) << 22 as ::core::ffi::c_int == 0 {
         ecs_assert_log_(
             7 as int32_t,
-            b"cr->flags & EcsIdDontFragment\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"cr->flags & EcsIdDontFragment\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             337 as int32_t,
@@ -2510,11 +2438,12 @@ pub unsafe extern "C" fn flecs_component_sparse_remove_all(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 22 as ::core::ffi::c_int != 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 22 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr->flags & (1u << 22)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 337 as ::core::ffi::c_uint,
                 b"void flecs_component_sparse_remove_all(ecs_world_t *, ecs_component_record_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2533,11 +2462,12 @@ pub unsafe extern "C" fn flecs_component_sparse_remove_all(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !(*cr).sparse.is_null() {} else {
+        if !(*cr).sparse.is_null() {
+        } else {
             __assert_fail(
                 b"cr->sparse != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 338 as ::core::ffi::c_uint,
                 b"void flecs_component_sparse_remove_all(ecs_world_t *, ecs_component_record_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2569,7 +2499,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_pair_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !parent.is_null() {} else {
+        if !parent.is_null() {
+        } else {
             __assert_fail(
                 b"parent != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2615,7 +2546,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !parent.is_null() {} else {
+        if !parent.is_null() {
+        } else {
             __assert_fail(
                 b"parent != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2638,7 +2570,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !(*parent).sparse.is_null() {} else {
+        if !(*parent).sparse.is_null() {
+        } else {
             __assert_fail(
                 b"parent->sparse != ((void*)0)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2670,7 +2603,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !tgt_ptr.is_null() {} else {
+        if !tgt_ptr.is_null() {
+        } else {
             __assert_fail(
                 b"tgt_ptr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2694,10 +2628,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if flecs_sparse_has(
-            (*parent).sparse as *const ecs_sparse_t,
-            entity as uint64_t,
-        ) {} else {
+        if flecs_sparse_has((*parent).sparse as *const ecs_sparse_t, entity as uint64_t) {
+        } else {
             __assert_fail(
                 b"flecs_sparse_has(parent->sparse, entity)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2724,15 +2656,16 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
             ecs_assert_log_(
                 7 as int32_t,
                 b"other != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 388 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_3: {
-            if !other.is_null() {} else {
+            if !other.is_null() {
+            } else {
                 __assert_fail(
                     b"other != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2779,10 +2712,8 @@ unsafe extern "C" fn flecs_component_sparse_dont_fragment_exclusive_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_4: {
-        if flecs_sparse_has(
-            (*parent).sparse as *const ecs_sparse_t,
-            entity as uint64_t,
-        ) {} else {
+        if flecs_sparse_has((*parent).sparse as *const ecs_sparse_t, entity as uint64_t) {
+        } else {
             __assert_fail(
                 b"flecs_sparse_has(parent->sparse, entity)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2806,9 +2737,7 @@ unsafe extern "C" fn flecs_component_sparse_override(
     mut ptr: *mut ::core::ffi::c_void,
     mut ti: *const ecs_type_info_t,
 ) {
-    let mut override_ptr: *const ::core::ffi::c_void = ::core::ptr::null::<
-        ::core::ffi::c_void,
-    >();
+    let mut override_ptr: *const ::core::ffi::c_void = ::core::ptr::null::<::core::ffi::c_void>();
     if (*table).flags & EcsTableHasIsA as ecs_flags32_t != 0 {
         let mut base: ecs_entity_t = 0 as ecs_entity_t;
         if ecs_search_relation(
@@ -2828,15 +2757,16 @@ unsafe extern "C" fn flecs_component_sparse_override(
                 ecs_assert_log_(
                     7 as int32_t,
                     b"override_ptr != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     429 as int32_t,
                     ::core::ptr::null::<::core::ffi::c_char>(),
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label: {
-                if !override_ptr.is_null() {} else {
+                if !override_ptr.is_null() {
+                } else {
                     __assert_fail(
                         b"override_ptr != ((void*)0)\0" as *const u8
                             as *const ::core::ffi::c_char,
@@ -2878,7 +2808,8 @@ pub unsafe extern "C" fn flecs_component_sparse_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !cr.is_null() {} else {
+        if !cr.is_null() {
+        } else {
             __assert_fail(
                 b"cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2901,7 +2832,8 @@ pub unsafe extern "C" fn flecs_component_sparse_insert(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr->flags & (1u << 21)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -2930,11 +2862,7 @@ pub unsafe extern "C" fn flecs_component_sparse_insert(
         if flags & EcsIdDontFragment as ecs_flags32_t != 0 {
             if flags & EcsIdExclusive as ecs_flags32_t != 0 {
                 flecs_component_sparse_dont_fragment_exclusive_insert(
-                    world,
-                    cr,
-                    table,
-                    row,
-                    entity,
+                    world, cr, table, row, entity,
                 );
             } else {
                 flecs_component_sparse_dont_fragment_pair_insert(world, cr, entity);
@@ -2988,7 +2916,8 @@ pub unsafe extern "C" fn flecs_component_sparse_emplace(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !cr.is_null() {} else {
+        if !cr.is_null() {
+        } else {
             __assert_fail(
                 b"cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"
@@ -3011,7 +2940,8 @@ pub unsafe extern "C" fn flecs_component_sparse_emplace(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr->flags & (1u << 21)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/sparse_storage.c\0"

@@ -19,19 +19,13 @@ extern "C" {
         world: *const ecs_world_t,
         state: *mut ecs_suspend_readonly_state_t,
     ) -> *mut ecs_world_t;
-    fn flecs_resume_readonly(
-        world: *mut ecs_world_t,
-        state: *mut ecs_suspend_readonly_state_t,
-    );
+    fn flecs_resume_readonly(world: *mut ecs_world_t, state: *mut ecs_suspend_readonly_state_t);
     static ECS_PAIR: ecs_id_t;
     static EcsOnInstantiate: ecs_entity_t;
     static EcsDontInherit: ecs_entity_t;
     static EcsOnSet: ecs_entity_t;
     fn ecs_new_low_id(world: *mut ecs_world_t) -> ecs_entity_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_add_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_set_id(
         world: *mut ecs_world_t,
@@ -44,10 +38,7 @@ extern "C" {
         world: *mut ecs_world_t,
         desc: *const ecs_component_desc_t,
     ) -> ecs_entity_t;
-    fn ecs_get_type_info(
-        world: *const ecs_world_t,
-        component: ecs_id_t,
-    ) -> *const ecs_type_info_t;
+    fn ecs_get_type_info(world: *const ecs_world_t, component: ecs_id_t) -> *const ecs_type_info_t;
     fn ecs_set_hooks_id(
         world: *mut ecs_world_t,
         component: ecs_entity_t,
@@ -57,10 +48,8 @@ extern "C" {
         world: *const ecs_world_t,
         component: ecs_entity_t,
     ) -> *const ecs_type_hooks_t;
-    fn ecs_observer_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_observer_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_observer_init(world: *mut ecs_world_t, desc: *const ecs_observer_desc_t)
+        -> ecs_entity_t;
     fn ecs_field_w_size(
         it: *const ecs_iter_t,
         size: size_t,
@@ -429,11 +418,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -566,9 +551,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -597,7 +581,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -715,13 +699,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1270,9 +1249,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1412,36 +1390,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1452,9 +1414,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1467,41 +1427,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1727,34 +1673,36 @@ pub struct ecs_primitive_desc_t {
     pub entity: ecs_entity_t,
     pub kind: ecs_primitive_kind_t,
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
-pub const ECS_TYPE_HOOK_CTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 10 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_DTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 12 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_COPY_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 13 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_MOVE_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 14 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_COPY_CTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 15 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_MOVE_CTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 16 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_CTOR_MOVE_DTOR_ILLEGAL: ecs_flags32_t = ((1
-    as ::core::ffi::c_int) << 17 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_MOVE_DTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 18 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_CMP_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 19 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_EQUALS_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 20 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const ECS_TYPE_HOOK_CTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 10 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_DTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 12 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_COPY_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 13 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_MOVE_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 14 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_COPY_CTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 15 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_MOVE_CTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 16 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_CTOR_MOVE_DTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 17 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_MOVE_DTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 18 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_CMP_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 19 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_EQUALS_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 20 as ::core::ffi::c_int) as ecs_flags32_t;
 pub const ECS_TYPE_HOOKS_ILLEGAL: ecs_flags32_t = ECS_TYPE_HOOK_CTOR_ILLEGAL
-    | ECS_TYPE_HOOK_DTOR_ILLEGAL | ECS_TYPE_HOOK_COPY_ILLEGAL
-    | ECS_TYPE_HOOK_MOVE_ILLEGAL | ECS_TYPE_HOOK_COPY_CTOR_ILLEGAL
-    | ECS_TYPE_HOOK_MOVE_CTOR_ILLEGAL | ECS_TYPE_HOOK_CTOR_MOVE_DTOR_ILLEGAL
-    | ECS_TYPE_HOOK_MOVE_DTOR_ILLEGAL | ECS_TYPE_HOOK_CMP_ILLEGAL
+    | ECS_TYPE_HOOK_DTOR_ILLEGAL
+    | ECS_TYPE_HOOK_COPY_ILLEGAL
+    | ECS_TYPE_HOOK_MOVE_ILLEGAL
+    | ECS_TYPE_HOOK_COPY_CTOR_ILLEGAL
+    | ECS_TYPE_HOOK_MOVE_CTOR_ILLEGAL
+    | ECS_TYPE_HOOK_CTOR_MOVE_DTOR_ILLEGAL
+    | ECS_TYPE_HOOK_MOVE_DTOR_ILLEGAL
+    | ECS_TYPE_HOOK_CMP_ILLEGAL
     | ECS_TYPE_HOOK_EQUALS_ILLEGAL;
 unsafe extern "C" fn ecs_string_t_copy(
     mut _dst_ptr: *mut ::core::ffi::c_void,
@@ -1764,13 +1712,11 @@ unsafe extern "C" fn ecs_string_t_copy(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut ecs_string_t = (_dst_ptr as *mut ecs_string_t)
-            .offset(i as isize) as *mut ecs_string_t;
-        let mut src: *const ecs_string_t = (_src_ptr as *const ecs_string_t)
-            .offset(i as isize) as *const ecs_string_t;
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(*dst as *mut ::core::ffi::c_void);
+        let mut dst: *mut ecs_string_t =
+            (_dst_ptr as *mut ecs_string_t).offset(i as isize) as *mut ecs_string_t;
+        let mut src: *const ecs_string_t =
+            (_src_ptr as *const ecs_string_t).offset(i as isize) as *const ecs_string_t;
+        ecs_os_api.free_.expect("non-null function pointer")(*dst as *mut ::core::ffi::c_void);
         *dst = ecs_os_strdup_(*src as *const ::core::ffi::c_char) as ecs_string_t;
         i += 1;
     }
@@ -1783,13 +1729,11 @@ unsafe extern "C" fn ecs_string_t_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut ecs_string_t = (_dst_ptr as *mut ecs_string_t)
-            .offset(i as isize) as *mut ecs_string_t;
-        let mut src: *mut ecs_string_t = (_src_ptr as *mut ecs_string_t)
-            .offset(i as isize) as *mut ecs_string_t;
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(*dst as *mut ::core::ffi::c_void);
+        let mut dst: *mut ecs_string_t =
+            (_dst_ptr as *mut ecs_string_t).offset(i as isize) as *mut ecs_string_t;
+        let mut src: *mut ecs_string_t =
+            (_src_ptr as *mut ecs_string_t).offset(i as isize) as *mut ecs_string_t;
+        ecs_os_api.free_.expect("non-null function pointer")(*dst as *mut ::core::ffi::c_void);
         *dst = *src;
         *src = ::core::ptr::null_mut::<::core::ffi::c_char>();
         i += 1;
@@ -1802,11 +1746,9 @@ unsafe extern "C" fn ecs_string_t_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut ecs_string_t = (_ptr as *mut ecs_string_t).offset(i as isize)
-            as *mut ecs_string_t;
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(*ptr as *mut ::core::ffi::c_void);
+        let mut ptr: *mut ecs_string_t =
+            (_ptr as *mut ecs_string_t).offset(i as isize) as *mut ecs_string_t;
+        ecs_os_api.free_.expect("non-null function pointer")(*ptr as *mut ::core::ffi::c_void);
         *ptr = ::core::ptr::null_mut::<::core::ffi::c_char>();
         i += 1;
     }
@@ -2134,10 +2076,7 @@ unsafe extern "C" fn flecs_set_primitive(mut it: *mut ecs_iter_t) {
         let mut e: ecs_entity_t = *(*it).entities.offset(i as isize);
         let mut builtin: ecs_entity_t = flecs_meta_primitive_type((*type_0).kind);
         if builtin != 0 {
-            let mut ti: *const ecs_type_info_t = ecs_get_type_info(
-                world,
-                builtin as ecs_id_t,
-            );
+            let mut ti: *const ecs_type_info_t = ecs_get_type_info(world, builtin as ecs_id_t);
             flecs_init_type(
                 (*it).stage,
                 e,
@@ -2898,9 +2837,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
         events: [EcsOnSet, 0, 0, 0, 0, 0, 0, 0],
         yield_existing: false,
         global_observer: 1 as ::core::ffi::c_int != 0,
-        callback: Some(
-            flecs_set_primitive as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-        ),
+        callback: Some(flecs_set_primitive as unsafe extern "C" fn(*mut ecs_iter_t) -> ()),
         run: None,
         ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
         ctx_free: None,
@@ -2926,10 +2863,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh5: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh4),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh4,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_bool_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_bool_t>() as int64_t as ecs_size_t,
@@ -3023,10 +2960,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh9: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh8),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh8,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_char_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_char_t>() as int64_t as ecs_size_t,
@@ -3120,10 +3057,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh13: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh12),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh12,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_byte_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_byte_t>() as int64_t as ecs_size_t,
@@ -3217,10 +3154,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh17: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh16),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh16,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_u8_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_u8_t>() as int64_t as ecs_size_t,
@@ -3314,10 +3251,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh21: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh20),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh20,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_u16_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_u16_t>() as int64_t as ecs_size_t,
@@ -3411,10 +3348,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh25: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh24),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh24,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_u32_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_u32_t>() as int64_t as ecs_size_t,
@@ -3508,10 +3445,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh29: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh28),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh28,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_u64_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_u64_t>() as int64_t as ecs_size_t,
@@ -3605,10 +3542,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh33: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh32),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh32,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_uptr_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_uptr_t>() as int64_t as ecs_size_t,
@@ -3702,10 +3639,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh37: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh36),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh36,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_i8_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_i8_t>() as int64_t as ecs_size_t,
@@ -3799,10 +3736,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh41: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh40),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh40,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_i16_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_i16_t>() as int64_t as ecs_size_t,
@@ -3896,10 +3833,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh45: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh44),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh44,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_i32_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_i32_t>() as int64_t as ecs_size_t,
@@ -3993,10 +3930,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh49: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh48),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh48,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_i64_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_i64_t>() as int64_t as ecs_size_t,
@@ -4090,10 +4027,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh53: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh52),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh52,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_iptr_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_iptr_t>() as int64_t as ecs_size_t,
@@ -4187,10 +4124,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh57: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh56),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh56,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_f32_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_f32_t>() as int64_t as ecs_size_t,
@@ -4284,14 +4221,13 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh61: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh60),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh60,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_f64_t>() as ecs_size_t,
-            alignment: ::core::intrinsics::pref_align_of::<ecs_f64_t>() as int64_t
-                as ecs_size_t,
+            alignment: ::core::intrinsics::pref_align_of::<ecs_f64_t>() as int64_t as ecs_size_t,
             hooks: ecs_type_hooks_t {
                 ctor: None,
                 dtor: None,
@@ -4382,10 +4318,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh65: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh64),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh64,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_string_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_string_t>() as int64_t as ecs_size_t,
@@ -4479,10 +4415,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh69: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh68),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh68,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_entity_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_entity_t>() as int64_t as ecs_size_t,
@@ -4576,10 +4512,10 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
     let mut fresh73: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh72),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh72,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<ecs_id_t>() as ecs_size_t,
             alignment: ::core::mem::align_of::<ecs_id_t>() as int64_t as ecs_size_t,
@@ -4660,10 +4596,7 @@ pub unsafe extern "C" fn flecs_meta_primitives_init(mut world: *mut ecs_world_t)
         lifecycle_ctx_free: None,
     };
     ecs_set_hooks_id(world, FLECS_IDecs_id_tID_, &raw mut fresh75);
-    let mut string_hooks: ecs_type_hooks_t = *ecs_get_hooks_id(
-        world,
-        FLECS_IDecs_string_tID_,
-    );
+    let mut string_hooks: ecs_type_hooks_t = *ecs_get_hooks_id(world, FLECS_IDecs_string_tID_);
     string_hooks.ctor = Some(
         flecs_default_ctor
             as unsafe extern "C" fn(

@@ -27,10 +27,8 @@ extern "C" {
         __s2: *const ::core::ffi::c_char,
         __n: size_t,
     ) -> ::core::ffi::c_int;
-    fn strchr(
-        __s: *const ::core::ffi::c_char,
-        __c: ::core::ffi::c_int,
-    ) -> *mut ::core::ffi::c_char;
+    fn strchr(__s: *const ::core::ffi::c_char, __c: ::core::ffi::c_int)
+        -> *mut ::core::ffi::c_char;
     fn strlen(__s: *const ::core::ffi::c_char) -> size_t;
     fn atoi(__nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_int;
     fn strtoull(
@@ -39,11 +37,7 @@ extern "C" {
         __base: ::core::ffi::c_int,
     ) -> ::core::ffi::c_ulonglong;
     fn ecs_vec_init_if(vec: *mut ecs_vec_t, size: ecs_size_t);
-    fn ecs_vec_fini(
-        allocator: *mut ecs_allocator_t,
-        vec: *mut ecs_vec_t,
-        size: ecs_size_t,
-    );
+    fn ecs_vec_fini(allocator: *mut ecs_allocator_t, vec: *mut ecs_vec_t, size: ecs_size_t);
     fn ecs_vec_append(
         allocator: *mut ecs_allocator_t,
         vec: *mut ecs_vec_t,
@@ -61,10 +55,7 @@ extern "C" {
     fn flecs_sparse_ids(sparse: *const ecs_sparse_t) -> *const uint64_t;
     fn ecs_map_init_if(map: *mut ecs_map_t, allocator: *mut ecs_allocator_t);
     fn ecs_map_fini(map: *mut ecs_map_t);
-    fn ecs_map_get_deref_(
-        map: *const ecs_map_t,
-        key: ecs_map_key_t,
-    ) -> *mut ::core::ffi::c_void;
+    fn ecs_map_get_deref_(map: *const ecs_map_t, key: ecs_map_key_t) -> *mut ::core::ffi::c_void;
     fn ecs_map_ensure_alloc(
         map: *mut ecs_map_t,
         elem_size: ecs_size_t,
@@ -73,11 +64,7 @@ extern "C" {
     fn ecs_map_remove(map: *mut ecs_map_t, key: ecs_map_key_t) -> ecs_map_val_t;
     fn ecs_map_iter(map: *const ecs_map_t) -> ecs_map_iter_t;
     fn ecs_map_next(iter: *mut ecs_map_iter_t) -> bool;
-    fn ecs_strbuf_append(
-        buffer: *mut ecs_strbuf_t,
-        fmt: *const ::core::ffi::c_char,
-        ...
-    );
+    fn ecs_strbuf_append(buffer: *mut ecs_strbuf_t, fmt: *const ::core::ffi::c_char, ...);
     fn ecs_strbuf_vappend(
         buffer: *mut ecs_strbuf_t,
         fmt: *const ::core::ffi::c_char,
@@ -104,31 +91,18 @@ extern "C" {
         list_open: *const ::core::ffi::c_char,
         separator: *const ::core::ffi::c_char,
     );
-    fn ecs_strbuf_list_pop(
-        buffer: *mut ecs_strbuf_t,
-        list_close: *const ::core::ffi::c_char,
-    );
+    fn ecs_strbuf_list_pop(buffer: *mut ecs_strbuf_t, list_close: *const ::core::ffi::c_char);
     fn ecs_strbuf_list_next(buffer: *mut ecs_strbuf_t);
     fn ecs_strbuf_list_appendch(buffer: *mut ecs_strbuf_t, ch: ::core::ffi::c_char);
-    fn ecs_strbuf_list_append(
-        buffer: *mut ecs_strbuf_t,
-        fmt: *const ::core::ffi::c_char,
-        ...
-    );
-    fn ecs_strbuf_list_appendstr(
-        buffer: *mut ecs_strbuf_t,
-        str: *const ::core::ffi::c_char,
-    );
+    fn ecs_strbuf_list_append(buffer: *mut ecs_strbuf_t, fmt: *const ::core::ffi::c_char, ...);
+    fn ecs_strbuf_list_appendstr(buffer: *mut ecs_strbuf_t, str: *const ::core::ffi::c_char);
     fn ecs_strbuf_list_appendstrn(
         buffer: *mut ecs_strbuf_t,
         str: *const ::core::ffi::c_char,
         n: int32_t,
     );
     static mut ecs_os_api: ecs_os_api_t;
-    fn ecs_os_strset(
-        str: *mut *mut ::core::ffi::c_char,
-        value: *const ::core::ffi::c_char,
-    );
+    fn ecs_os_strset(str: *mut *mut ::core::ffi::c_char, value: *const ::core::ffi::c_char);
     fn ecs_os_strdup_(str: *const ::core::ffi::c_char) -> *mut ::core::ffi::c_char;
     fn ecs_time_measure(start: *mut ecs_time_t) -> ::core::ffi::c_double;
     fn ecs_os_has_time() -> bool;
@@ -176,10 +150,7 @@ extern "C" {
     fn ecs_get_build_info() -> *const ecs_build_info_t;
     fn ecs_get_world_info(world: *const ecs_world_t) -> *const ecs_world_info_t;
     fn ecs_shrink(world: *mut ecs_world_t);
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_delete(world: *mut ecs_world_t, entity: ecs_entity_t);
     fn ecs_add_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_remove_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
@@ -204,15 +175,8 @@ extern "C" {
     );
     fn ecs_is_alive(world: *const ecs_world_t, e: ecs_entity_t) -> bool;
     fn ecs_get_alive(world: *const ecs_world_t, e: ecs_entity_t) -> ecs_entity_t;
-    fn ecs_has_id(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-        component: ecs_id_t,
-    ) -> bool;
-    fn ecs_lookup(
-        world: *const ecs_world_t,
-        path: *const ::core::ffi::c_char,
-    ) -> ecs_entity_t;
+    fn ecs_has_id(world: *const ecs_world_t, entity: ecs_entity_t, component: ecs_id_t) -> bool;
+    fn ecs_lookup(world: *const ecs_world_t, path: *const ::core::ffi::c_char) -> ecs_entity_t;
     fn ecs_lookup_child(
         world: *const ecs_world_t,
         parent: ecs_entity_t,
@@ -251,10 +215,7 @@ extern "C" {
         world: *mut ecs_world_t,
         desc: *const ecs_component_desc_t,
     ) -> ecs_entity_t;
-    fn ecs_get_type_info(
-        world: *const ecs_world_t,
-        component: ecs_id_t,
-    ) -> *const ecs_type_info_t;
+    fn ecs_get_type_info(world: *const ecs_world_t, component: ecs_id_t) -> *const ecs_type_info_t;
     fn ecs_set_hooks_id(
         world: *mut ecs_world_t,
         component: ecs_entity_t,
@@ -262,22 +223,13 @@ extern "C" {
     );
     fn ecs_get_typeid(world: *const ecs_world_t, component: ecs_id_t) -> ecs_entity_t;
     fn ecs_id_is_wildcard(component: ecs_id_t) -> bool;
-    fn ecs_id_str(
-        world: *const ecs_world_t,
-        component: ecs_id_t,
-    ) -> *mut ::core::ffi::c_char;
+    fn ecs_id_str(world: *const ecs_world_t, component: ecs_id_t) -> *mut ::core::ffi::c_char;
     fn ecs_query_str(query: *const ecs_query_t) -> *mut ::core::ffi::c_char;
     fn ecs_each_id(world: *const ecs_world_t, component: ecs_id_t) -> ecs_iter_t;
     fn ecs_each_next(it: *mut ecs_iter_t) -> bool;
-    fn ecs_query_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_query_desc_t,
-    ) -> *mut ecs_query_t;
+    fn ecs_query_init(world: *mut ecs_world_t, desc: *const ecs_query_desc_t) -> *mut ecs_query_t;
     fn ecs_query_fini(query: *mut ecs_query_t);
-    fn ecs_query_iter(
-        world: *const ecs_world_t,
-        query: *const ecs_query_t,
-    ) -> ecs_iter_t;
+    fn ecs_query_iter(world: *const ecs_world_t, query: *const ecs_query_t) -> ecs_iter_t;
     fn ecs_query_next(it: *mut ecs_iter_t) -> bool;
     fn ecs_query_plan(query: *const ecs_query_t) -> *mut ::core::ffi::c_char;
     fn ecs_query_args_parse(
@@ -286,16 +238,10 @@ extern "C" {
         expr: *const ::core::ffi::c_char,
     ) -> *const ::core::ffi::c_char;
     fn ecs_query_get_cache_query(query: *const ecs_query_t) -> *const ecs_query_t;
-    fn ecs_observer_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_observer_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_observer_init(world: *mut ecs_world_t, desc: *const ecs_observer_desc_t)
+        -> ecs_entity_t;
     fn ecs_iter_fini(it: *mut ecs_iter_t);
-    fn ecs_page_iter(
-        it: *const ecs_iter_t,
-        offset: int32_t,
-        limit: int32_t,
-    ) -> ecs_iter_t;
+    fn ecs_page_iter(it: *const ecs_iter_t, offset: int32_t, limit: int32_t) -> ecs_iter_t;
     fn ecs_field_w_size(
         it: *const ecs_iter_t,
         size: size_t,
@@ -324,15 +270,10 @@ extern "C" {
         ctx: *mut ::core::ffi::c_void,
     );
     fn ecs_measure_frame_time(world: *mut ecs_world_t, enable: bool);
-    fn ecs_http_server_init(
-        desc: *const ecs_http_server_desc_t,
-    ) -> *mut ecs_http_server_t;
+    fn ecs_http_server_init(desc: *const ecs_http_server_desc_t) -> *mut ecs_http_server_t;
     fn ecs_http_server_fini(server: *mut ecs_http_server_t);
     fn ecs_http_server_start(server: *mut ecs_http_server_t) -> ::core::ffi::c_int;
-    fn ecs_http_server_dequeue(
-        server: *mut ecs_http_server_t,
-        delta_time: ::core::ffi::c_float,
-    );
+    fn ecs_http_server_dequeue(server: *mut ecs_http_server_t, delta_time: ::core::ffi::c_float);
     fn ecs_http_server_stop(server: *mut ecs_http_server_t);
     fn ecs_http_server_ctx(srv: *mut ecs_http_server_t) -> *mut ::core::ffi::c_void;
     fn ecs_http_get_param(
@@ -341,10 +282,7 @@ extern "C" {
     ) -> *const ::core::ffi::c_char;
     static FLECS_IDEcsRestID_: ecs_entity_t;
     fn FlecsPipelineImport(world: *mut ecs_world_t);
-    fn ecs_system_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_system_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_system_init(world: *mut ecs_world_t, desc: *const ecs_system_desc_t) -> ecs_entity_t;
     static mut FLECS_IDFlecsStatsID_: ecs_entity_t;
     static mut FLECS_IDEcsWorldStatsID_: ecs_entity_t;
     static mut FLECS_IDEcsSystemStatsID_: ecs_entity_t;
@@ -418,10 +356,7 @@ extern "C" {
     fn FlecsScriptShellImport(world: *mut ecs_world_t);
     static mut FLECS_IDEcsScriptID_: ecs_entity_t;
     static mut FLECS_IDEcsScriptFunctionID_: ecs_entity_t;
-    fn ecs_script_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_script_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_script_init(world: *mut ecs_world_t, desc: *const ecs_script_desc_t) -> ecs_entity_t;
     fn ecs_expr_run(
         world: *mut ecs_world_t,
         ptr: *const ::core::ffi::c_char,
@@ -457,9 +392,7 @@ extern "C" {
         out: *mut ecs_table_cache_iter_t,
         empty_flags: ecs_flags32_t,
     ) -> bool;
-    fn flecs_table_cache_next(
-        it: *mut ecs_table_cache_iter_t,
-    ) -> *const ecs_table_cache_elem_t;
+    fn flecs_table_cache_next(it: *mut ecs_table_cache_iter_t) -> *const ecs_table_cache_elem_t;
     fn flecs_ito_(
         dst_size: size_t,
         dst_signed: bool,
@@ -467,9 +400,7 @@ extern "C" {
         value: uint64_t,
         err: *const ::core::ffi::c_char,
     ) -> uint64_t;
-    fn flecs_load_from_file(
-        filename: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_char;
+    fn flecs_load_from_file(filename: *const ::core::ffi::c_char) -> *mut ::core::ffi::c_char;
     fn flecs_log_capture_push(try_0: bool);
     fn flecs_log_capture_pop() -> *mut ::core::ffi::c_char;
     fn flecs_id_parse(
@@ -478,10 +409,7 @@ extern "C" {
         expr: *const ::core::ffi::c_char,
         id: *mut ecs_id_t,
     ) -> *const ::core::ffi::c_char;
-    fn flecs_json_string_escape(
-        buf: *mut ecs_strbuf_t,
-        value: *const ::core::ffi::c_char,
-    );
+    fn flecs_json_string_escape(buf: *mut ecs_strbuf_t, value: *const ::core::ffi::c_char);
 }
 pub type __builtin_va_list = [__va_list_tag; 1];
 #[derive(Copy, Clone)]
@@ -828,11 +756,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -965,9 +889,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -996,7 +919,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1114,13 +1037,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1669,9 +1587,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1847,36 +1764,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1887,9 +1788,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1902,41 +1801,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -2036,12 +1921,9 @@ pub type ecs_group_delete_action_t = Option<
     ) -> (),
 >;
 pub type ecs_module_action_t = Option<unsafe extern "C" fn(*mut ecs_world_t) -> ()>;
-pub type ecs_fini_action_t = Option<
-    unsafe extern "C" fn(*mut ecs_world_t, *mut ::core::ffi::c_void) -> (),
->;
-pub type flecs_poly_dtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
+pub type ecs_fini_action_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, *mut ::core::ffi::c_void) -> ()>;
+pub type flecs_poly_dtor_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_value_t {
@@ -2721,9 +2603,7 @@ pub struct ecs_iter_to_json_desc_t {
     pub serialize_refs: ecs_entity_t,
     pub serialize_matches: bool,
     pub serialize_parents_before_children: bool,
-    pub component_filter: Option<
-        unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool,
-    >,
+    pub component_filter: Option<unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool>,
     pub query: *mut ::core::ffi::c_void,
 }
 pub type EcsScriptFunction = ecs_script_function_t;
@@ -2757,9 +2637,8 @@ pub struct ecs_function_ctx_t {
     pub entity: ecs_entity_t,
     pub ctx: *mut ::core::ffi::c_void,
 }
-pub type ecs_async_function_cancel_t = Option<
-    unsafe extern "C" fn(*const ecs_function_ctx_t, *mut ecs_script_future_t) -> (),
->;
+pub type ecs_async_function_cancel_t =
+    Option<unsafe extern "C" fn(*const ecs_function_ctx_t, *mut ecs_script_future_t) -> ()>;
 pub type ecs_async_function_callback_t = Option<
     unsafe extern "C" fn(
         *const ecs_function_ctx_t,
@@ -2857,9 +2736,7 @@ pub struct ecs_entity_to_json_desc_t {
     pub serialize_alerts: bool,
     pub serialize_refs: ecs_entity_t,
     pub serialize_matches: bool,
-    pub component_filter: Option<
-        unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool,
-    >,
+    pub component_filter: Option<unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool>,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -2883,67 +2760,63 @@ pub struct ecs_system_desc_t {
     pub immediate: bool,
 }
 pub const FLECS_HI_ID_RECORD_ID: ::core::ffi::c_int = 1024 as ::core::ffi::c_int;
-pub const EcsWorldFrameInProgress: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 8 as ::core::ffi::c_int;
-pub const EcsIdOnDeleteRemove: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 0 as ::core::ffi::c_int;
-pub const EcsIdOnDeleteDelete: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 1 as ::core::ffi::c_int;
-pub const EcsIdOnDeletePanic: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 2 as ::core::ffi::c_int;
-pub const EcsIdOnDeleteTargetRemove: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 3 as ::core::ffi::c_int;
-pub const EcsIdOnDeleteTargetDelete: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 4 as ::core::ffi::c_int;
-pub const EcsIdOnDeleteTargetPanic: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 5 as ::core::ffi::c_int;
-pub const EcsIdOnInstantiateCopy: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 6 as ::core::ffi::c_int;
-pub const EcsIdOnInstantiateInherit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 7 as ::core::ffi::c_int;
-pub const EcsIdOnInstantiateDontInherit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 8 as ::core::ffi::c_int;
-pub const EcsIdExclusive: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 9 as ::core::ffi::c_int;
-pub const EcsIdTraversable: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 10 as ::core::ffi::c_int;
-pub const EcsIdWith: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 12 as ::core::ffi::c_int;
-pub const EcsIdCanToggle: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 13 as ::core::ffi::c_int;
-pub const EcsIdIsTransitive: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 14 as ::core::ffi::c_int;
-pub const EcsIdInheritable: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 15 as ::core::ffi::c_int;
-pub const EcsIdSparse: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 21 as ::core::ffi::c_int;
-pub const EcsIdDontFragment: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 22 as ::core::ffi::c_int;
-pub const EcsIdOrderedChildren: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 24 as ::core::ffi::c_int;
-pub const EcsIdSingleton: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 25 as ::core::ffi::c_int;
-pub const EcsIterMatchEmptyTables: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 3 as ::core::ffi::c_uint;
-pub const EcsIterTrivialSearch: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 8 as ::core::ffi::c_uint;
-pub const EcsIterTrivialCached: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 14 as ::core::ffi::c_uint;
-pub const EcsIterCached: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 15 as ::core::ffi::c_uint;
-pub const EcsQueryMatchThis: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 11 as ::core::ffi::c_uint;
-pub const EcsQueryHasTableThisVar: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 26 as ::core::ffi::c_uint;
-pub const EcsTableNotEmpty: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 30 as ::core::ffi::c_uint;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const EcsWorldFrameInProgress: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 8 as ::core::ffi::c_int;
+pub const EcsIdOnDeleteRemove: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 0 as ::core::ffi::c_int;
+pub const EcsIdOnDeleteDelete: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 1 as ::core::ffi::c_int;
+pub const EcsIdOnDeletePanic: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 2 as ::core::ffi::c_int;
+pub const EcsIdOnDeleteTargetRemove: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 3 as ::core::ffi::c_int;
+pub const EcsIdOnDeleteTargetDelete: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 4 as ::core::ffi::c_int;
+pub const EcsIdOnDeleteTargetPanic: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 5 as ::core::ffi::c_int;
+pub const EcsIdOnInstantiateCopy: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 6 as ::core::ffi::c_int;
+pub const EcsIdOnInstantiateInherit: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 7 as ::core::ffi::c_int;
+pub const EcsIdOnInstantiateDontInherit: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 8 as ::core::ffi::c_int;
+pub const EcsIdExclusive: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 9 as ::core::ffi::c_int;
+pub const EcsIdTraversable: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 10 as ::core::ffi::c_int;
+pub const EcsIdWith: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint) << 12 as ::core::ffi::c_int;
+pub const EcsIdCanToggle: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 13 as ::core::ffi::c_int;
+pub const EcsIdIsTransitive: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 14 as ::core::ffi::c_int;
+pub const EcsIdInheritable: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 15 as ::core::ffi::c_int;
+pub const EcsIdSparse: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint) << 21 as ::core::ffi::c_int;
+pub const EcsIdDontFragment: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 22 as ::core::ffi::c_int;
+pub const EcsIdOrderedChildren: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 24 as ::core::ffi::c_int;
+pub const EcsIdSingleton: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 25 as ::core::ffi::c_int;
+pub const EcsIterMatchEmptyTables: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 3 as ::core::ffi::c_uint;
+pub const EcsIterTrivialSearch: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 8 as ::core::ffi::c_uint;
+pub const EcsIterTrivialCached: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 14 as ::core::ffi::c_uint;
+pub const EcsIterCached: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 15 as ::core::ffi::c_uint;
+pub const EcsQueryMatchThis: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 11 as ::core::ffi::c_uint;
+pub const EcsQueryHasTableThisVar: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 26 as ::core::ffi::c_uint;
+pub const EcsTableNotEmpty: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 30 as ::core::ffi::c_uint;
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong = (0xff
-    as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
+pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong =
+    (0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
 pub const ECS_COMPONENT_MASK: ::core::ffi::c_ulonglong = !ECS_ID_FLAGS_MASK;
 pub const ECS_STRBUF_INIT: ecs_strbuf_t = ecs_strbuf_t {
     content: ::core::ptr::null_mut::<::core::ffi::c_char>(),
@@ -2956,18 +2829,18 @@ pub const ECS_STRBUF_INIT: ecs_strbuf_t = ecs_strbuf_t {
     list_sp: 0,
     small_string: [0; 512],
 };
-pub const ECS_TYPE_HOOK_CTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 10 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_DTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 12 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_COPY_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 13 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_MOVE_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 14 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_COPY_CTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 15 as ::core::ffi::c_int) as ecs_flags32_t;
-pub const ECS_TYPE_HOOK_MOVE_CTOR_ILLEGAL: ecs_flags32_t = ((1 as ::core::ffi::c_int)
-    << 16 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_CTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 10 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_DTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 12 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_COPY_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 13 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_MOVE_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 14 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_COPY_CTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 15 as ::core::ffi::c_int) as ecs_flags32_t;
+pub const ECS_TYPE_HOOK_MOVE_CTOR_ILLEGAL: ecs_flags32_t =
+    ((1 as ::core::ffi::c_int) << 16 as ::core::ffi::c_int) as ecs_flags32_t;
 pub const ECS_REST_DEFAULT_PORT: ::core::ffi::c_int = 27750 as ::core::ffi::c_int;
 pub const ECS_STAT_WINDOW: ::core::ffi::c_int = 60 as ::core::ffi::c_int;
 pub const ECS_ENTITY_TO_JSON_INIT: ecs_entity_to_json_desc_t = ecs_entity_to_json_desc_t {
@@ -3009,8 +2882,8 @@ pub const flecs_signed_size_t__: ::core::ffi::c_int = false_0;
 pub const flecs_signed_int32_t__: ::core::ffi::c_int = true_0;
 pub const flecs_signed_int64_t__: ::core::ffi::c_int = true_0;
 pub const flecs_signed_uint64_t__: ::core::ffi::c_int = false_0;
-pub const FLECS_REST_COMMAND_RETAIN_COUNT: ::core::ffi::c_int = 60 as ::core::ffi::c_int
-    * 60 as ::core::ffi::c_int;
+pub const FLECS_REST_COMMAND_RETAIN_COUNT: ::core::ffi::c_int =
+    60 as ::core::ffi::c_int * 60 as ::core::ffi::c_int;
 unsafe extern "C" fn EcsRest_copy(
     mut _dst_ptr: *mut ::core::ffi::c_void,
     mut _src_ptr: *const ::core::ffi::c_void,
@@ -3019,10 +2892,9 @@ unsafe extern "C" fn EcsRest_copy(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsRest = (_dst_ptr as *mut EcsRest).offset(i as isize)
-            as *mut EcsRest;
-        let mut src: *const EcsRest = (_src_ptr as *const EcsRest).offset(i as isize)
-            as *const EcsRest;
+        let mut dst: *mut EcsRest = (_dst_ptr as *mut EcsRest).offset(i as isize) as *mut EcsRest;
+        let mut src: *const EcsRest =
+            (_src_ptr as *const EcsRest).offset(i as isize) as *const EcsRest;
         let mut impl_0: *mut ecs_rest_ctx_t = (*src).impl_0;
         if !impl_0.is_null() {
             (*impl_0).rc += 1;
@@ -3042,10 +2914,8 @@ unsafe extern "C" fn EcsRest_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsRest = (_dst_ptr as *mut EcsRest).offset(i as isize)
-            as *mut EcsRest;
-        let mut src: *mut EcsRest = (_src_ptr as *mut EcsRest).offset(i as isize)
-            as *mut EcsRest;
+        let mut dst: *mut EcsRest = (_dst_ptr as *mut EcsRest).offset(i as isize) as *mut EcsRest;
+        let mut src: *mut EcsRest = (_src_ptr as *mut EcsRest).offset(i as isize) as *mut EcsRest;
         *dst = *src;
         (*src).ipaddr = ::core::ptr::null_mut::<::core::ffi::c_char>();
         (*src).impl_0 = ::core::ptr::null_mut::<ecs_rest_ctx_t>();
@@ -3059,8 +2929,7 @@ unsafe extern "C" fn EcsRest_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsRest = (_ptr as *mut EcsRest).offset(i as isize)
-            as *mut EcsRest;
+        let mut ptr: *mut EcsRest = (_ptr as *mut EcsRest).offset(i as isize) as *mut EcsRest;
         let mut impl_0: *mut ecs_rest_ctx_t = (*ptr).impl_0;
         if !impl_0.is_null() {
             (*impl_0).rc -= 1;
@@ -3068,11 +2937,9 @@ unsafe extern "C" fn EcsRest_dtor(
                 ecs_rest_server_fini((*impl_0).srv);
             }
         }
-        ecs_os_api
-            .free_
-            .expect(
-                "non-null function pointer",
-            )((*ptr).ipaddr as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(
+            (*ptr).ipaddr as *mut ::core::ffi::c_void,
+        );
         i += 1;
     }
 }
@@ -3084,15 +2951,15 @@ unsafe extern "C" fn flecs_reply_verror(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"{\"error\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_vappend(&raw mut (*reply).body, fmt, args.as_va_list());
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"\"}\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
 }
 unsafe extern "C" fn flecs_reply_error(
@@ -3188,9 +3055,7 @@ unsafe extern "C" fn flecs_rest_parse_json_ser_entity_params(
         b"alerts\0" as *const u8 as *const ::core::ffi::c_char,
         &raw mut (*desc).serialize_alerts,
     );
-    let mut rel: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
+    let mut rel: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     flecs_rest_string_param(
         req,
         b"refs\0" as *const u8 as *const ::core::ffi::c_char,
@@ -3282,9 +3147,8 @@ unsafe extern "C" fn flecs_rest_get_entity(
     mut req: *const ecs_http_request_t,
     mut reply: *mut ecs_http_reply_t,
 ) -> bool {
-    let mut path: *mut ::core::ffi::c_char = (*req)
-        .path
-        .offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
+    let mut path: *mut ::core::ffi::c_char =
+        (*req).path.offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
     ecs_log_(
         2 as int32_t,
         b"/home/runner/work/flecs/flecs/src/addons/rest.c\0" as *const u8
@@ -3321,9 +3185,7 @@ unsafe extern "C" fn flecs_rest_get_entity(
             ) != 0
         {
             let mut suggestion: *mut ::core::ffi::c_char = ecs_os_strdup_(path);
-            let mut sep: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-                ::core::ffi::c_char,
-            >();
+            let mut sep: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
             sep = suggestion;
             loop {
                 sep = strchr(sep, '.' as i32);
@@ -3340,11 +3202,9 @@ unsafe extern "C" fn flecs_rest_get_entity(
                 path,
                 suggestion,
             );
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )(suggestion as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                suggestion as *mut ::core::ffi::c_void,
+            );
         } else {
             flecs_reply_error(
                 reply,
@@ -3362,8 +3222,7 @@ unsafe extern "C" fn flecs_rest_get_entity(
     {
         ecs_strbuf_reset(&raw mut (*reply).body);
         (*reply).code = 500 as ::core::ffi::c_int;
-        (*reply).status = b"Internal server error\0" as *const u8
-            as *const ::core::ffi::c_char;
+        (*reply).status = b"Internal server error\0" as *const u8 as *const ::core::ffi::c_char;
         return true_0 != 0;
     }
     return true_0 != 0;
@@ -3398,8 +3257,7 @@ unsafe extern "C" fn flecs_rest_put_entity(
             b"/home/runner/work/flecs/flecs/src/addons/rest.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             216 as int32_t,
-            b"rest: failed to create entity '%s'\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"rest: failed to create entity '%s'\0" as *const u8 as *const ::core::ffi::c_char,
             path,
         );
         flecs_reply_error(
@@ -3413,15 +3271,15 @@ unsafe extern "C" fn flecs_rest_put_entity(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"{\"id\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(&raw mut (*reply).body, result as uint32_t as int64_t);
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"\"}\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     return true_0 != 0;
 }
@@ -3455,8 +3313,7 @@ unsafe extern "C" fn flecs_rest_get_world(
     {
         ecs_strbuf_reset(&raw mut (*reply).body);
         (*reply).code = 500 as ::core::ffi::c_int;
-        (*reply).status = b"Internal server error\0" as *const u8
-            as *const ::core::ffi::c_char;
+        (*reply).status = b"Internal server error\0" as *const u8 as *const ::core::ffi::c_char;
         return true_0 != 0;
     }
     return true_0 != 0;
@@ -3506,17 +3363,14 @@ unsafe extern "C" fn flecs_rest_get_type_info(
     if json.is_null() {
         flecs_reply_error(
             reply,
-            b"failed to serialize type info for '%s'\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to serialize type info for '%s'\0" as *const u8 as *const ::core::ffi::c_char,
             path,
         );
         (*reply).code = 500 as ::core::ffi::c_int;
         return true_0 != 0;
     }
     ecs_strbuf_appendstr(&raw mut (*reply).body, json);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(json as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(json as *mut ::core::ffi::c_void);
     return true_0 != 0;
 }
 unsafe extern "C" fn flecs_rest_get_component(
@@ -3537,8 +3391,7 @@ unsafe extern "C" fn flecs_rest_get_component(
     if component.is_null() {
         flecs_reply_error(
             reply,
-            b"missing component for remove endpoint\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"missing component for remove endpoint\0" as *const u8 as *const ::core::ffi::c_char,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
         return true_0 != 0;
@@ -3594,8 +3447,7 @@ unsafe extern "C" fn flecs_rest_put_component(
     if component.is_null() {
         flecs_reply_error(
             reply,
-            b"missing component for remove endpoint\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"missing component for remove endpoint\0" as *const u8 as *const ::core::ffi::c_char,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
         return true_0 != 0;
@@ -3610,10 +3462,8 @@ unsafe extern "C" fn flecs_rest_put_component(
         (*reply).code = 400 as ::core::ffi::c_int;
         return true_0 != 0;
     }
-    let mut data: *const ::core::ffi::c_char = ecs_http_get_param(
-        req,
-        b"value\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    let mut data: *const ::core::ffi::c_char =
+        ecs_http_get_param(req, b"value\0" as *const u8 as *const ::core::ffi::c_char);
     if data.is_null() {
         ecs_add_id(world, e, id as ecs_id_t);
         return true_0 != 0;
@@ -3628,14 +3478,12 @@ unsafe extern "C" fn flecs_rest_put_component(
         (*reply).code = 400 as ::core::ffi::c_int;
         return true_0 != 0;
     }
-    let mut ptr: *mut ::core::ffi::c_void = ecs_os_api
-        .malloc_
-        .expect("non-null function pointer")((*ti).size);
+    let mut ptr: *mut ::core::ffi::c_void =
+        ecs_os_api.malloc_.expect("non-null function pointer")((*ti).size);
     if ptr.is_null() {
         flecs_reply_error(
             reply,
-            b"failed to create component '%s'\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component '%s'\0" as *const u8 as *const ::core::ffi::c_char,
             component,
         );
         (*reply).code = 500 as ::core::ffi::c_int;
@@ -3650,13 +3498,13 @@ unsafe extern "C" fn flecs_rest_put_component(
     }
     let mut type_0: ecs_entity_t = (*ti).component;
     let mut valid: bool = !ecs_ptr_from_json(
-            world,
-            type_0,
-            ptr,
-            data,
-            ::core::ptr::null::<ecs_from_json_desc_t>(),
-        )
-        .is_null();
+        world,
+        type_0,
+        ptr,
+        data,
+        ::core::ptr::null::<ecs_from_json_desc_t>(),
+    )
+    .is_null();
     if valid {
         ecs_set_id(
             world,
@@ -3678,8 +3526,7 @@ unsafe extern "C" fn flecs_rest_put_component(
     if !valid {
         flecs_reply_error(
             reply,
-            b"invalid value for component '%s'\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"invalid value for component '%s'\0" as *const u8 as *const ::core::ffi::c_char,
             component,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
@@ -3704,8 +3551,7 @@ unsafe extern "C" fn flecs_rest_delete_component(
     if component.is_null() {
         flecs_reply_error(
             reply,
-            b"missing component for remove endpoint\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"missing component for remove endpoint\0" as *const u8 as *const ::core::ffi::c_char,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
         return true_0 != 0;
@@ -3772,8 +3618,7 @@ unsafe extern "C" fn flecs_rest_toggle(
         return true_0 != 0;
     }
     let mut rel: ecs_entity_t = 0 as ecs_entity_t;
-    if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
-        == ECS_PAIR as ::core::ffi::c_ulonglong
+    if id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK == ECS_PAIR as ::core::ffi::c_ulonglong
         || id as ::core::ffi::c_ulonglong & ECS_ID_FLAGS_MASK
             == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong
     {
@@ -3841,10 +3686,8 @@ unsafe extern "C" fn flecs_rest_script(
         b"save_file\0" as *const u8 as *const ::core::ffi::c_char,
         &raw mut save_file,
     );
-    let mut code: *const ::core::ffi::c_char = ecs_http_get_param(
-        req,
-        b"code\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    let mut code: *const ::core::ffi::c_char =
+        ecs_http_get_param(req, b"code\0" as *const u8 as *const ::core::ffi::c_char);
     if code.is_null() {
         code = (*req).body;
     }
@@ -3860,49 +3703,42 @@ unsafe extern "C" fn flecs_rest_script(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"{\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
-    let mut s: *const EcsScript = ecs_get_id(
-        world,
-        script,
-        FLECS_IDEcsScriptID_ as ecs_id_t,
-    ) as *const EcsScript;
+    let mut s: *const EcsScript =
+        ecs_get_id(world, script, FLECS_IDEcsScriptID_ as ecs_id_t) as *const EcsScript;
     if !s.is_null() && !(*s).filename.is_null() && save_file as ::core::ffi::c_int != 0 {
-        let mut f: *mut FILE = ecs_os_api
-            .fopen_
-            .expect(
-                "non-null function pointer",
-            )((*s).filename, b"w\0" as *const u8 as *const ::core::ffi::c_char);
-        ecs_os_api
-            .fwrite_
-            .expect(
-                "non-null function pointer",
-            )(code as *const ::core::ffi::c_void, strlen(code), 1 as size_t, f);
+        let mut f: *mut FILE = ecs_os_api.fopen_.expect("non-null function pointer")(
+            (*s).filename,
+            b"w\0" as *const u8 as *const ::core::ffi::c_char,
+        );
+        ecs_os_api.fwrite_.expect("non-null function pointer")(
+            code as *const ::core::ffi::c_void,
+            strlen(code),
+            1 as size_t,
+            f,
+        );
         ecs_os_api.fclose_.expect("non-null function pointer")(f);
     }
     if !s.is_null() && check_file as ::core::ffi::c_int != 0 {
         ecs_strbuf_appendstrn(
             &raw mut (*reply).body,
             b"\"changed\": \0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         if !(*s).filename.is_null() {
             let mut file_is_same: bool = false;
-            let mut file_code: *mut ::core::ffi::c_char = flecs_load_from_file(
-                (*s).filename,
-            );
+            let mut file_code: *mut ::core::ffi::c_char = flecs_load_from_file((*s).filename);
             if file_code.is_null() {
-                file_is_same = *code.offset(0 as ::core::ffi::c_int as isize)
-                    as ::core::ffi::c_int == '\0' as i32;
+                file_is_same = *code.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                    == '\0' as i32;
             } else {
                 file_is_same = strcmp(code, file_code) == 0;
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(file_code as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    file_code as *mut ::core::ffi::c_void,
+                );
             }
             ecs_strbuf_appendstr(
                 &raw mut (*reply).body,
@@ -3950,11 +3786,9 @@ unsafe extern "C" fn flecs_rest_script(
             b"\"error\": \"%s\"\0" as *const u8 as *const ::core::ffi::c_char,
             escaped_err,
         );
-        ecs_os_api
-            .free_
-            .expect(
-                "non-null function pointer",
-            )(escaped_err as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(
+            escaped_err as *mut ::core::ffi::c_void,
+        );
         if !try_0 {
             (*reply).code = 400 as ::core::ffi::c_int;
         }
@@ -3962,8 +3796,8 @@ unsafe extern "C" fn flecs_rest_script(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"}\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     return true_0 != 0;
 }
@@ -3983,16 +3817,13 @@ unsafe extern "C" fn flecs_rest_call(
     if function == 0 {
         return true_0 != 0;
     }
-    let mut func: *const EcsScriptFunction = ecs_get_id(
-        world,
-        function,
-        FLECS_IDEcsScriptFunctionID_ as ecs_id_t,
-    ) as *const EcsScriptFunction;
+    let mut func: *const EcsScriptFunction =
+        ecs_get_id(world, function, FLECS_IDEcsScriptFunctionID_ as ecs_id_t)
+            as *const EcsScriptFunction;
     if func.is_null() {
         flecs_reply_error(
             reply,
-            b"entity '%s' is not a script function\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"entity '%s' is not a script function\0" as *const u8 as *const ::core::ffi::c_char,
             path,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
@@ -4012,17 +3843,11 @@ unsafe extern "C" fn flecs_rest_call(
     }
     let mut i: int32_t = 0;
     let mut param_count: int32_t = ecs_vec_count(&raw const (*func).params);
-    let mut params: *mut ecs_script_parameter_t = ecs_vec_first(
-        &raw const (*func).params,
-    ) as *mut ecs_script_parameter_t;
+    let mut params: *mut ecs_script_parameter_t =
+        ecs_vec_first(&raw const (*func).params) as *mut ecs_script_parameter_t;
     let mut args: *mut ecs_value_t = if param_count != 0 {
-        ecs_os_api
-            .calloc_
-            .expect(
-                "non-null function pointer",
-            )(
-            ::core::mem::size_of::<ecs_value_t>() as ecs_size_t
-                * param_count as ecs_size_t,
+        ecs_os_api.calloc_.expect("non-null function pointer")(
+            ::core::mem::size_of::<ecs_value_t>() as ecs_size_t * param_count as ecs_size_t,
         ) as *mut ecs_value_t
     } else {
         ::core::ptr::null_mut::<ecs_value_t>()
@@ -4033,10 +3858,8 @@ unsafe extern "C" fn flecs_rest_call(
             current_block = 18153031941552419006;
             break;
         }
-        let mut value: *const ::core::ffi::c_char = ecs_http_get_param(
-            req,
-            (*params.offset(i as isize)).name,
-        );
+        let mut value: *const ::core::ffi::c_char =
+            ecs_http_get_param(req, (*params.offset(i as isize)).name);
         if value.is_null() {
             flecs_reply_error(
                 reply,
@@ -4046,26 +3869,19 @@ unsafe extern "C" fn flecs_rest_call(
             (*reply).code = 400 as ::core::ffi::c_int;
             current_block = 6092112256185410607;
             break;
-        } else if ecs_get_type_info(
-                world,
-                (*params.offset(i as isize)).type_0 as ecs_id_t,
-            )
+        } else if ecs_get_type_info(world, (*params.offset(i as isize)).type_0 as ecs_id_t)
             .is_null()
         {
             flecs_reply_error(
                 reply,
-                b"invalid type for argument '%s'\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"invalid type for argument '%s'\0" as *const u8 as *const ::core::ffi::c_char,
                 (*params.offset(i as isize)).name,
             );
             (*reply).code = 500 as ::core::ffi::c_int;
             current_block = 6092112256185410607;
             break;
         } else {
-            *args.offset(i as isize) = ecs_value_new(
-                world,
-                (*params.offset(i as isize)).type_0,
-            );
+            *args.offset(i as isize) = ecs_value_new(world, (*params.offset(i as isize)).type_0);
             let mut primitive: *const EcsPrimitive = ecs_get_id(
                 world,
                 (*params.offset(i as isize)).type_0,
@@ -4075,8 +3891,7 @@ unsafe extern "C" fn flecs_rest_call(
                 && (*primitive).kind as ::core::ffi::c_uint
                     == EcsString as ::core::ffi::c_int as ::core::ffi::c_uint
             {
-                let ref mut fresh4 = *((*args.offset(i as isize)).ptr
-                    as *mut ecs_string_t);
+                let ref mut fresh4 = *((*args.offset(i as isize)).ptr as *mut ecs_string_t);
                 *fresh4 = ecs_os_strdup_(value) as ecs_string_t;
             } else if !primitive.is_null()
                 && (*primitive).kind as ::core::ffi::c_uint
@@ -4084,8 +3899,8 @@ unsafe extern "C" fn flecs_rest_call(
             {
                 if *value.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
                     == '\0' as i32
-                    || *value.offset(1 as ::core::ffi::c_int as isize)
-                        as ::core::ffi::c_int != '\0' as i32
+                    || *value.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                        != '\0' as i32
                 {
                     flecs_reply_error(
                         reply,
@@ -4097,8 +3912,8 @@ unsafe extern "C" fn flecs_rest_call(
                     current_block = 6092112256185410607;
                     break;
                 } else {
-                    *((*args.offset(i as isize)).ptr as *mut ::core::ffi::c_char) = *value
-                        .offset(0 as ::core::ffi::c_int as isize);
+                    *((*args.offset(i as isize)).ptr as *mut ::core::ffi::c_char) =
+                        *value.offset(0 as ::core::ffi::c_int as isize);
                 }
             } else {
                 flecs_log_capture_push(true_0 != 0);
@@ -4122,14 +3937,12 @@ unsafe extern "C" fn flecs_rest_call(
                     args.offset(i as isize) as *mut ecs_value_t,
                     &raw mut desc,
                 );
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(flecs_log_capture_pop() as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    flecs_log_capture_pop() as *mut ::core::ffi::c_void
+                );
                 if ptr.is_null()
-                    || *ptr.offset(0 as ::core::ffi::c_int as isize)
-                        as ::core::ffi::c_int != '\0' as i32
+                    || *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                        != '\0' as i32
                 {
                     flecs_reply_error(
                         reply,
@@ -4156,12 +3969,8 @@ unsafe extern "C" fn flecs_rest_call(
                 == 0 as ::core::ffi::c_int;
             flecs_rest_reply_capture(reply, ok);
             if ok {
-                if ecs_ptr_to_json_buf(
-                    world,
-                    result.type_0,
-                    result.ptr,
-                    &raw mut (*reply).body,
-                ) != 0
+                if ecs_ptr_to_json_buf(world, result.type_0, result.ptr, &raw mut (*reply).body)
+                    != 0
                 {
                     flecs_reply_error(
                         reply,
@@ -4181,9 +3990,7 @@ unsafe extern "C" fn flecs_rest_call(
         ecs_value_fini(world, args.offset(i as isize) as *mut ecs_value_t);
         i += 1;
     }
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(args as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(args as *mut ::core::ffi::c_void);
     return true_0 != 0;
 }
 unsafe extern "C" fn flecs_rest_command_import(mut world: *mut ecs_world_t) {
@@ -4205,15 +4012,11 @@ unsafe extern "C" fn flecs_rest_command_session(
     mut id_str: *const ::core::ffi::c_char,
     mut remainder: *mut *const ::core::ffi::c_char,
 ) -> ecs_entity_t {
-    let mut end: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
-    let mut session: ecs_entity_t = strtoull(
-        id_str,
-        &raw mut end,
-        10 as ::core::ffi::c_int,
-    ) as ecs_entity_t;
-    if end == id_str as *mut ::core::ffi::c_char || session == 0
+    let mut end: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut session: ecs_entity_t =
+        strtoull(id_str, &raw mut end, 10 as ::core::ffi::c_int) as ecs_entity_t;
+    if end == id_str as *mut ::core::ffi::c_char
+        || session == 0
         || !ecs_is_alive(world, session)
         || !ecs_has_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t)
     {
@@ -4269,8 +4072,7 @@ unsafe extern "C" fn flecs_rest_command_elems_to_json(
         ecs_ptr_to_json_buf(
             world,
             elem_type,
-            (elems as uintptr_t)
-                .wrapping_add(((*ti).size * i as ecs_size_t) as uintptr_t)
+            (elems as uintptr_t).wrapping_add(((*ti).size * i as ecs_size_t) as uintptr_t)
                 as *mut ::core::ffi::c_void,
             buf,
         );
@@ -4333,9 +4135,7 @@ unsafe extern "C" fn flecs_rest_command_lines_to_json(
                 );
             }
             line += 1;
-            ptr = if *end.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                != 0
-            {
+            ptr = if *end.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != 0 {
                 end.offset(1 as ::core::ffi::c_int as isize)
             } else {
                 end
@@ -4352,9 +4152,7 @@ unsafe extern "C" fn flecs_rest_command_lines_to_json(
         },
         buf,
     );
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(result as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(result as *mut ::core::ffi::c_void);
 }
 unsafe extern "C" fn flecs_rest_command_value_to_json(
     mut world: *mut ecs_world_t,
@@ -4368,8 +4166,8 @@ unsafe extern "C" fn flecs_rest_command_value_to_json(
     ecs_strbuf_appendstrn(
         buf,
         b"\"type\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     let mut type_path: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
         world,
@@ -4379,25 +4177,17 @@ unsafe extern "C" fn flecs_rest_command_value_to_json(
         ::core::ptr::null::<::core::ffi::c_char>(),
     );
     ecs_strbuf_appendstr(buf, type_path);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(type_path as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(type_path as *mut ::core::ffi::c_void);
     ecs_strbuf_appendstrn(
         buf,
         b"\", \"result\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
-    let mut vt: *const EcsVector = ecs_get_id(
-        world,
-        (*value).type_0,
-        FLECS_IDEcsVectorID_ as ecs_id_t,
-    ) as *const EcsVector;
-    let mut at: *const EcsArray = ecs_get_id(
-        world,
-        (*value).type_0,
-        FLECS_IDEcsArrayID_ as ecs_id_t,
-    ) as *const EcsArray;
+    let mut vt: *const EcsVector =
+        ecs_get_id(world, (*value).type_0, FLECS_IDEcsVectorID_ as ecs_id_t) as *const EcsVector;
+    let mut at: *const EcsArray =
+        ecs_get_id(world, (*value).type_0, FLECS_IDEcsArrayID_ as ecs_id_t) as *const EcsArray;
     if (*value).type_0 == FLECS_IDecs_string_tID_ {
         flecs_rest_command_lines_to_json(
             world,
@@ -4458,10 +4248,8 @@ unsafe extern "C" fn flecs_rest_command_new_session(
     mut reply: *mut ecs_http_reply_t,
 ) -> bool {
     flecs_rest_command_import(world);
-    let mut session: ecs_entity_t = ecs_shell_session_init(
-        world,
-        ::core::ptr::null::<ecs_shell_session_desc_t>(),
-    );
+    let mut session: ecs_entity_t =
+        ecs_shell_session_init(world, ::core::ptr::null::<ecs_shell_session_desc_t>());
     ecs_strbuf_append(
         &raw mut (*reply).body,
         b"{\"session\":%llu}\0" as *const u8 as *const ::core::ffi::c_char,
@@ -4475,22 +4263,16 @@ unsafe extern "C" fn flecs_rest_command_delete_session(
     mut path: *const ::core::ffi::c_char,
 ) -> bool {
     flecs_rest_command_import(world);
-    let mut remainder: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
-    let mut session: ecs_entity_t = flecs_rest_command_session(
-        world,
-        reply,
-        path,
-        &raw mut remainder,
-    );
+    let mut remainder: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    let mut session: ecs_entity_t =
+        flecs_rest_command_session(world, reply, path, &raw mut remainder);
     if session != 0 {
         ecs_delete(world, session);
         ecs_strbuf_appendstrn(
             &raw mut (*reply).body,
             b"{}\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     return true_0 != 0;
@@ -4502,16 +4284,9 @@ unsafe extern "C" fn flecs_rest_command_resource(
     mut name: *const ::core::ffi::c_char,
 ) -> bool {
     let mut size: ecs_size_t = 0 as ecs_size_t;
-    let mut content_type: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
-    let mut data: *mut ::core::ffi::c_void = ecs_shell_resource_read(
-        world,
-        session,
-        name,
-        &raw mut size,
-        &raw mut content_type,
-    );
+    let mut content_type: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    let mut data: *mut ::core::ffi::c_void =
+        ecs_shell_resource_read(world, session, name, &raw mut size, &raw mut content_type);
     if data.is_null() {
         flecs_reply_error(
             reply,
@@ -4536,15 +4311,9 @@ unsafe extern "C" fn flecs_rest_command_get(
     mut path: *const ::core::ffi::c_char,
 ) -> bool {
     flecs_rest_command_import(world);
-    let mut remainder: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
-    let mut session: ecs_entity_t = flecs_rest_command_session(
-        world,
-        reply,
-        path,
-        &raw mut remainder,
-    );
+    let mut remainder: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    let mut session: ecs_entity_t =
+        flecs_rest_command_session(world, reply, path, &raw mut remainder);
     if session == 0 {
         return true_0 != 0;
     }
@@ -4558,11 +4327,14 @@ unsafe extern "C" fn flecs_rest_command_get(
             world,
             reply,
             session,
-            remainder.offset(10 as ::core::ffi::c_int as isize)
-                as *const ::core::ffi::c_char,
+            remainder.offset(10 as ::core::ffi::c_int as isize) as *const ::core::ffi::c_char,
         );
     }
-    if strcmp(remainder, b"/history\0" as *const u8 as *const ::core::ffi::c_char) != 0 {
+    if strcmp(
+        remainder,
+        b"/history\0" as *const u8 as *const ::core::ffi::c_char,
+    ) != 0
+    {
         return false_0 != 0;
     }
     let mut offset: int32_t = 0 as int32_t;
@@ -4586,17 +4358,15 @@ unsafe extern "C" fn flecs_rest_command_get(
         b"results\0" as *const u8 as *const ::core::ffi::c_char,
         &raw mut results,
     );
-    let mut s: *const EcsCommandSession = ecs_get_id(
-        world,
-        session,
-        FLECS_IDEcsCommandSessionID_ as ecs_id_t,
-    ) as *const EcsCommandSession;
+    let mut s: *const EcsCommandSession =
+        ecs_get_id(world, session, FLECS_IDEcsCommandSessionID_ as ecs_id_t)
+            as *const EcsCommandSession;
     let mut more: bool = false_0 != 0;
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"{\"history\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_command_elems_to_json(
         world,
@@ -4609,9 +4379,8 @@ unsafe extern "C" fn flecs_rest_command_get(
         &raw mut more,
     );
     if results {
-        let mut array: *mut *mut ::core::ffi::c_char = ecs_vec_first(
-            &raw const (*s).results,
-        ) as *mut *mut ::core::ffi::c_char;
+        let mut array: *mut *mut ::core::ffi::c_char =
+            ecs_vec_first(&raw const (*s).results) as *mut *mut ::core::ffi::c_char;
         let mut i: int32_t = 0;
         let mut end: int32_t = ecs_vec_count(&raw const (*s).results);
         if limit >= 0 as int32_t && offset + limit < end {
@@ -4620,8 +4389,8 @@ unsafe extern "C" fn flecs_rest_command_get(
         ecs_strbuf_appendstrn(
             &raw mut (*reply).body,
             b", \"results\":[\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         i = offset;
         while i < end {
@@ -4665,15 +4434,9 @@ unsafe extern "C" fn flecs_rest_command_run(
     mut path: *const ::core::ffi::c_char,
 ) -> bool {
     flecs_rest_command_import(world);
-    let mut remainder: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
-    let mut session: ecs_entity_t = flecs_rest_command_session(
-        world,
-        reply,
-        path,
-        &raw mut remainder,
-    );
+    let mut remainder: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
+    let mut session: ecs_entity_t =
+        flecs_rest_command_session(world, reply, path, &raw mut remainder);
     if session == 0 {
         return true_0 != 0;
     }
@@ -4707,11 +4470,11 @@ unsafe extern "C" fn flecs_rest_command_run(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"{\"results\":[\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
-    let mut values: *const ecs_value_t = ecs_vec_first(&raw mut result.results)
-        as *const ecs_value_t;
+    let mut values: *const ecs_value_t =
+        ecs_vec_first(&raw mut result.results) as *const ecs_value_t;
     let mut i: int32_t = 0;
     let mut value_count: int32_t = ecs_vec_count(&raw mut result.results);
     i = 0 as ::core::ffi::c_int as int32_t;
@@ -4740,11 +4503,11 @@ unsafe extern "C" fn flecs_rest_command_run(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"], \"errors\":[\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
-    let mut errors: *mut *mut ::core::ffi::c_char = ecs_vec_first(&raw mut result.errors)
-        as *mut *mut ::core::ffi::c_char;
+    let mut errors: *mut *mut ::core::ffi::c_char =
+        ecs_vec_first(&raw mut result.errors) as *mut *mut ::core::ffi::c_char;
     let mut count: int32_t = ecs_vec_count(&raw mut result.errors);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
@@ -4756,22 +4519,17 @@ unsafe extern "C" fn flecs_rest_command_run(
                     .wrapping_sub(1 as usize) as int32_t,
             );
         }
-        flecs_rest_command_string(
-            world,
-            *errors.offset(i as isize),
-            &raw mut (*reply).body,
-        );
+        flecs_rest_command_string(world, *errors.offset(i as isize), &raw mut (*reply).body);
         i += 1;
     }
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"]}\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     if count != 0
-        && (value_count == 0
-            || (*values.offset((value_count - 1 as int32_t) as isize)).type_0 == 0)
+        && (value_count == 0 || (*values.offset((value_count - 1 as int32_t) as isize)).type_0 == 0)
     {
         (*reply).code = 400 as ::core::ffi::c_int;
     }
@@ -4790,9 +4548,8 @@ unsafe extern "C" fn flecs_rest_action(
     mut reply: *mut ecs_http_reply_t,
     mut path: *const ::core::ffi::c_char,
 ) -> bool {
-    let mut action: *mut ::core::ffi::c_char = (*req)
-        .path
-        .offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
+    let mut action: *mut ::core::ffi::c_char =
+        (*req).path.offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
     ecs_log_(
         2 as int32_t,
         b"/home/runner/work/flecs/flecs/src/addons/rest.c\0" as *const u8
@@ -4801,18 +4558,17 @@ unsafe extern "C" fn flecs_rest_action(
         b"rest: run action '%s'\0" as *const u8 as *const ::core::ffi::c_char,
         action,
     );
-    if strcmp(action, b"shrink_memory\0" as *const u8 as *const ::core::ffi::c_char)
-        == 0 as ::core::ffi::c_int
+    if strcmp(
+        action,
+        b"shrink_memory\0" as *const u8 as *const ::core::ffi::c_char,
+    ) == 0 as ::core::ffi::c_int
     {
         if ecs_world_get_flags(world) & EcsWorldFrameInProgress as ecs_flags32_t != 0 {
             ecs_run_post_frame(
                 world,
                 Some(
                     flecs_rest_shrink_memory
-                        as unsafe extern "C" fn(
-                            *mut ecs_world_t,
-                            *mut ::core::ffi::c_void,
-                        ) -> (),
+                        as unsafe extern "C" fn(*mut ecs_world_t, *mut ::core::ffi::c_void) -> (),
                 ),
                 NULL,
             );
@@ -4829,33 +4585,24 @@ unsafe extern "C" fn flecs_rest_action(
     }
     return true_0 != 0;
 }
-unsafe extern "C" fn flecs_rest_reply_capture(
-    mut reply: *mut ecs_http_reply_t,
-    mut ok: bool,
-) {
+unsafe extern "C" fn flecs_rest_reply_capture(mut reply: *mut ecs_http_reply_t, mut ok: bool) {
     let mut err: *mut ::core::ffi::c_char = flecs_log_capture_pop();
     if !ok {
         if !err.is_null() {
-            let mut escaped_err: *mut ::core::ffi::c_char = flecs_astresc(
-                '"' as i32 as ::core::ffi::c_char,
-                err,
-            );
+            let mut escaped_err: *mut ::core::ffi::c_char =
+                flecs_astresc('"' as i32 as ::core::ffi::c_char, err);
             flecs_reply_error(
                 reply,
                 b"%s\0" as *const u8 as *const ::core::ffi::c_char,
                 escaped_err,
             );
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )(escaped_err as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                escaped_err as *mut ::core::ffi::c_void,
+            );
         }
         (*reply).code = 400 as ::core::ffi::c_int;
     }
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(err as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(err as *mut ::core::ffi::c_void);
 }
 unsafe extern "C" fn flecs_rest_iter_to_reply(
     mut req: *const ecs_http_request_t,
@@ -4881,8 +4628,7 @@ unsafe extern "C" fn flecs_rest_iter_to_reply(
     if offset < 0 as int32_t || limit < 0 as int32_t {
         flecs_reply_error(
             reply,
-            b"invalid offset/limit parameter\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"invalid offset/limit parameter\0" as *const u8 as *const ::core::ffi::c_char,
         );
         return true_0 != 0;
     }
@@ -4947,8 +4693,7 @@ unsafe extern "C" fn flecs_rest_reply_existing_query(
     if q.is_null() {
         flecs_reply_error(
             reply,
-            b"query '%s' is not initialized\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"query '%s' is not initialized\0" as *const u8 as *const ::core::ffi::c_char,
             name,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
@@ -4965,10 +4710,8 @@ unsafe extern "C" fn flecs_rest_reply_existing_query(
     );
     flecs_log_capture_push(try_0);
     let mut ok: bool = false_0 != 0;
-    let mut vars: *const ::core::ffi::c_char = ecs_http_get_param(
-        req,
-        b"vars\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    let mut vars: *const ::core::ffi::c_char =
+        ecs_http_get_param(req, b"vars\0" as *const u8 as *const ::core::ffi::c_char);
     if !vars.is_null() {
         if ecs_query_args_parse(q, &raw mut it, vars).is_null() {
             ecs_iter_fini(&raw mut it);
@@ -4981,12 +4724,7 @@ unsafe extern "C" fn flecs_rest_reply_existing_query(
     }
     match current_block {
         11298138898191919651 => {
-            ok = flecs_rest_iter_to_reply(
-                req,
-                reply,
-                q as *mut ::core::ffi::c_void,
-                &raw mut it,
-            );
+            ok = flecs_rest_iter_to_reply(req, reply, q as *mut ::core::ffi::c_void, &raw mut it);
         }
         _ => {}
     }
@@ -4998,23 +4736,19 @@ unsafe extern "C" fn flecs_rest_get_query(
     mut req: *const ecs_http_request_t,
     mut reply: *mut ecs_http_reply_t,
 ) -> bool {
-    let mut q_name: *const ::core::ffi::c_char = ecs_http_get_param(
-        req,
-        b"name\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    let mut q_name: *const ::core::ffi::c_char =
+        ecs_http_get_param(req, b"name\0" as *const u8 as *const ::core::ffi::c_char);
     if !q_name.is_null() {
         return flecs_rest_reply_existing_query(world, req, reply, q_name);
     }
-    let mut expr: *const ::core::ffi::c_char = ecs_http_get_param(
-        req,
-        b"expr\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    let mut expr: *const ::core::ffi::c_char =
+        ecs_http_get_param(req, b"expr\0" as *const u8 as *const ::core::ffi::c_char);
     if expr.is_null() {
         ecs_strbuf_appendstrn(
             &raw mut (*reply).body,
             b"Missing parameter 'expr'\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
         return true_0 != 0;
@@ -5078,12 +4812,7 @@ unsafe extern "C" fn flecs_rest_get_query(
     let mut ok: bool = !q.is_null();
     if !q.is_null() {
         let mut it: ecs_iter_t = ecs_query_iter(world, q);
-        ok = flecs_rest_iter_to_reply(
-            req,
-            reply,
-            q as *mut ::core::ffi::c_void,
-            &raw mut it,
-        );
+        ok = flecs_rest_iter_to_reply(req, reply, q as *mut ::core::ffi::c_void, &raw mut it);
         ecs_query_fini(q);
     }
     flecs_rest_reply_capture(reply, ok);
@@ -5104,8 +4833,8 @@ unsafe extern "C" fn flecs_rest_array_append_(
     ecs_strbuf_appendstrn(
         reply,
         b"\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -5140,8 +4869,8 @@ unsafe extern "C" fn flecs_rest_gauge_append(
     ecs_strbuf_appendstrn(
         reply,
         b"\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -5151,24 +4880,24 @@ unsafe extern "C" fn flecs_rest_gauge_append(
     flecs_rest_array_append_(
         reply,
         b"avg\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 4]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 4]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         &raw const (*m).gauge.avg as *const ::core::ffi::c_float,
         t,
     );
     flecs_rest_array_append_(
         reply,
         b"min\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 4]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 4]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         &raw const (*m).gauge.min as *const ::core::ffi::c_float,
         t,
     );
     flecs_rest_array_append_(
         reply,
         b"max\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 4]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 4]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         &raw const (*m).gauge.max as *const ::core::ffi::c_float,
         t,
     );
@@ -5176,8 +4905,8 @@ unsafe extern "C" fn flecs_rest_gauge_append(
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"brief\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendstrn(reply, brief, brief_len);
         ecs_strbuf_appendch(reply, '"' as i32 as ::core::ffi::c_char);
@@ -5209,647 +4938,634 @@ unsafe extern "C" fn flecs_world_stats_to_json(
         reply,
         &raw const (*stats).entities.count,
         b"entities.count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Alive entity ids in the world\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).entities.not_alive_count,
         b"entities.not_alive_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Not alive entity ids in the world\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 34]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Not alive entity ids in the world\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 34]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).performance.fps,
         b"performance.fps\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Frames per second\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).performance.frame_time,
         b"performance.frame_time\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Time spent in frame\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).performance.system_time,
         b"performance.system_time\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Time spent on running systems in frame\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 39]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Time spent on running systems in frame\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 39]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).performance.emit_time,
         b"performance.emit_time\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Time spent on notifying observers in frame\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 43]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Time spent on notifying observers in frame\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 43]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).performance.merge_time,
         b"performance.merge_time\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Time spent on merging commands in frame\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 40]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Time spent on merging commands in frame\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 40]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).performance.rematch_time,
         b"performance.rematch_time\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Time spent on revalidating query caches in frame\0" as *const u8
             as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 49]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 49]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.add_count,
         b"commands.add_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Add commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.remove_count,
         b"commands.remove_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Remove commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.delete_count,
         b"commands.delete_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Delete commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.clear_count,
         b"commands.clear_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Clear commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.set_count,
         b"commands.set_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Set commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.ensure_count,
         b"commands.ensure_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Ensure commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.modified_count,
         b"commands.modified_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Modified commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.other_count,
         b"commands.other_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Misc commands executed\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.discard_count,
         b"commands.discard_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Commands for already deleted entities\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 38]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Commands for already deleted entities\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 38]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.batched_entity_count,
         b"commands.batched_entity_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Entities with batched commands\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).commands.batched_count,
         b"commands.batched_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Number of commands batched\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).frame.merge_count,
         b"frame.merge_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Number of merges (sync points)\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).frame.pipeline_build_count,
         b"frame.pipeline_build_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Pipeline rebuilds (happen when systems become active/enabled)\0" as *const u8
             as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 62]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 62]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).frame.systems_ran,
         b"frame.systems_ran\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Systems ran in frame\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).frame.observers_ran,
         b"frame.observers_ran\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Number of times an observer was invoked in frame\0" as *const u8
             as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 49]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 49]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).frame.event_emit_count,
         b"frame.event_emit_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Events emitted in frame\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).frame.rematch_count,
         b"frame.rematch_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Number of query cache revalidations\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 36]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Number of query cache revalidations\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 36]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).tables.count,
         b"tables.count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Tables in the world (including empty)\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 38]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Tables in the world (including empty)\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 38]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).tables.empty_count,
         b"tables.empty_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Empty tables in the world\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).tables.create_count,
         b"tables.create_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Number of new tables created\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 29]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 29]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).tables.delete_count,
         b"tables.delete_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Number of tables deleted\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).components.tag_count,
         b"components.tag_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Tag ids in use\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).components.component_count,
         b"components.component_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Component ids in use\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).components.pair_count,
         b"components.pair_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Pair ids in use\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).components.type_count,
         b"components.type_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Registered component types\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).components.create_count,
         b"components.create_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Number of new component, tag and pair ids created\0" as *const u8
             as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 50]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 50]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).components.delete_count,
         b"components.delete_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Number of component, pair and tag ids deleted\0" as *const u8
             as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 46]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 46]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).queries.query_count,
         b"queries.query_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Queries in the world\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).queries.observer_count,
         b"queries.observer_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Observers in the world\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).queries.system_count,
         b"queries.system_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Systems in the world\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).memory.alloc_count,
         b"memory.alloc_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Allocations by OS API\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).memory.realloc_count,
         b"memory.realloc_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Reallocs by OS API\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).memory.free_count,
         b"memory.free_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Frees by OS API\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).memory.outstanding_alloc_count,
         b"memory.outstanding_alloc_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Outstanding allocations by OS API\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 34]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Outstanding allocations by OS API\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 34]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).memory.block_alloc_count,
         b"memory.block_alloc_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Blocks allocated by block allocators\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 37]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Blocks allocated by block allocators\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 37]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).memory.block_free_count,
         b"memory.block_free_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Blocks freed by block allocators\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 33]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 33]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).memory.block_outstanding_alloc_count,
-        b"memory.block_outstanding_alloc_count\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 37]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"memory.block_outstanding_alloc_count\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 37]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Outstanding block allocations\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).memory.stack_alloc_count,
         b"memory.stack_alloc_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Pages allocated by stack allocators\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 36]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Pages allocated by stack allocators\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 36]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).memory.stack_free_count,
         b"memory.stack_free_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 24]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Pages freed by stack allocators\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 32]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 32]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         reply,
         &raw const (*stats).memory.stack_outstanding_alloc_count,
-        b"memory.stack_outstanding_alloc_count\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 37]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"memory.stack_outstanding_alloc_count\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 37]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Outstanding page allocations\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 29]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 29]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.request_received_count,
         b"http.request_received_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 28]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 28]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Received requests\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.request_invalid_count,
         b"http.request_invalid_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 27]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Received invalid requests\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.request_handled_ok_count,
         b"http.request_handled_ok_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Requests handled successfully\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.request_handled_error_count,
         b"http.request_handled_error_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 33]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 33]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Requests handled with error code\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 33]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 33]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.request_not_handled_count,
         b"http.request_not_handled_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 31]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
-        b"Requests not handled (unknown endpoint)\0" as *const u8
-            as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 40]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        b"Requests not handled (unknown endpoint)\0" as *const u8 as *const ::core::ffi::c_char,
+        (::core::mem::size_of::<[::core::ffi::c_char; 40]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.request_preflight_count,
         b"http.request_preflight_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 29]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 29]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Preflight requests received\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 28]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 28]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.send_ok_count,
         b"http.send_ok_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Successful replies\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.send_error_count,
         b"http.send_error_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 22]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Unsuccessful replies\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).http.busy_count,
         b"http.busy_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).t,
         b"Dropped requests due to full send queue (503)\0" as *const u8
             as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 46]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 46]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_pop(reply, b"}\0" as *const u8 as *const ::core::ffi::c_char);
 }
@@ -5867,8 +5583,8 @@ unsafe extern "C" fn flecs_system_stats_to_json(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"name\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_get_path_w_sep_buf(
         world,
@@ -5884,8 +5600,8 @@ unsafe extern "C" fn flecs_system_stats_to_json(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"disabled\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendstr(
         reply,
@@ -5900,35 +5616,35 @@ unsafe extern "C" fn flecs_system_stats_to_json(
             reply,
             &raw const (*stats).query.matched_table_count,
             b"matched_table_count\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
             (*stats).query.t,
             b"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         flecs_rest_gauge_append(
             reply,
             &raw const (*stats).query.matched_entity_count,
             b"matched_entity_count\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 21]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
             (*stats).query.t,
             b"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     flecs_rest_counter_append(
         reply,
         &raw const (*stats).time_spent,
         b"time_spent\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*stats).query.t,
         b"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_pop(reply, b"}\0" as *const u8 as *const ::core::ffi::c_char);
 }
@@ -5945,38 +5661,38 @@ unsafe extern "C" fn flecs_sync_stats_to_json(
     ecs_strbuf_list_appendstrn(
         &raw mut (*reply).body,
         b"\"multi_threaded\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendbool(&raw mut (*reply).body, (*stats).multi_threaded);
     ecs_strbuf_list_appendstrn(
         &raw mut (*reply).body,
         b"\"immediate\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendbool(&raw mut (*reply).body, (*stats).immediate);
     flecs_rest_gauge_append(
         &raw mut (*reply).body,
         &raw const (*stats).time_spent,
         b"time_spent\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*pstats).t,
         b"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_gauge_append(
         &raw mut (*reply).body,
         &raw const (*stats).commands_enqueued,
         b"commands_enqueued\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
         (*pstats).t,
         b"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 1]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_pop(
         &raw mut (*reply).body,
@@ -6003,12 +5719,11 @@ unsafe extern "C" fn flecs_all_systems_stats_to_json(
     if !stats.is_null() {
         let mut it: ecs_map_iter_t = ecs_map_iter(&raw const (*stats).stats);
         while ecs_map_next(&raw mut it) {
-            let mut id: ecs_entity_t = *it.res.offset(0 as ::core::ffi::c_int as isize)
-                as ecs_entity_t;
-            let mut sys_stats: *mut ecs_system_stats_t = *it
-                .res
-                .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-                as *mut ::core::ffi::c_void as *mut ecs_system_stats_t;
+            let mut id: ecs_entity_t =
+                *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_entity_t;
+            let mut sys_stats: *mut ecs_system_stats_t =
+                *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                    as *mut ::core::ffi::c_void as *mut ecs_system_stats_t;
             if !ecs_is_alive(world, id) {
                 continue;
             }
@@ -6027,29 +5742,26 @@ unsafe extern "C" fn flecs_pipeline_stats_to_json(
     mut reply: *mut ecs_http_reply_t,
     mut period: ecs_entity_t,
 ) {
-    let mut pstats: *mut ecs_pipeline_stats_t = ::core::ptr::null_mut::<
-        ecs_pipeline_stats_t,
-    >();
+    let mut pstats: *mut ecs_pipeline_stats_t = ::core::ptr::null_mut::<ecs_pipeline_stats_t>();
     let mut p: *const EcsPipeline = ::core::ptr::null::<EcsPipeline>();
     let mut ops: *mut ecs_pipeline_op_t = ::core::ptr::null_mut::<ecs_pipeline_op_t>();
-    let mut systems: *mut *mut ecs_system_t = ::core::ptr::null_mut::<
-        *mut ecs_system_t,
-    >();
+    let mut systems: *mut *mut ecs_system_t = ::core::ptr::null_mut::<*mut ecs_system_t>();
     let mut syncs: *mut ecs_sync_stats_t = ::core::ptr::null_mut::<ecs_sync_stats_t>();
     let mut s: int32_t = 0;
     let mut o: int32_t = 0;
     let mut op_count: int32_t = 0;
-    let mut pipeline_name: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
+    let mut pipeline_name: *mut ::core::ffi::c_char =
+        ::core::ptr::null_mut::<::core::ffi::c_char>();
     flecs_rest_string_param(
         req,
         b"name\0" as *const u8 as *const ::core::ffi::c_char,
         &raw mut pipeline_name,
     );
     if pipeline_name.is_null()
-        || strcmp(pipeline_name, b"all\0" as *const u8 as *const ::core::ffi::c_char)
-            == 0
+        || strcmp(
+            pipeline_name,
+            b"all\0" as *const u8 as *const ::core::ffi::c_char,
+        ) == 0
     {
         flecs_all_systems_stats_to_json(world, reply, period);
         return;
@@ -6082,25 +5794,22 @@ unsafe extern "C" fn flecs_pipeline_stats_to_json(
         pstats = ecs_map_get_deref_(&raw const (*stats).stats, e as ecs_map_key_t)
             as *mut ecs_pipeline_stats_t;
         if !pstats.is_null() {
-            p = ecs_get_id(world, e, FLECS_IDEcsPipelineID_ as ecs_id_t)
-                as *const EcsPipeline;
+            p = ecs_get_id(world, e, FLECS_IDEcsPipelineID_ as ecs_id_t) as *const EcsPipeline;
             ecs_strbuf_list_push(
                 &raw mut (*reply).body,
                 b"[\0" as *const u8 as *const ::core::ffi::c_char,
                 b",\0" as *const u8 as *const ::core::ffi::c_char,
             );
             ops = ecs_vec_first(&raw mut (*(*p).state).ops) as *mut ecs_pipeline_op_t;
-            systems = ecs_vec_first(&raw mut (*(*p).state).systems)
-                as *mut *mut ecs_system_t;
-            syncs = ecs_vec_first(&raw mut (*pstats).sync_points)
-                as *mut ecs_sync_stats_t;
+            systems = ecs_vec_first(&raw mut (*(*p).state).systems) as *mut *mut ecs_system_t;
+            syncs = ecs_vec_first(&raw mut (*pstats).sync_points) as *mut ecs_sync_stats_t;
             s = 0;
             o = 0;
             op_count = ecs_vec_count(&raw mut (*(*p).state).ops);
             o = 0 as ::core::ffi::c_int as int32_t;
             while o < op_count {
-                let mut op: *mut ecs_pipeline_op_t = ops.offset(o as isize)
-                    as *mut ecs_pipeline_op_t;
+                let mut op: *mut ecs_pipeline_op_t =
+                    ops.offset(o as isize) as *mut ecs_pipeline_op_t;
                 s = (*op).offset;
                 while s < (*op).offset + (*op).count {
                     let mut system_data: *mut ecs_system_t = *systems.offset(s as isize);
@@ -6109,7 +5818,8 @@ unsafe extern "C" fn flecs_pipeline_stats_to_json(
                         let mut sys_stats: *mut ecs_system_stats_t = ecs_map_get_deref_(
                             &raw const (*system_stats).stats,
                             system as ecs_map_key_t,
-                        ) as *mut ecs_system_stats_t;
+                        )
+                            as *mut ecs_system_stats_t;
                         ecs_strbuf_list_next(&raw mut (*reply).body);
                         flecs_system_stats_to_json(
                             world,
@@ -6138,8 +5848,8 @@ unsafe extern "C" fn flecs_pipeline_stats_to_json(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"[]\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
 }
 unsafe extern "C" fn flecs_rest_get_stats(
@@ -6150,23 +5860,19 @@ unsafe extern "C" fn flecs_rest_get_stats(
     if FLECS_IDFlecsStatsID_ == 0 || !ecs_is_alive(world, FLECS_IDFlecsStatsID_) {
         flecs_reply_error(
             reply,
-            b"bad request (stats module not imported)\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"bad request (stats module not imported)\0" as *const u8 as *const ::core::ffi::c_char,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
         return false_0 != 0;
     }
-    let mut period_str: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
+    let mut period_str: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     flecs_rest_string_param(
         req,
         b"period\0" as *const u8 as *const ::core::ffi::c_char,
         &raw mut period_str,
     );
-    let mut category: *mut ::core::ffi::c_char = (*req)
-        .path
-        .offset(6 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
+    let mut category: *mut ::core::ffi::c_char =
+        (*req).path.offset(6 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
     let mut period: ecs_entity_t = EcsPeriod1s;
     if !period_str.is_null() {
         let mut period_name: *mut ::core::ffi::c_char = flecs_asprintf(
@@ -6174,22 +5880,23 @@ unsafe extern "C" fn flecs_rest_get_stats(
             period_str,
         );
         period = ecs_lookup_child(world, FLECS_IDFlecsStatsID_, period_name);
-        ecs_os_api
-            .free_
-            .expect(
-                "non-null function pointer",
-            )(period_name as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(
+            period_name as *mut ::core::ffi::c_void,
+        );
         if period == 0 {
             flecs_reply_error(
                 reply,
-                b"bad request (invalid period string)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"bad request (invalid period string)\0" as *const u8 as *const ::core::ffi::c_char,
             );
             (*reply).code = 400 as ::core::ffi::c_int;
             return false_0 != 0;
         }
     }
-    if strcmp(category, b"world\0" as *const u8 as *const ::core::ffi::c_char) == 0 {
+    if strcmp(
+        category,
+        b"world\0" as *const u8 as *const ::core::ffi::c_char,
+    ) == 0
+    {
         let mut stats: *const EcsWorldStats = ecs_get_id(
             world,
             EcsWorld,
@@ -6199,16 +5906,17 @@ unsafe extern "C" fn flecs_rest_get_stats(
         ) as *const EcsWorldStats;
         flecs_world_stats_to_json(&raw mut (*reply).body, stats);
         return true_0 != 0;
-    } else if strcmp(category, b"pipeline\0" as *const u8 as *const ::core::ffi::c_char)
-        == 0
+    } else if strcmp(
+        category,
+        b"pipeline\0" as *const u8 as *const ::core::ffi::c_char,
+    ) == 0
     {
         flecs_pipeline_stats_to_json(world, req, reply, period);
         return true_0 != 0;
     } else {
         flecs_reply_error(
             reply,
-            b"bad request (unsupported category)\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"bad request (unsupported category)\0" as *const u8 as *const ::core::ffi::c_char,
         );
         (*reply).code = 400 as ::core::ffi::c_int;
         return false_0 != 0;
@@ -6224,22 +5932,22 @@ unsafe extern "C" fn flecs_rest_append_type_hook(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendstr(reply, name);
     ecs_strbuf_appendstrn(
         reply,
         b"\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 3]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     if flags & illegal_flag != 0 {
         ecs_strbuf_appendstrn(
             reply,
             b"null\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 5]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 5]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else {
         ecs_strbuf_appendbool(reply, has_hook);
@@ -6266,8 +5974,8 @@ unsafe extern "C" fn flecs_rest_append_component_memory(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"memory\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -6277,8 +5985,8 @@ unsafe extern "C" fn flecs_rest_append_component_memory(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"component_index\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_ptr_to_json_buf(
         world,
@@ -6292,8 +6000,8 @@ unsafe extern "C" fn flecs_rest_append_component_memory(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"storage\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_append(
         reply,
@@ -6310,8 +6018,8 @@ unsafe extern "C" fn flecs_rest_append_component_traits(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"traits\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -6322,161 +6030,160 @@ unsafe extern "C" fn flecs_rest_append_component_traits(
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnDelete,Remove)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnDeleteDelete as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnDelete,Delete)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 20]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnDeletePanic as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnDelete,Panic)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 19]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnDeleteTargetRemove as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnDeleteTarget,Remove)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnDeleteTargetDelete as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnDeleteTarget,Delete)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnDeleteTargetPanic as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnDeleteTarget,Panic)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 25]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnInstantiateCopy as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnInstantiate,Copy)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnInstantiateInherit as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"(OnInstantiate,Inherit)\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 26]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOnInstantiateDontInherit as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
-            b"\"(OnInstantiate,DontInherit)\"\0" as *const u8
-                as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            b"\"(OnInstantiate,DontInherit)\"\0" as *const u8 as *const ::core::ffi::c_char,
+            (::core::mem::size_of::<[::core::ffi::c_char; 30]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdExclusive as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"Exclusive\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdTraversable as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"Traversable\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags as ecs_entity_t & EcsPairIsTag != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"PairIsTag\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdWith as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"With\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdCanToggle as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"CanToggle\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdIsTransitive as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"IsTransitive\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdInheritable as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"Inheritable\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdSparse as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"Sparse\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdDontFragment as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"DontFragment\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdOrderedChildren as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"OrderedChildren\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     if flags & EcsIdSingleton as ecs_flags32_t != 0 {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"Singleton\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     ecs_strbuf_list_pop(reply, b"]\0" as *const u8 as *const ::core::ffi::c_char);
@@ -6490,8 +6197,8 @@ unsafe extern "C" fn flecs_rest_append_component(
     ecs_strbuf_appendstrn(
         reply,
         b"\n\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -6501,19 +6208,17 @@ unsafe extern "C" fn flecs_rest_append_component(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"name\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     let mut str: *mut ::core::ffi::c_char = ecs_id_str(world, (*cr).id);
     flecs_json_string_escape(reply, str);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(str as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(str as *mut ::core::ffi::c_void);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"tables\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -6534,9 +6239,7 @@ unsafe extern "C" fn flecs_rest_append_component(
         &raw mut it,
         EcsTableNotEmpty as ecs_flags32_t,
     );
-    let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<
-        ecs_table_cache_elem_t,
-    >();
+    let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<ecs_table_cache_elem_t>();
     loop {
         elem = flecs_table_cache_next(&raw mut it);
         if elem.is_null() {
@@ -6551,23 +6254,23 @@ unsafe extern "C" fn flecs_rest_append_component(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"entity_count\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, entity_count as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"entity_size\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 15]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, entity_size as int64_t);
     if !(*cr).type_info.is_null() {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"type\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_list_push(
             reply,
@@ -6577,15 +6280,15 @@ unsafe extern "C" fn flecs_rest_append_component(
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"size\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendint(reply, (*(*cr).type_info).size as int64_t);
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"alignment\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendint(reply, (*(*cr).type_info).alignment as int64_t);
         let mut hooks: ecs_type_hooks_t = (*(*cr).type_info).hooks;
@@ -6635,29 +6338,29 @@ unsafe extern "C" fn flecs_rest_append_component(
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"on_add\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendbool(reply, (*(*cr).type_info).hooks.on_add.is_some());
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"on_set\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendbool(reply, (*(*cr).type_info).hooks.on_set.is_some());
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"on_remove\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendbool(reply, (*(*cr).type_info).hooks.on_remove.is_some());
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"on_replace\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendbool(reply, (*(*cr).type_info).hooks.on_replace.is_some());
         ecs_strbuf_list_pop(reply, b"}\0" as *const u8 as *const ::core::ffi::c_char);
@@ -6669,8 +6372,8 @@ unsafe extern "C" fn flecs_rest_append_component(
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"sparse\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_list_push(
             reply,
@@ -6680,15 +6383,15 @@ unsafe extern "C" fn flecs_rest_append_component(
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"count\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendint(reply, count as int64_t);
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"entities\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_list_push(
             reply,
@@ -6727,9 +6430,7 @@ unsafe extern "C" fn flecs_rest_get_components(
     );
     let mut _i: int32_t = 0 as int32_t;
     while _i < FLECS_HI_ID_RECORD_ID as int32_t {
-        let mut cr: *mut ecs_component_record_t = *(*world)
-            .id_index_lo
-            .offset(_i as isize);
+        let mut cr: *mut ecs_component_record_t = *(*world).id_index_lo.offset(_i as isize);
         if !cr.is_null() {
             flecs_rest_append_component(world, cr, &raw mut (*reply).body);
         }
@@ -6737,10 +6438,9 @@ unsafe extern "C" fn flecs_rest_get_components(
     }
     let mut _it: ecs_map_iter_t = ecs_map_iter(&raw mut (*world).id_index_hi);
     while ecs_map_next(&raw mut _it) {
-        let mut cr_0: *mut ecs_component_record_t = *_it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
+        let mut cr_0: *mut ecs_component_record_t =
+            *_it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
         flecs_rest_append_component(world, cr_0, &raw mut (*reply).body);
     }
     ecs_strbuf_list_pop(
@@ -6772,8 +6472,8 @@ unsafe extern "C" fn flecs_rest_append_query_memory(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"memory\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_ptr_to_json_buf(
         world,
@@ -6792,8 +6492,8 @@ unsafe extern "C" fn flecs_rest_append_query(
     ecs_strbuf_appendstrn(
         reply,
         b"\n\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -6803,8 +6503,8 @@ unsafe extern "C" fn flecs_rest_append_query(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"name\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     let mut str: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
         world,
@@ -6814,42 +6514,40 @@ unsafe extern "C" fn flecs_rest_append_query(
         ::core::ptr::null::<::core::ffi::c_char>(),
     );
     flecs_json_string_escape(reply, str);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(str as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(str as *mut ::core::ffi::c_void);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"kind\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     if ecs_has_id(world, entity, EcsSystem as ecs_id_t) {
         ecs_strbuf_appendstrn(
             reply,
             b"\"System\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else if ecs_has_id(world, entity, EcsObserver as ecs_id_t) {
         ecs_strbuf_appendstrn(
             reply,
             b"\"Observer\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else {
         ecs_strbuf_appendstrn(
             reply,
             b"\"Query\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"batched\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     let mut batched: bool = false_0 != 0;
     if (*query).flags & EcsQueryHasTableThisVar as ecs_flags32_t != 0
@@ -6859,67 +6557,66 @@ unsafe extern "C" fn flecs_rest_append_query(
         ecs_strbuf_appendstrn(
             reply,
             b"true\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 5]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 5]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else {
         ecs_strbuf_appendstrn(
             reply,
             b"false\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 6]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 6]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     let mut it: ecs_iter_t = ecs_query_iter(world, query);
-    it.flags = (it.flags as ::core::ffi::c_uint | EcsIterMatchEmptyTables)
-        as ecs_flags32_t;
+    it.flags = (it.flags as ::core::ffi::c_uint | EcsIterMatchEmptyTables) as ecs_flags32_t;
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"eval_mode\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     if it.flags & EcsIterTrivialCached as ecs_flags32_t != 0 {
         ecs_strbuf_appendstrn(
             reply,
             b"\"TrivialCached\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else if it.flags & EcsIterCached as ecs_flags32_t != 0 {
         ecs_strbuf_appendstrn(
             reply,
             b"\"Cached\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else if it.flags & EcsIterTrivialSearch as ecs_flags32_t != 0 {
         ecs_strbuf_appendstrn(
             reply,
             b"\"TrivialUncached\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 18]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else if (*query).term_count == 0 {
         ecs_strbuf_appendstrn(
             reply,
             b"\"Noop\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     } else {
         ecs_strbuf_appendstrn(
             reply,
             b"\"Plan\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
     }
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"cache_kind\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     match (*query).cache_kind as ::core::ffi::c_uint {
         0 => {
@@ -6983,61 +6680,59 @@ unsafe extern "C" fn flecs_rest_append_query(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"eval_time\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendflt(reply, eval_time, '"' as i32 as ::core::ffi::c_char);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"eval_count\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, (*query).eval_count as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"results\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, results as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"count\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, count as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"empty_tables\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, empty_tables as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"count\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, count as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"expr\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     let mut expr: *mut ::core::ffi::c_char = ecs_query_str(query);
     flecs_json_string_escape(reply, expr);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(expr as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(expr as *mut ::core::ffi::c_void);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"plan_size\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(
         reply,
@@ -7047,26 +6742,24 @@ unsafe extern "C" fn flecs_rest_append_query(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"plan\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_string_escape(reply, plan);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(plan as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(plan as *mut ::core::ffi::c_void);
     let mut cache_query: *const ecs_query_t = ecs_query_get_cache_query(query);
     if !cache_query.is_null() {
         ecs_strbuf_list_appendstrn(
             reply,
             b"\"cache_plan\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         let mut cache_plan: *mut ::core::ffi::c_char = ecs_query_plan(cache_query);
         flecs_json_string_escape(reply, cache_plan);
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(cache_plan as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(
+            cache_plan as *mut ::core::ffi::c_void,
+        );
     }
     flecs_rest_append_query_memory(world, query, reply);
     ecs_strbuf_list_pop(reply, b"}\0" as *const u8 as *const ::core::ffi::c_char);
@@ -7095,8 +6788,8 @@ unsafe extern "C" fn flecs_rest_get_queries(
         ) as *mut EcsPoly;
         let mut i: int32_t = 0 as int32_t;
         while i < it.count {
-            let mut query: *mut ecs_query_t = (*queries.offset(i as isize)).poly
-                as *mut ecs_query_t;
+            let mut query: *mut ecs_query_t =
+                (*queries.offset(i as isize)).poly as *mut ecs_query_t;
             if !query.is_null() {
                 if query.is_null() {
                     ecs_assert_log_(
@@ -7110,7 +6803,8 @@ unsafe extern "C" fn flecs_rest_get_queries(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label: {
-                    if !query.is_null() {} else {
+                    if !query.is_null() {
+                    } else {
                         __assert_fail(
                             b"query != ((void*)0)\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -7123,8 +6817,7 @@ unsafe extern "C" fn flecs_rest_get_queries(
                     }
                 };
                 let mut hdr: *const ecs_header_t = query as *const ecs_header_t;
-                let mut type_name: *const ::core::ffi::c_char = (*(*hdr).mixins)
-                    .type_name;
+                let mut type_name: *const ::core::ffi::c_char = (*(*hdr).mixins).type_name;
                 if !((*hdr).type_0 == 0x65637375 as int32_t) {
                     ecs_assert_log_(
                         2 as int32_t,
@@ -7139,7 +6832,8 @@ unsafe extern "C" fn flecs_rest_get_queries(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_0: {
-                    if (*hdr).type_0 == 0x65637375 as int32_t {} else {
+                    if (*hdr).type_0 == 0x65637375 as int32_t {
+                    } else {
                         __assert_fail(
                             b"hdr->type == (0x65637375)\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -7175,8 +6869,8 @@ unsafe extern "C" fn flecs_rest_get_queries(
         ) as *mut EcsPoly;
         let mut i_0: int32_t = 0 as int32_t;
         while i_0 < it_0.count {
-            let mut observer: *mut ecs_observer_t = (*observers.offset(i_0 as isize))
-                .poly as *mut ecs_observer_t;
+            let mut observer: *mut ecs_observer_t =
+                (*observers.offset(i_0 as isize)).poly as *mut ecs_observer_t;
             if !(observer.is_null() || (*observer).query.is_null()) {
                 if observer.is_null() {
                     ecs_assert_log_(
@@ -7190,7 +6884,8 @@ unsafe extern "C" fn flecs_rest_get_queries(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_1: {
-                    if !observer.is_null() {} else {
+                    if !observer.is_null() {
+                    } else {
                         __assert_fail(
                             b"observer != ((void*)0)\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -7203,8 +6898,7 @@ unsafe extern "C" fn flecs_rest_get_queries(
                     }
                 };
                 let mut hdr_0: *const ecs_header_t = observer as *const ecs_header_t;
-                let mut type_name_0: *const ::core::ffi::c_char = (*(*hdr_0).mixins)
-                    .type_name;
+                let mut type_name_0: *const ::core::ffi::c_char = (*(*hdr_0).mixins).type_name;
                 if !((*hdr_0).type_0 == 0x65637362 as int32_t) {
                     ecs_assert_log_(
                         2 as int32_t,
@@ -7219,7 +6913,8 @@ unsafe extern "C" fn flecs_rest_get_queries(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_2: {
-                    if (*hdr_0).type_0 == 0x65637362 as int32_t {} else {
+                    if (*hdr_0).type_0 == 0x65637362 as int32_t {
+                    } else {
                         __assert_fail(
                             b"hdr->type == (0x65637362)\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -7263,14 +6958,9 @@ unsafe extern "C" fn flecs_rest_reply_table_append_type(
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         ecs_strbuf_list_next(reply);
-        let mut idstr: *mut ::core::ffi::c_char = ecs_id_str(
-            world,
-            *ids.offset(i as isize),
-        );
+        let mut idstr: *mut ::core::ffi::c_char = ecs_id_str(world, *ids.offset(i as isize));
         flecs_json_string_escape(reply, idstr);
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(idstr as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(idstr as *mut ::core::ffi::c_void);
         i += 1;
     }
     ecs_strbuf_list_pop(reply, b"]\0" as *const u8 as *const ::core::ffi::c_char);
@@ -7308,8 +6998,8 @@ unsafe extern "C" fn flecs_rest_reply_table_append_memory(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"memory\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 10]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -7319,8 +7009,8 @@ unsafe extern "C" fn flecs_rest_reply_table_append_memory(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"table\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_ptr_to_json_buf(
         world,
@@ -7331,8 +7021,8 @@ unsafe extern "C" fn flecs_rest_reply_table_append_memory(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"components\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_ptr_to_json_buf(
         world,
@@ -7351,8 +7041,8 @@ unsafe extern "C" fn flecs_rest_reply_table_append(
     ecs_strbuf_appendstrn(
         reply,
         b"\n\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_list_push(
         reply,
@@ -7362,29 +7052,29 @@ unsafe extern "C" fn flecs_rest_reply_table_append(
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"id\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 6]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 6]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, (*table).id as uint32_t as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"type\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_rest_reply_table_append_type(world, reply, table);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"count\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, ecs_table_count(table) as int64_t);
     ecs_strbuf_list_appendstrn(
         reply,
         b"\"size\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(reply, ecs_table_size(table) as int64_t);
     flecs_rest_reply_table_append_memory(world, reply, table);
@@ -7450,29 +7140,23 @@ unsafe extern "C" fn flecs_rest_cmd_has_id(mut cmd: *const ecs_cmd_t) -> bool {
         _ => return true_0 != 0,
     };
 }
-unsafe extern "C" fn flecs_rest_server_garbage_collect_all(
-    mut impl_0: *mut ecs_rest_ctx_t,
-) {
+unsafe extern "C" fn flecs_rest_server_garbage_collect_all(mut impl_0: *mut ecs_rest_ctx_t) {
     let mut it: ecs_map_iter_t = ecs_map_iter(&raw mut (*impl_0).cmd_captures);
     while ecs_map_next(&raw mut it) {
-        let mut capture: *mut ecs_rest_cmd_capture_t = *it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_rest_cmd_capture_t;
+        let mut capture: *mut ecs_rest_cmd_capture_t =
+            *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_rest_cmd_capture_t;
         let mut i: int32_t = 0;
         let mut count: int32_t = ecs_vec_count(&raw mut (*capture).syncs);
-        let mut syncs: *mut ecs_rest_cmd_sync_capture_t = ecs_vec_first(
-            &raw mut (*capture).syncs,
-        ) as *mut ecs_rest_cmd_sync_capture_t;
+        let mut syncs: *mut ecs_rest_cmd_sync_capture_t =
+            ecs_vec_first(&raw mut (*capture).syncs) as *mut ecs_rest_cmd_sync_capture_t;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < count {
-            let mut sync: *mut ecs_rest_cmd_sync_capture_t = syncs.offset(i as isize)
-                as *mut ecs_rest_cmd_sync_capture_t;
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )((*sync).cmds as *mut ::core::ffi::c_void);
+            let mut sync: *mut ecs_rest_cmd_sync_capture_t =
+                syncs.offset(i as isize) as *mut ecs_rest_cmd_sync_capture_t;
+            ecs_os_api.free_.expect("non-null function pointer")(
+                (*sync).cmds as *mut ::core::ffi::c_void,
+            );
             i += 1;
         }
         ecs_vec_fini(
@@ -7480,9 +7164,7 @@ unsafe extern "C" fn flecs_rest_server_garbage_collect_all(
             &raw mut (*capture).syncs,
             ::core::mem::size_of::<ecs_rest_cmd_sync_capture_t>() as ecs_size_t,
         );
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(capture as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(capture as *mut ::core::ffi::c_void);
     }
     ecs_map_fini(&raw mut (*impl_0).cmd_captures);
 }
@@ -7503,28 +7185,24 @@ unsafe extern "C" fn flecs_rest_server_garbage_collect(
             flecs_signed_int64_t__ != 0,
             false_0 != 0,
             *it.res.offset(0 as ::core::ffi::c_int as isize),
-            b"illegal conversion from value (((&it)->res[0])) to type int64_t\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"illegal conversion from value (((&it)->res[0])) to type int64_t\0" as *const u8
+                as *const ::core::ffi::c_char,
         ) as int64_t;
         if (*wi).frame_count_total - frame > FLECS_REST_COMMAND_RETAIN_COUNT as int64_t {
-            let mut capture: *mut ecs_rest_cmd_capture_t = *it
-                .res
-                .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-                as *mut ::core::ffi::c_void as *mut ecs_rest_cmd_capture_t;
+            let mut capture: *mut ecs_rest_cmd_capture_t =
+                *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                    as *mut ::core::ffi::c_void as *mut ecs_rest_cmd_capture_t;
             let mut i: int32_t = 0;
             let mut count: int32_t = ecs_vec_count(&raw mut (*capture).syncs);
-            let mut syncs: *mut ecs_rest_cmd_sync_capture_t = ecs_vec_first(
-                &raw mut (*capture).syncs,
-            ) as *mut ecs_rest_cmd_sync_capture_t;
+            let mut syncs: *mut ecs_rest_cmd_sync_capture_t =
+                ecs_vec_first(&raw mut (*capture).syncs) as *mut ecs_rest_cmd_sync_capture_t;
             i = 0 as ::core::ffi::c_int as int32_t;
             while i < count {
-                let mut sync: *mut ecs_rest_cmd_sync_capture_t = syncs.offset(i as isize)
-                    as *mut ecs_rest_cmd_sync_capture_t;
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )((*sync).cmds as *mut ::core::ffi::c_void);
+                let mut sync: *mut ecs_rest_cmd_sync_capture_t =
+                    syncs.offset(i as isize) as *mut ecs_rest_cmd_sync_capture_t;
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    (*sync).cmds as *mut ::core::ffi::c_void,
+                );
                 i += 1;
             }
             ecs_vec_fini(
@@ -7532,11 +7210,9 @@ unsafe extern "C" fn flecs_rest_server_garbage_collect(
                 &raw mut (*capture).syncs,
                 ::core::mem::size_of::<ecs_rest_cmd_sync_capture_t>() as ecs_size_t,
             );
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )(capture as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                capture as *mut ::core::ffi::c_void,
+            );
             ecs_vec_init_if(
                 &raw mut removed_frames,
                 ::core::mem::size_of::<int64_t>() as ecs_size_t,
@@ -7552,8 +7228,7 @@ unsafe extern "C" fn flecs_rest_server_garbage_collect(
     let mut i_0: int32_t = 0;
     let mut count_0: int32_t = ecs_vec_count(&raw mut removed_frames);
     if count_0 != 0 {
-        let mut frames: *mut int64_t = ecs_vec_first(&raw mut removed_frames)
-            as *mut int64_t;
+        let mut frames: *mut int64_t = ecs_vec_first(&raw mut removed_frames) as *mut int64_t;
         if count_0 != 0 {
             i_0 = 0 as ::core::ffi::c_int as int32_t;
             while i_0 < count_0 {
@@ -7564,8 +7239,8 @@ unsafe extern "C" fn flecs_rest_server_garbage_collect(
                         flecs_signed_uint64_t__ != 0,
                         *frames.offset(i_0 as isize) < 0 as int64_t,
                         *frames.offset(i_0 as isize) as uint64_t,
-                        b"illegal conversion from value (frames[i]) to type uint64_t\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"illegal conversion from value (frames[i]) to type uint64_t\0" as *const u8
+                            as *const ::core::ffi::c_char,
                     ),
                 );
                 i_0 += 1;
@@ -7591,41 +7266,39 @@ unsafe extern "C" fn flecs_rest_cmd_to_json(
     ecs_strbuf_list_appendstrn(
         buf,
         b"\"kind\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendstr(buf, flecs_rest_cmd_kind_to_str((*cmd).kind));
     ecs_strbuf_appendstrn(
         buf,
         b"\"\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     if flecs_rest_cmd_has_id(cmd) {
         ecs_strbuf_list_appendstrn(
             buf,
             b"\"id\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 7]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         let mut idstr: *mut ::core::ffi::c_char = ecs_id_str(world, (*cmd).id);
         ecs_strbuf_appendstr(buf, idstr);
         ecs_strbuf_appendstrn(
             buf,
             b"\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(idstr as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(idstr as *mut ::core::ffi::c_void);
     }
     if (*cmd).system != 0 {
         ecs_strbuf_list_appendstrn(
             buf,
             b"\"system\":\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         let mut sysstr: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
             world,
@@ -7638,12 +7311,10 @@ unsafe extern "C" fn flecs_rest_cmd_to_json(
         ecs_strbuf_appendstrn(
             buf,
             b"\"\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(sysstr as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(sysstr as *mut ::core::ffi::c_void);
     }
     if !((*cmd).kind as ::core::ffi::c_uint
         == EcsCmdBulkNew as ::core::ffi::c_int as ::core::ffi::c_uint)
@@ -7672,11 +7343,9 @@ unsafe extern "C" fn flecs_rest_cmd_to_json(
                     (::core::mem::size_of::<[::core::ffi::c_char; 2]>() as usize)
                         .wrapping_sub(1 as usize) as int32_t,
                 );
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(path as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    path as *mut ::core::ffi::c_void,
+                );
                 ecs_strbuf_list_appendstrn(
                     buf,
                     b"\"is_alive\":\"\0" as *const u8 as *const ::core::ffi::c_char,
@@ -7735,7 +7404,8 @@ unsafe extern "C" fn flecs_rest_on_commands(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !capture.is_null() {} else {
+        if !capture.is_null() {
+        } else {
             __assert_fail(
                 b"capture != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/rest.c\0" as *const u8
@@ -7755,7 +7425,8 @@ unsafe extern "C" fn flecs_rest_on_commands(
             ::core::ptr::null_mut::<ecs_allocator_t>(),
             &raw mut (*capture).syncs,
             ::core::mem::size_of::<ecs_rest_cmd_sync_capture_t>() as ecs_size_t,
-        ) as *mut ecs_rest_cmd_sync_capture_t;
+        )
+            as *mut ecs_rest_cmd_sync_capture_t;
         let mut i: int32_t = 0;
         let mut count: int32_t = ecs_vec_count(commands);
         let mut cmds: *mut ecs_cmd_t = ecs_vec_first(commands) as *mut ecs_cmd_t;
@@ -7768,8 +7439,8 @@ unsafe extern "C" fn flecs_rest_on_commands(
         ecs_strbuf_list_appendstrn(
             &raw mut (*sync).buf,
             b"\"commands\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_list_push(
             &raw mut (*sync).buf,
@@ -7799,15 +7470,14 @@ unsafe extern "C" fn flecs_rest_on_commands(
         let mut sync_0: *mut ecs_rest_cmd_sync_capture_t = ecs_vec_last(
             &raw mut (*capture).syncs,
             ::core::mem::size_of::<ecs_rest_cmd_sync_capture_t>() as ecs_size_t,
-        ) as *mut ecs_rest_cmd_sync_capture_t;
-        let mut duration: ::core::ffi::c_double = ecs_time_measure(
-            &raw mut (*sync_0).start_time,
-        );
+        )
+            as *mut ecs_rest_cmd_sync_capture_t;
+        let mut duration: ::core::ffi::c_double = ecs_time_measure(&raw mut (*sync_0).start_time);
         ecs_strbuf_list_appendstrn(
             &raw mut (*sync_0).buf,
             b"\"duration\":\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 12]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         ecs_strbuf_appendflt(
             &raw mut (*sync_0).buf,
@@ -7835,8 +7505,8 @@ unsafe extern "C" fn flecs_rest_get_commands_capture(
     ecs_strbuf_appendstrn(
         &raw mut (*reply).body,
         b"\"frame\":\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 9]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     ecs_strbuf_appendint(&raw mut (*reply).body, (*wi).frame_count_total);
     ecs_strbuf_appendstr(
@@ -7852,10 +7522,11 @@ unsafe extern "C" fn flecs_rest_get_commands_capture(
             0 as ::core::ffi::c_int != 0,
             (*wi).frame_count_total < 0 as int64_t,
             (*wi).frame_count_total as uint64_t,
-            b"illegal conversion from value (wi->frame_count_total) to type uint64_t\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"illegal conversion from value (wi->frame_count_total) to type uint64_t\0" as *const u8
+                as *const ::core::ffi::c_char,
         ),
-    ) as uintptr_t as *mut ecs_rest_cmd_capture_t;
+    ) as uintptr_t
+        as *mut ecs_rest_cmd_capture_t;
     (*world).on_commands = Some(
         flecs_rest_on_commands
             as unsafe extern "C" fn(
@@ -7874,9 +7545,8 @@ unsafe extern "C" fn flecs_rest_get_commands_request(
     mut req: *const ecs_http_request_t,
     mut reply: *mut ecs_http_reply_t,
 ) -> bool {
-    let mut frame_str: *mut ::core::ffi::c_char = (*req)
-        .path
-        .offset(15 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
+    let mut frame_str: *mut ::core::ffi::c_char =
+        (*req).path.offset(15 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char;
     let mut frame: int32_t = atoi(frame_str) as int32_t;
     ecs_map_init_if(&raw mut (*impl_0).cmd_captures, &raw mut (*world).allocator);
     let mut capture: *const ecs_rest_cmd_capture_t = ecs_map_get_deref_(
@@ -7897,8 +7567,7 @@ unsafe extern "C" fn flecs_rest_get_commands_request(
         );
         ecs_strbuf_append(
             &raw mut (*reply).body,
-            b"\"error\": \"no capture for frame %u\"\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"\"error\": \"no capture for frame %u\"\0" as *const u8 as *const ::core::ffi::c_char,
             frame,
         );
         ecs_strbuf_appendstr(
@@ -7923,13 +7592,12 @@ unsafe extern "C" fn flecs_rest_get_commands_request(
     );
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw const (*capture).syncs);
-    let mut syncs: *mut ecs_rest_cmd_sync_capture_t = ecs_vec_first(
-        &raw const (*capture).syncs,
-    ) as *mut ecs_rest_cmd_sync_capture_t;
+    let mut syncs: *mut ecs_rest_cmd_sync_capture_t =
+        ecs_vec_first(&raw const (*capture).syncs) as *mut ecs_rest_cmd_sync_capture_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
-        let mut sync: *mut ecs_rest_cmd_sync_capture_t = syncs.offset(i as isize)
-            as *mut ecs_rest_cmd_sync_capture_t;
+        let mut sync: *mut ecs_rest_cmd_sync_capture_t =
+            syncs.offset(i as isize) as *mut ecs_rest_cmd_sync_capture_t;
         ecs_strbuf_list_appendstr(&raw mut (*reply).body, (*sync).cmds);
         i += 1;
     }
@@ -7974,8 +7642,7 @@ unsafe extern "C" fn flecs_rest_reply(
             b"/home/runner/work/flecs/flecs/src/addons/rest.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             2438 as int32_t,
-            b"rest: bad request (missing path)\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"rest: bad request (missing path)\0" as *const u8 as *const ::core::ffi::c_char,
         );
         flecs_reply_error(
             reply,
@@ -8014,14 +7681,14 @@ unsafe extern "C" fn flecs_rest_reply(
         == EcsHttpGet as ::core::ffi::c_int as ::core::ffi::c_uint
     {
         if *(*req).path.offset(0 as ::core::ffi::c_int as isize) == 0 {
-            return flecs_rest_get_root(reply)
+            return flecs_rest_get_root(reply);
         } else if strncmp(
             (*req).path,
             b"entity/\0" as *const u8 as *const ::core::ffi::c_char,
             7 as ::core::ffi::c_int as size_t,
         ) == 0
         {
-            return flecs_rest_get_entity(world, req, reply)
+            return flecs_rest_get_entity(world, req, reply);
         } else if strncmp(
             (*req).path,
             b"component/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8032,9 +7699,8 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(10 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(10 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"type_info/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8044,9 +7710,8 @@ unsafe extern "C" fn flecs_rest_reply(
             return flecs_rest_get_type_info(
                 world,
                 reply,
-                (*req).path.offset(10 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(10 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"call/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8057,63 +7722,62 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(5 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(5 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strcmp(
             (*req).path,
             b"query\0" as *const u8 as *const ::core::ffi::c_char,
         ) == 0
         {
-            return flecs_rest_get_query(world, req, reply)
+            return flecs_rest_get_query(world, req, reply);
         } else if strcmp(
             (*req).path,
             b"world\0" as *const u8 as *const ::core::ffi::c_char,
         ) == 0
         {
-            return flecs_rest_get_world(world, req, reply)
+            return flecs_rest_get_world(world, req, reply);
         } else if strncmp(
             (*req).path,
             b"stats/\0" as *const u8 as *const ::core::ffi::c_char,
             6 as ::core::ffi::c_int as size_t,
         ) == 0
         {
-            return flecs_rest_get_stats(world, req, reply)
+            return flecs_rest_get_stats(world, req, reply);
         } else if strncmp(
             (*req).path,
             b"components\0" as *const u8 as *const ::core::ffi::c_char,
             10 as ::core::ffi::c_int as size_t,
         ) == 0
         {
-            return flecs_rest_get_components(world, req, reply)
+            return flecs_rest_get_components(world, req, reply);
         } else if strncmp(
             (*req).path,
             b"queries\0" as *const u8 as *const ::core::ffi::c_char,
             7 as ::core::ffi::c_int as size_t,
         ) == 0
         {
-            return flecs_rest_get_queries(world, req, reply)
+            return flecs_rest_get_queries(world, req, reply);
         } else if strncmp(
             (*req).path,
             b"tables\0" as *const u8 as *const ::core::ffi::c_char,
             6 as ::core::ffi::c_int as size_t,
         ) == 0
         {
-            return flecs_rest_get_tables(world, req, reply)
+            return flecs_rest_get_tables(world, req, reply);
         } else if strncmp(
             (*req).path,
             b"commands/capture\0" as *const u8 as *const ::core::ffi::c_char,
             16 as ::core::ffi::c_int as size_t,
         ) == 0
         {
-            return flecs_rest_get_commands_capture(world, impl_0, req, reply)
+            return flecs_rest_get_commands_capture(world, impl_0, req, reply);
         } else if strncmp(
             (*req).path,
             b"commands/frame/\0" as *const u8 as *const ::core::ffi::c_char,
             15 as ::core::ffi::c_int as size_t,
         ) == 0
         {
-            return flecs_rest_get_commands_request(world, impl_0, req, reply)
+            return flecs_rest_get_commands_request(world, impl_0, req, reply);
         } else if strncmp(
             (*req).path,
             b"shell/session/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8124,9 +7788,8 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(14 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(14 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         }
     } else if (*req).method as ::core::ffi::c_uint
         == EcsHttpPut as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -8140,9 +7803,8 @@ unsafe extern "C" fn flecs_rest_reply(
             return flecs_rest_put_entity(
                 world,
                 reply,
-                (*req).path.offset(7 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"component/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8153,9 +7815,8 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(10 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(10 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"toggle/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8166,9 +7827,8 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(7 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"script/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8179,9 +7839,8 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(7 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"action/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8192,15 +7851,14 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(7 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strcmp(
             (*req).path,
             b"shell/session\0" as *const u8 as *const ::core::ffi::c_char,
         ) == 0
         {
-            return flecs_rest_command_new_session(world, reply)
+            return flecs_rest_command_new_session(world, reply);
         } else if strncmp(
             (*req).path,
             b"shell/session/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8211,9 +7869,8 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(14 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(14 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         }
     } else if (*req).method as ::core::ffi::c_uint
         == EcsHttpDelete as ::core::ffi::c_int as ::core::ffi::c_uint
@@ -8227,9 +7884,8 @@ unsafe extern "C" fn flecs_rest_reply(
             return flecs_rest_delete_entity(
                 world,
                 reply,
-                (*req).path.offset(7 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(7 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"component/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8240,9 +7896,8 @@ unsafe extern "C" fn flecs_rest_reply(
                 world,
                 req,
                 reply,
-                (*req).path.offset(10 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(10 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         } else if strncmp(
             (*req).path,
             b"shell/session/\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8252,9 +7907,8 @@ unsafe extern "C" fn flecs_rest_reply(
             return flecs_rest_command_delete_session(
                 world,
                 reply,
-                (*req).path.offset(14 as ::core::ffi::c_int as isize)
-                    as *mut ::core::ffi::c_char,
-            )
+                (*req).path.offset(14 as ::core::ffi::c_int as isize) as *mut ::core::ffi::c_char,
+            );
         }
     }
     return false_0 != 0;
@@ -8279,11 +7933,9 @@ unsafe extern "C" fn flecs_rest_server_init(
     mut world: *mut ecs_world_t,
     mut desc: *const ecs_http_server_desc_t,
 ) -> *mut ecs_http_server_t {
-    let mut srv_ctx: *mut ecs_rest_ctx_t = ecs_os_api
-        .calloc_
-        .expect(
-            "non-null function pointer",
-        )(::core::mem::size_of::<ecs_rest_ctx_t>() as ecs_size_t) as *mut ecs_rest_ctx_t;
+    let mut srv_ctx: *mut ecs_rest_ctx_t = ecs_os_api.calloc_.expect("non-null function pointer")(
+        ::core::mem::size_of::<ecs_rest_ctx_t>() as ecs_size_t,
+    ) as *mut ecs_rest_ctx_t;
     let mut private_desc: ecs_http_server_desc_t = ecs_http_server_desc_t {
         callback: None,
         ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
@@ -8307,9 +7959,7 @@ unsafe extern "C" fn flecs_rest_server_init(
     private_desc.ctx = srv_ctx as *mut ::core::ffi::c_void;
     let mut srv: *mut ecs_http_server_t = ecs_http_server_init(&raw mut private_desc);
     if srv.is_null() {
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(srv_ctx as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(srv_ctx as *mut ::core::ffi::c_void);
         return ::core::ptr::null_mut::<ecs_http_server_t>();
     }
     (*srv_ctx).world = world;
@@ -8330,20 +7980,15 @@ pub unsafe extern "C" fn ecs_rest_server_init(
 }
 #[no_mangle]
 pub unsafe extern "C" fn ecs_rest_server_fini(mut srv: *mut ecs_http_server_t) {
-    let mut impl_0: *mut ecs_rest_ctx_t = ecs_http_server_ctx(srv)
-        as *mut ecs_rest_ctx_t;
+    let mut impl_0: *mut ecs_rest_ctx_t = ecs_http_server_ctx(srv) as *mut ecs_rest_ctx_t;
     flecs_rest_server_garbage_collect_all(impl_0);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(impl_0 as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(impl_0 as *mut ::core::ffi::c_void);
     ecs_http_server_fini(srv);
 }
 unsafe extern "C" fn flecs_on_set_rest(mut it: *mut ecs_iter_t) {
-    let mut rest: *mut EcsRest = ecs_field_w_size(
-        it,
-        ::core::mem::size_of::<EcsRest>() as size_t,
-        0 as int8_t,
-    ) as *mut EcsRest;
+    let mut rest: *mut EcsRest =
+        ecs_field_w_size(it, ::core::mem::size_of::<EcsRest>() as size_t, 0 as int8_t)
+            as *mut EcsRest;
     let mut i: ::core::ffi::c_int = 0;
     i = 0 as ::core::ffi::c_int;
     while (i as int32_t) < (*it).count {
@@ -8359,19 +8004,14 @@ unsafe extern "C" fn flecs_on_set_rest(mut it: *mut ecs_iter_t) {
             cache_timeout: 0.2f64,
             cache_purge_timeout: 0.,
         };
-        let mut srv: *mut ecs_http_server_t = flecs_rest_server_init(
-            (*it).world,
-            &raw mut fresh11,
-        );
+        let mut srv: *mut ecs_http_server_t = flecs_rest_server_init((*it).world, &raw mut fresh11);
         if srv.is_null() {
-            let mut ipaddr: *const ::core::ffi::c_char = if !(*rest.offset(i as isize))
-                .ipaddr
-                .is_null()
-            {
-                (*rest.offset(i as isize)).ipaddr as *const ::core::ffi::c_char
-            } else {
-                b"0.0.0.0\0" as *const u8 as *const ::core::ffi::c_char
-            };
+            let mut ipaddr: *const ::core::ffi::c_char =
+                if !(*rest.offset(i as isize)).ipaddr.is_null() {
+                    (*rest.offset(i as isize)).ipaddr as *const ::core::ffi::c_char
+                } else {
+                    b"0.0.0.0\0" as *const u8 as *const ::core::ffi::c_char
+                };
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/addons/rest.c\0" as *const u8
@@ -8386,27 +8026,24 @@ unsafe extern "C" fn flecs_on_set_rest(mut it: *mut ecs_iter_t) {
             flecs_rest_set_build_info((*it).stage);
             let ref mut fresh12 = (*rest.offset(i as isize)).impl_0;
             *fresh12 = ecs_http_server_ctx(srv) as *mut ecs_rest_ctx_t;
-            (*(*rest.offset(i as isize)).impl_0).readonly = (*rest.offset(i as isize))
-                .readonly;
+            (*(*rest.offset(i as isize)).impl_0).readonly = (*rest.offset(i as isize)).readonly;
             ecs_http_server_start(srv);
         }
         i += 1;
     }
 }
 unsafe extern "C" fn DequeueRest(mut it: *mut ecs_iter_t) {
-    let mut rest: *mut EcsRest = ecs_field_w_size(
-        it,
-        ::core::mem::size_of::<EcsRest>() as size_t,
-        0 as int8_t,
-    ) as *mut EcsRest;
+    let mut rest: *mut EcsRest =
+        ecs_field_w_size(it, ::core::mem::size_of::<EcsRest>() as size_t, 0 as int8_t)
+            as *mut EcsRest;
     if (*it).delta_system_time > 1.0f64 as ::core::ffi::c_float {
         ecs_log_(
             -(2 as int32_t),
             b"/home/runner/work/flecs/flecs/src/addons/rest.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             2660 as int32_t,
-            b"detected large progress interval (%.2fs), REST request may timeout\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"detected large progress interval (%.2fs), REST request may timeout\0" as *const u8
+                as *const ::core::ffi::c_char,
             (*it).delta_system_time as ::core::ffi::c_double,
         );
     }
@@ -8416,8 +8053,8 @@ unsafe extern "C" fn DequeueRest(mut it: *mut ecs_iter_t) {
     while i < (*it).count {
         let mut ctx: *mut ecs_rest_ctx_t = (*rest.offset(i as isize)).impl_0;
         if !ctx.is_null() {
-            let mut elapsed: ::core::ffi::c_float = ((*wi).world_time_total_raw
-                - (*ctx).last_time) as ::core::ffi::c_float;
+            let mut elapsed: ::core::ffi::c_float =
+                ((*wi).world_time_total_raw - (*ctx).last_time) as ::core::ffi::c_float;
             ecs_http_server_dequeue((*ctx).srv, elapsed);
             flecs_rest_server_garbage_collect((*it).world, ctx);
             (*ctx).last_time = (*wi).world_time_total_raw;
@@ -8453,8 +8090,7 @@ unsafe extern "C" fn DisableRest(mut it: *mut ecs_iter_t) {
             let mut i_0: ::core::ffi::c_int = 0;
             i_0 = 0 as ::core::ffi::c_int;
             while (i_0 as int32_t) < rit.count {
-                let mut ctx_0: *mut ecs_rest_ctx_t = (*rest_0.offset(i_0 as isize))
-                    .impl_0;
+                let mut ctx_0: *mut ecs_rest_ctx_t = (*rest_0.offset(i_0 as isize)).impl_0;
                 ecs_http_server_start((*ctx_0).srv);
                 i_0 += 1;
             }
@@ -8530,10 +8166,10 @@ pub unsafe extern "C" fn FlecsRestImport(mut world: *mut ecs_world_t) {
     let mut fresh6: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh5),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh5,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<EcsRest>() as ecs_size_t,
             alignment: ::core::mem::align_of::<EcsRest>() as int64_t as ecs_size_t,
@@ -8635,10 +8271,10 @@ pub unsafe extern "C" fn FlecsRestImport(mut world: *mut ecs_world_t) {
     let mut fresh9: ecs_system_desc_t = ecs_system_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh8),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh8,
+        ),
         query: ecs_query_desc_t {
             _canary: 0,
             terms: [
@@ -9998,7 +9634,10 @@ pub unsafe extern "C" fn FlecsRestImport(mut world: *mut ecs_world_t) {
         flags_: 0,
     };
     ecs_observer_init(world, &raw mut fresh10);
-    ecs_set_name_prefix(world, b"EcsRest\0" as *const u8 as *const ::core::ffi::c_char);
+    ecs_set_name_prefix(
+        world,
+        b"EcsRest\0" as *const u8 as *const ::core::ffi::c_char,
+    );
     if ecs_os_has_time() {
         ecs_measure_frame_time(world, true_0 != 0);
     }

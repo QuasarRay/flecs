@@ -17,11 +17,7 @@ extern "C" {
     ) -> *mut ::core::ffi::c_void;
     fn abort() -> !;
     fn ecs_vec_init_if(vec: *mut ecs_vec_t, size: ecs_size_t);
-    fn ecs_vec_fini(
-        allocator: *mut ecs_allocator_t,
-        vec: *mut ecs_vec_t,
-        size: ecs_size_t,
-    );
+    fn ecs_vec_fini(allocator: *mut ecs_allocator_t, vec: *mut ecs_vec_t, size: ecs_size_t);
     fn ecs_vec_clear(vec: *mut ecs_vec_t);
     fn ecs_vec_append(
         allocator: *mut ecs_allocator_t,
@@ -34,20 +30,14 @@ extern "C" {
     fn ecs_map_ensure(map: *mut ecs_map_t, key: ecs_map_key_t) -> *mut ecs_map_val_t;
     fn ecs_map_remove(map: *mut ecs_map_t, key: ecs_map_key_t) -> ecs_map_val_t;
     static mut ecs_os_api: ecs_os_api_t;
-    fn flecs_components_get(
-        world: *const ecs_world_t,
-        id: ecs_id_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_components_get(world: *const ecs_world_t, id: ecs_id_t)
+        -> *mut ecs_component_record_t;
     static ECS_PAIR: ecs_id_t;
     static ECS_VALUE_PAIR: ecs_id_t;
     static EcsChildOf: ecs_entity_t;
     static EcsPrefab: ecs_entity_t;
     fn ecs_get_alive(world: *const ecs_world_t, e: ecs_entity_t) -> ecs_entity_t;
-    fn ecs_owns_id(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-        component: ecs_id_t,
-    ) -> bool;
+    fn ecs_owns_id(world: *const ecs_world_t, entity: ecs_entity_t, component: ecs_id_t) -> bool;
     fn ecs_get_path_w_sep(
         world: *const ecs_world_t,
         parent: ecs_entity_t,
@@ -77,9 +67,7 @@ extern "C" {
         out: *mut ecs_table_cache_iter_t,
         empty_flags: ecs_flags32_t,
     ) -> bool;
-    fn flecs_table_cache_next(
-        it: *mut ecs_table_cache_iter_t,
-    ) -> *const ecs_table_cache_elem_t;
+    fn flecs_table_cache_next(it: *mut ecs_table_cache_iter_t) -> *const ecs_table_cache_elem_t;
     fn flecs_table_get_childof_cr(
         world: *const ecs_world_t,
         table: *const ecs_table_t,
@@ -428,11 +416,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -565,9 +549,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -596,7 +579,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -714,13 +697,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1269,9 +1247,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1410,36 +1387,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1450,9 +1411,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1465,41 +1424,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1555,18 +1500,18 @@ pub struct ecs_os_api_t {
     pub flags_: ecs_flags32_t,
     pub log_out_: *mut ::core::ffi::c_void,
 }
-pub const EcsIdOrderedChildren: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 24 as ::core::ffi::c_int;
-pub const EcsIdPrefabChildren: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 26 as ::core::ffi::c_int;
-pub const EcsIdMarkedForDelete: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 30 as ::core::ffi::c_int;
-pub const EcsTableHasOrderedChildren: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 24 as ::core::ffi::c_uint;
-pub const EcsTableEmpty: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 26 as ::core::ffi::c_uint;
-pub const EcsTableNotEmpty: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 30 as ::core::ffi::c_uint;
+pub const EcsIdOrderedChildren: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 24 as ::core::ffi::c_int;
+pub const EcsIdPrefabChildren: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 26 as ::core::ffi::c_int;
+pub const EcsIdMarkedForDelete: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 30 as ::core::ffi::c_int;
+pub const EcsTableHasOrderedChildren: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 24 as ::core::ffi::c_uint;
+pub const EcsTableEmpty: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 26 as ::core::ffi::c_uint;
+pub const EcsTableNotEmpty: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 30 as ::core::ffi::c_uint;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const flecs_signed_uint64_t__: ::core::ffi::c_int = false_0;
@@ -1585,9 +1530,7 @@ unsafe extern "C" fn flecs_ordered_children_set_table_flags(
         &raw mut it,
         EcsTableEmpty as ecs_flags32_t | EcsTableNotEmpty as ecs_flags32_t,
     ) {
-        let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<
-            ecs_table_cache_elem_t,
-        >();
+        let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<ecs_table_cache_elem_t>();
         loop {
             elem = flecs_table_cache_next(&raw mut it);
             if elem.is_null() {
@@ -1620,8 +1563,8 @@ pub unsafe extern "C" fn flecs_ordered_children_init(
         ecs_assert_log_(
             7 as int32_t,
             b"ECS_IS_PAIR(cr->id)\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             25 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
@@ -1634,7 +1577,8 @@ pub unsafe extern "C" fn flecs_ordered_children_init(
             || (*cr).id as ::core::ffi::c_ulonglong
                 & (0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int
                 == ECS_VALUE_PAIR as ::core::ffi::c_ulonglong
-        {} else {
+        {
+        } else {
             __assert_fail(
                 b"((((cr->id) & (0xFFull << 60)) == ECS_PAIR) || (((cr->id) & (0xFFull << 60)) == ECS_VALUE_PAIR))\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -1648,14 +1592,14 @@ pub unsafe extern "C" fn flecs_ordered_children_init(
     };
     if !((((*cr).id as ::core::ffi::c_ulonglong
         & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
-        >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t == EcsChildOf)
+        >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t
+        == EcsChildOf)
     {
         ecs_assert_log_(
             7 as int32_t,
-            b"ECS_PAIR_FIRST(cr->id) == EcsChildOf\0" as *const u8
+            b"ECS_PAIR_FIRST(cr->id) == EcsChildOf\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             26 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
@@ -1664,13 +1608,15 @@ pub unsafe extern "C" fn flecs_ordered_children_init(
     '_c2rust_label_0: {
         if (((*cr).id as ::core::ffi::c_ulonglong
             & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
-            >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t == EcsChildOf
-        {} else {
+            >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t
+            == EcsChildOf
+        {
+        } else {
             __assert_fail(
-                b"(((uint32_t)((cr->id & (~(0xFFull << 60))) >> 32))) == EcsChildOf\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"(((uint32_t)((cr->id & (~(0xFFull << 60))) >> 32))) == EcsChildOf\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 26 as ::core::ffi::c_uint,
                 b"void flecs_ordered_children_init(ecs_world_t *, ecs_component_record_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -1680,22 +1626,21 @@ pub unsafe extern "C" fn flecs_ordered_children_init(
     if (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0 {
         ecs_assert_log_(
             7 as int32_t,
-            b"!(cr->flags & EcsIdOrderedChildren)\0" as *const u8
+            b"!(cr->flags & EcsIdOrderedChildren)\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             27 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int == 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int == 0 {
+        } else {
             __assert_fail(
-                b"!(cr->flags & (1u << 24))\0" as *const u8
+                b"!(cr->flags & (1u << 24))\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 27 as ::core::ffi::c_uint,
                 b"void flecs_ordered_children_init(ecs_world_t *, ecs_component_record_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -1707,29 +1652,28 @@ pub unsafe extern "C" fn flecs_ordered_children_init(
             7 as int32_t,
             b"ecs_vec_count(&cr->pair->ordered_children) == 0\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             29 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if ecs_vec_count(&raw mut (*(*cr).pair).ordered_children) == 0 as int32_t
-        {} else {
+        if ecs_vec_count(&raw mut (*(*cr).pair).ordered_children) == 0 as int32_t {
+        } else {
             __assert_fail(
                 b"ecs_vec_count(&cr->pair->ordered_children) == 0\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 29 as ::core::ffi::c_uint,
                 b"void flecs_ordered_children_init(ecs_world_t *, ecs_component_record_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
-    (*cr).flags = ((*cr).flags as ::core::ffi::c_uint | EcsIdOrderedChildren)
-        as ecs_flags32_t;
+    (*cr).flags = ((*cr).flags as ::core::ffi::c_uint | EcsIdOrderedChildren) as ecs_flags32_t;
     flecs_ordered_children_set_table_flags(cr, true_0 != 0);
     let mut it: ecs_table_cache_iter_t = ecs_table_cache_iter_t {
         elems: ::core::ptr::null::<ecs_table_cache_elem_t>(),
@@ -1742,9 +1686,7 @@ pub unsafe extern "C" fn flecs_ordered_children_init(
         &raw mut it,
         EcsTableNotEmpty as ecs_flags32_t,
     ) {
-        let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<
-            ecs_table_cache_elem_t,
-        >();
+        let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<ecs_table_cache_elem_t>();
         loop {
             elem = flecs_table_cache_next(&raw mut it);
             if elem.is_null() {
@@ -1773,30 +1715,28 @@ pub unsafe extern "C" fn flecs_ordered_children_fini(
     );
 }
 #[no_mangle]
-pub unsafe extern "C" fn flecs_ordered_children_clear(
-    mut cr: *mut ecs_component_record_t,
-) {
+pub unsafe extern "C" fn flecs_ordered_children_clear(mut cr: *mut ecs_component_record_t) {
     if (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int == 0 {
         ecs_assert_log_(
             7 as int32_t,
-            b"cr->flags & EcsIdOrderedChildren\0" as *const u8
+            b"cr->flags & EcsIdOrderedChildren\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             58 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr->flags & (1u << 24)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 58 as ::core::ffi::c_uint,
-                b"void flecs_ordered_children_clear(ecs_component_record_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_ordered_children_clear(ecs_component_record_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -1815,22 +1755,22 @@ pub unsafe extern "C" fn flecs_ordered_children_clear(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if (*(*cr).pair).non_fragmenting_child_count == 0 {} else {
+            if (*(*cr).pair).non_fragmenting_child_count == 0 {
+            } else {
                 __assert_fail(
                     b"!cr->pair->non_fragmenting_child_count\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     64 as ::core::ffi::c_uint,
-                    b"void flecs_ordered_children_clear(ecs_component_record_t *)\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"void flecs_ordered_children_clear(ecs_component_record_t *)\0" as *const u8
+                        as *const ::core::ffi::c_char,
                 );
             }
         };
         ecs_vec_clear(&raw mut (*(*cr).pair).ordered_children);
     }
-    (*cr).flags = ((*cr).flags as ::core::ffi::c_uint & !EcsIdOrderedChildren)
-        as ecs_flags32_t;
+    (*cr).flags = ((*cr).flags as ::core::ffi::c_uint & !EcsIdOrderedChildren) as ecs_flags32_t;
     flecs_ordered_children_set_table_flags(cr, false_0 != 0);
 }
 #[no_mangle]
@@ -1865,10 +1805,10 @@ pub unsafe extern "C" fn flecs_ordered_entities_append(
         ) {
             ecs_assert_log_(
                 7 as int32_t,
-                b"!ecs_owns_id(world, ecs_pair_second(world, cr->id), EcsPrefab)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"!ecs_owns_id(world, ecs_pair_second(world, cr->id), EcsPrefab)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 91 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
@@ -1879,7 +1819,8 @@ pub unsafe extern "C" fn flecs_ordered_entities_append(
                 world,
                 ecs_get_alive(world, (*cr).id as uint32_t as ecs_entity_t),
                 EcsPrefab as ecs_id_t,
-            ) {} else {
+            ) {
+            } else {
                 __assert_fail(
                     b"!ecs_owns_id(world, ecs_get_alive(world, (((uint32_t)(cr->id)))), EcsPrefab)\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -1914,15 +1855,16 @@ pub unsafe extern "C" fn flecs_ordered_entities_remove(
         ecs_assert_log_(
             7 as int32_t,
             b"i != count\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             111 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if i != count {} else {
+        if i != count {
+        } else {
             __assert_fail(
                 b"i != count\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
@@ -1946,8 +1888,7 @@ pub unsafe extern "C" fn flecs_ordered_children_set_prefab(
     if (*cr).flags & EcsIdPrefabChildren as ecs_flags32_t != 0 {
         return;
     }
-    (*cr).flags = ((*cr).flags as ::core::ffi::c_uint | EcsIdPrefabChildren)
-        as ecs_flags32_t;
+    (*cr).flags = ((*cr).flags as ::core::ffi::c_uint | EcsIdPrefabChildren) as ecs_flags32_t;
     let mut vec: *mut ecs_vec_t = &raw mut (*(*cr).pair).ordered_children;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(vec);
@@ -1955,10 +1896,10 @@ pub unsafe extern "C" fn flecs_ordered_children_set_prefab(
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         *ecs_map_ensure(
-                &raw mut (*world).prefab_child_indices,
-                *entities.offset(i as isize) as ecs_map_key_t,
-            )
-            .offset(0 as ::core::ffi::c_int as isize) = flecs_ito_(
+            &raw mut (*world).prefab_child_indices,
+            *entities.offset(i as isize) as ecs_map_key_t,
+        )
+        .offset(0 as ::core::ffi::c_int as isize) = flecs_ito_(
             ::core::mem::size_of::<uint64_t>() as size_t,
             flecs_signed_uint64_t__ != 0,
             i < 0 as int32_t,
@@ -1992,10 +1933,11 @@ pub unsafe extern "C" fn flecs_ordered_children_reparent(
     mut count: int32_t,
 ) {
     let mut entities: *const ecs_entity_t = (ecs_table_entities
-        as unsafe extern "C" fn(*const ecs_table_t) -> *const ecs_entity_t)(dst)
-        .offset(row as isize) as *const ecs_entity_t;
-    if !src.is_null() && (*src).flags & EcsTableHasOrderedChildren as ecs_flags32_t != 0
-    {
+        as unsafe extern "C" fn(*const ecs_table_t) -> *const ecs_entity_t)(
+        dst
+    )
+    .offset(row as isize) as *const ecs_entity_t;
+    if !src.is_null() && (*src).flags & EcsTableHasOrderedChildren as ecs_flags32_t != 0 {
         flecs_ordered_entities_remove_range(world, src, entities, count);
     }
     if (*dst).flags & EcsTableHasOrderedChildren as ecs_flags32_t != 0 {
@@ -2018,18 +1960,17 @@ pub unsafe extern "C" fn flecs_ordered_children_unparent(
     if (*src).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_uint == 0 {
         ecs_assert_log_(
             7 as int32_t,
-            b"src->flags & EcsTableHasOrderedChildren\0" as *const u8
+            b"src->flags & EcsTableHasOrderedChildren\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             180 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if (*src).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_uint != 0
-        {} else {
+        if (*src).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_uint != 0 {
+        } else {
             __assert_fail(
                 b"src->flags & (1u << 24u)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
@@ -2043,8 +1984,7 @@ pub unsafe extern "C" fn flecs_ordered_children_unparent(
     flecs_ordered_entities_remove_range(
         world,
         src,
-        (ecs_table_entities
-            as unsafe extern "C" fn(*const ecs_table_t) -> *const ecs_entity_t)(src)
+        (ecs_table_entities as unsafe extern "C" fn(*const ecs_table_t) -> *const ecs_entity_t)(src)
             .offset(row as isize) as *const ecs_entity_t,
         count,
     );
@@ -2059,12 +1999,9 @@ pub unsafe extern "C" fn flecs_ordered_children_reorder(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(
         world,
         ECS_PAIR
-            | (EcsChildOf << 32 as ::core::ffi::c_int)
-                .wrapping_add(parent as uint32_t as ecs_id_t),
+            | (EcsChildOf << 32 as ::core::ffi::c_int).wrapping_add(parent as uint32_t as ecs_id_t),
     );
-    if !(!cr.is_null()
-        && (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0)
-    {
+    if !(!cr.is_null() && (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0) {
         ecs_assert_log_(
             2 as int32_t,
             b"cr != NULL && (cr->flags & EcsIdOrderedChildren)\0" as *const u8
@@ -2087,9 +2024,8 @@ pub unsafe extern "C" fn flecs_ordered_children_reorder(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !cr.is_null()
-            && (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0
-        {} else {
+        if !cr.is_null() && (*cr).flags & (1 as ecs_flags32_t) << 24 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr != ((void*)0) && (cr->flags & (1u << 24))\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2127,7 +2063,8 @@ pub unsafe extern "C" fn flecs_ordered_children_reorder(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if parent_child_count == child_count {} else {
+        if parent_child_count == child_count {
+        } else {
             __assert_fail(
                 b"parent_child_count == child_count\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2146,15 +2083,16 @@ pub unsafe extern "C" fn flecs_ordered_children_reorder(
         ecs_assert_log_(
             2 as int32_t,
             b"children != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             215 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !children.is_null() {} else {
+        if !children.is_null() {
+        } else {
             __assert_fail(
                 b"children != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
@@ -2169,15 +2107,16 @@ pub unsafe extern "C" fn flecs_ordered_children_reorder(
         ecs_assert_log_(
             7 as int32_t,
             b"parent_children != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/ordered_children.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             216 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if !parent_children.is_null() {} else {
+        if !parent_children.is_null() {
+        } else {
             __assert_fail(
                 b"parent_children != ((void*)0)\0" as *const u8
                     as *const ::core::ffi::c_char,

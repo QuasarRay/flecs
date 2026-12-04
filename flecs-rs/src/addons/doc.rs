@@ -6,10 +6,7 @@ extern "C" {
     pub type ecs_script_runtime_t;
     fn strlen(__s: *const ::core::ffi::c_char) -> size_t;
     static mut ecs_os_api: ecs_os_api_t;
-    fn ecs_os_strset(
-        str: *mut *mut ::core::ffi::c_char,
-        value: *const ::core::ffi::c_char,
-    );
+    fn ecs_os_strset(str: *mut *mut ::core::ffi::c_char, value: *const ::core::ffi::c_char);
     fn flecs_default_ctor(
         ptr: *mut ::core::ffi::c_void,
         count: int32_t,
@@ -20,10 +17,7 @@ extern "C" {
     static EcsDontInherit: ecs_entity_t;
     static EcsName: ecs_entity_t;
     static EcsChildOf: ecs_entity_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_add_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_remove_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_get_id(
@@ -39,10 +33,7 @@ extern "C" {
         ptr: *const ::core::ffi::c_void,
     );
     fn ecs_make_alive(world: *mut ecs_world_t, entity: ecs_entity_t);
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
     fn ecs_set_name(
         world: *mut ecs_world_t,
         entity: ecs_entity_t,
@@ -71,10 +62,7 @@ extern "C" {
     static EcsDocLink: ecs_entity_t;
     static EcsDocColor: ecs_entity_t;
     static FLECS_IDecs_string_tID_: ecs_entity_t;
-    fn ecs_struct_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_struct_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_struct_init(world: *mut ecs_world_t, desc: *const ecs_struct_desc_t) -> ecs_entity_t;
     fn ecs_module_init(
         world: *mut ecs_world_t,
         c_name: *const ::core::ffi::c_char,
@@ -415,11 +403,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -552,9 +536,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -583,7 +566,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -701,13 +684,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1256,9 +1234,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1397,36 +1374,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1437,9 +1398,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1452,41 +1411,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1594,9 +1539,7 @@ pub struct ecs_member_value_range_t {
     pub min: ::core::ffi::c_double,
     pub max: ::core::ffi::c_double,
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 unsafe extern "C" fn EcsDocDescription_copy(
     mut _dst_ptr: *mut ::core::ffi::c_void,
     mut _src_ptr: *const ::core::ffi::c_void,
@@ -1605,10 +1548,10 @@ unsafe extern "C" fn EcsDocDescription_copy(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsDocDescription = (_dst_ptr as *mut EcsDocDescription)
-            .offset(i as isize) as *mut EcsDocDescription;
-        let mut src: *const EcsDocDescription = (_src_ptr as *const EcsDocDescription)
-            .offset(i as isize) as *const EcsDocDescription;
+        let mut dst: *mut EcsDocDescription =
+            (_dst_ptr as *mut EcsDocDescription).offset(i as isize) as *mut EcsDocDescription;
+        let mut src: *const EcsDocDescription =
+            (_src_ptr as *const EcsDocDescription).offset(i as isize) as *const EcsDocDescription;
         ecs_os_strset(&raw mut (*dst).value, (*src).value);
         i += 1;
     }
@@ -1621,15 +1564,13 @@ unsafe extern "C" fn EcsDocDescription_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsDocDescription = (_dst_ptr as *mut EcsDocDescription)
-            .offset(i as isize) as *mut EcsDocDescription;
-        let mut src: *mut EcsDocDescription = (_src_ptr as *mut EcsDocDescription)
-            .offset(i as isize) as *mut EcsDocDescription;
-        ecs_os_api
-            .free_
-            .expect(
-                "non-null function pointer",
-            )((*dst).value as *mut ::core::ffi::c_void);
+        let mut dst: *mut EcsDocDescription =
+            (_dst_ptr as *mut EcsDocDescription).offset(i as isize) as *mut EcsDocDescription;
+        let mut src: *mut EcsDocDescription =
+            (_src_ptr as *mut EcsDocDescription).offset(i as isize) as *mut EcsDocDescription;
+        ecs_os_api.free_.expect("non-null function pointer")(
+            (*dst).value as *mut ::core::ffi::c_void,
+        );
         (*dst).value = (*src).value;
         (*src).value = ::core::ptr::null_mut::<::core::ffi::c_char>();
         i += 1;
@@ -1642,13 +1583,11 @@ unsafe extern "C" fn EcsDocDescription_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsDocDescription = (_ptr as *mut EcsDocDescription)
-            .offset(i as isize) as *mut EcsDocDescription;
-        ecs_os_api
-            .free_
-            .expect(
-                "non-null function pointer",
-            )((*ptr).value as *mut ::core::ffi::c_void);
+        let mut ptr: *mut EcsDocDescription =
+            (_ptr as *mut EcsDocDescription).offset(i as isize) as *mut EcsDocDescription;
+        ecs_os_api.free_.expect("non-null function pointer")(
+            (*ptr).value as *mut ::core::ffi::c_void,
+        );
         i += 1;
     }
 }
@@ -1742,9 +1681,9 @@ pub unsafe extern "C" fn ecs_doc_get_uuid(
                 .wrapping_add(EcsDocUuid as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
-        return (*ptr).value
+        return (*ptr).value;
     } else {
-        return ::core::ptr::null::<::core::ffi::c_char>()
+        return ::core::ptr::null::<::core::ffi::c_char>();
     };
 }
 #[no_mangle]
@@ -1760,9 +1699,9 @@ pub unsafe extern "C" fn ecs_doc_get_name(
                 .wrapping_add(EcsName as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
-        return (*ptr).value
+        return (*ptr).value;
     } else {
-        return ecs_get_name(world, entity)
+        return ecs_get_name(world, entity);
     };
 }
 #[no_mangle]
@@ -1778,9 +1717,9 @@ pub unsafe extern "C" fn ecs_doc_get_brief(
                 .wrapping_add(EcsDocBrief as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
-        return (*ptr).value
+        return (*ptr).value;
     } else {
-        return ::core::ptr::null::<::core::ffi::c_char>()
+        return ::core::ptr::null::<::core::ffi::c_char>();
     };
 }
 #[no_mangle]
@@ -1796,9 +1735,9 @@ pub unsafe extern "C" fn ecs_doc_get_detail(
                 .wrapping_add(EcsDocDetail as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
-        return (*ptr).value
+        return (*ptr).value;
     } else {
-        return ::core::ptr::null::<::core::ffi::c_char>()
+        return ::core::ptr::null::<::core::ffi::c_char>();
     };
 }
 #[no_mangle]
@@ -1814,9 +1753,9 @@ pub unsafe extern "C" fn ecs_doc_get_link(
                 .wrapping_add(EcsDocLink as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
-        return (*ptr).value
+        return (*ptr).value;
     } else {
-        return ::core::ptr::null::<::core::ffi::c_char>()
+        return ::core::ptr::null::<::core::ffi::c_char>();
     };
 }
 #[no_mangle]
@@ -1832,9 +1771,9 @@ pub unsafe extern "C" fn ecs_doc_get_color(
                 .wrapping_add(EcsDocColor as uint32_t as ecs_id_t),
     ) as *const EcsDocDescription;
     if !ptr.is_null() {
-        return (*ptr).value
+        return (*ptr).value;
     } else {
-        return ::core::ptr::null::<::core::ffi::c_char>()
+        return ::core::ptr::null::<::core::ffi::c_char>();
     };
 }
 #[no_mangle]
@@ -1882,7 +1821,10 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
         &raw mut desc,
     );
     ecs_set_scope(world, FLECS_IDFlecsDocID_);
-    ecs_set_name_prefix(world, b"EcsDoc\0" as *const u8 as *const ::core::ffi::c_char);
+    ecs_set_name_prefix(
+        world,
+        b"EcsDoc\0" as *const u8 as *const ::core::ffi::c_char,
+    );
     let mut fresh1: ecs_entity_desc_t = ecs_entity_desc_t {
         _canary: 0,
         id: FLECS_IDEcsDocDescriptionID_,
@@ -1896,14 +1838,13 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
     let mut fresh2: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0,
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh1),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh1,
+        ),
         type_0: ecs_type_info_t {
             size: ::core::mem::size_of::<EcsDocDescription>() as ecs_size_t,
-            alignment: ::core::mem::align_of::<EcsDocDescription>() as int64_t
-                as ecs_size_t,
+            alignment: ::core::mem::align_of::<EcsDocDescription>() as int64_t as ecs_size_t,
             hooks: ecs_type_hooks_t {
                 ctor: None,
                 dtor: None,
@@ -1945,13 +1886,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
     ecs_set_name(
         world,
         EcsDocUuid,
-        (b"EcsDocUuid\0" as *const u8 as *const ::core::ffi::c_char)
-            .offset(
-                (strlen
-                    as unsafe extern "C" fn(
-                        *const ::core::ffi::c_char,
-                    ) -> size_t)((*world).info.name_prefix) as ecs_size_t as isize,
-            ) as *const ::core::ffi::c_char,
+        (b"EcsDocUuid\0" as *const u8 as *const ::core::ffi::c_char).offset((strlen
+            as unsafe extern "C" fn(*const ::core::ffi::c_char) -> size_t)(
+            (*world).info.name_prefix,
+        ) as ecs_size_t
+            as isize) as *const ::core::ffi::c_char,
     );
     ecs_make_alive(world, EcsDocBrief);
     ecs_add_id(
@@ -1964,13 +1903,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
     ecs_set_name(
         world,
         EcsDocBrief,
-        (b"EcsDocBrief\0" as *const u8 as *const ::core::ffi::c_char)
-            .offset(
-                (strlen
-                    as unsafe extern "C" fn(
-                        *const ::core::ffi::c_char,
-                    ) -> size_t)((*world).info.name_prefix) as ecs_size_t as isize,
-            ) as *const ::core::ffi::c_char,
+        (b"EcsDocBrief\0" as *const u8 as *const ::core::ffi::c_char).offset((strlen
+            as unsafe extern "C" fn(*const ::core::ffi::c_char) -> size_t)(
+            (*world).info.name_prefix,
+        ) as ecs_size_t
+            as isize) as *const ::core::ffi::c_char,
     );
     ecs_make_alive(world, EcsDocDetail);
     ecs_add_id(
@@ -1983,13 +1920,12 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
     ecs_set_name(
         world,
         EcsDocDetail,
-        (b"EcsDocDetail\0" as *const u8 as *const ::core::ffi::c_char)
-            .offset(
-                (strlen
-                    as unsafe extern "C" fn(
-                        *const ::core::ffi::c_char,
-                    ) -> size_t)((*world).info.name_prefix) as ecs_size_t as isize,
-            ) as *const ::core::ffi::c_char,
+        (b"EcsDocDetail\0" as *const u8 as *const ::core::ffi::c_char).offset((strlen
+            as unsafe extern "C" fn(*const ::core::ffi::c_char) -> size_t)(
+            (*world).info.name_prefix,
+        )
+            as ecs_size_t
+            as isize) as *const ::core::ffi::c_char,
     );
     ecs_make_alive(world, EcsDocLink);
     ecs_add_id(
@@ -2002,13 +1938,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
     ecs_set_name(
         world,
         EcsDocLink,
-        (b"EcsDocLink\0" as *const u8 as *const ::core::ffi::c_char)
-            .offset(
-                (strlen
-                    as unsafe extern "C" fn(
-                        *const ::core::ffi::c_char,
-                    ) -> size_t)((*world).info.name_prefix) as ecs_size_t as isize,
-            ) as *const ::core::ffi::c_char,
+        (b"EcsDocLink\0" as *const u8 as *const ::core::ffi::c_char).offset((strlen
+            as unsafe extern "C" fn(*const ::core::ffi::c_char) -> size_t)(
+            (*world).info.name_prefix,
+        ) as ecs_size_t
+            as isize) as *const ::core::ffi::c_char,
     );
     ecs_make_alive(world, EcsDocColor);
     ecs_add_id(
@@ -2021,13 +1955,11 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
     ecs_set_name(
         world,
         EcsDocColor,
-        (b"EcsDocColor\0" as *const u8 as *const ::core::ffi::c_char)
-            .offset(
-                (strlen
-                    as unsafe extern "C" fn(
-                        *const ::core::ffi::c_char,
-                    ) -> size_t)((*world).info.name_prefix) as ecs_size_t as isize,
-            ) as *const ::core::ffi::c_char,
+        (b"EcsDocColor\0" as *const u8 as *const ::core::ffi::c_char).offset((strlen
+            as unsafe extern "C" fn(*const ::core::ffi::c_char) -> size_t)(
+            (*world).info.name_prefix,
+        ) as ecs_size_t
+            as isize) as *const ::core::ffi::c_char,
     );
     let mut fresh3: ecs_type_hooks_t = ecs_type_hooks_t {
         ctor: Some(
@@ -2094,18 +2026,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2116,18 +2039,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2138,18 +2052,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2160,18 +2065,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2182,18 +2078,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2204,18 +2091,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2226,18 +2104,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2248,18 +2117,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2270,18 +2130,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2292,18 +2143,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2314,18 +2156,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2336,18 +2169,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2358,18 +2182,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2380,18 +2195,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2402,18 +2208,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2424,18 +2221,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2446,18 +2234,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2468,18 +2247,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2490,18 +2260,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2512,18 +2273,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2534,18 +2286,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2556,18 +2299,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2578,18 +2312,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2600,18 +2325,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2622,18 +2338,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2644,18 +2351,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2666,18 +2364,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2688,18 +2377,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2710,18 +2390,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2732,18 +2403,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2754,18 +2416,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2776,18 +2429,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -2802,5 +2446,9 @@ pub unsafe extern "C" fn FlecsDocImport(mut world: *mut ecs_world_t) {
             | (EcsOnInstantiate << 32 as ::core::ffi::c_int)
                 .wrapping_add(EcsDontInherit as uint32_t as ecs_id_t),
     );
-    ecs_add_id(world, FLECS_IDEcsDocDescriptionID_, EcsRelationship as ecs_id_t);
+    ecs_add_id(
+        world,
+        FLECS_IDEcsDocDescriptionID_,
+        EcsRelationship as ecs_id_t,
+    );
 }

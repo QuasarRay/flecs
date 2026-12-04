@@ -17,27 +17,18 @@ extern "C" {
     ) -> *mut ::core::ffi::c_void;
     fn ecs_map_init(map: *mut ecs_map_t, allocator: *mut ecs_allocator_t);
     fn ecs_map_fini(map: *mut ecs_map_t);
-    fn ecs_strbuf_append(
-        buffer: *mut ecs_strbuf_t,
-        fmt: *const ::core::ffi::c_char,
-        ...
-    );
+    fn ecs_strbuf_append(buffer: *mut ecs_strbuf_t, fmt: *const ::core::ffi::c_char, ...);
     fn ecs_strbuf_appendstr(buffer: *mut ecs_strbuf_t, str: *const ::core::ffi::c_char);
     fn ecs_strbuf_get(buffer: *mut ecs_strbuf_t) -> *mut ::core::ffi::c_char;
     fn ecs_strbuf_reset(buffer: *mut ecs_strbuf_t);
     static mut ecs_os_api: ecs_os_api_t;
     fn ecs_time_measure(start: *mut ecs_time_t) -> ::core::ffi::c_double;
-    fn flecs_components_get(
-        world: *const ecs_world_t,
-        id: ecs_id_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_components_get(world: *const ecs_world_t, id: ecs_id_t)
+        -> *mut ecs_component_record_t;
     static ECS_PAIR: ecs_id_t;
     static EcsName: ecs_entity_t;
     fn ecs_get_typeid(world: *const ecs_world_t, component: ecs_id_t) -> ecs_entity_t;
-    fn ecs_query_iter(
-        world: *const ecs_world_t,
-        query: *const ecs_query_t,
-    ) -> ecs_iter_t;
+    fn ecs_query_iter(world: *const ecs_world_t, query: *const ecs_query_t) -> ecs_iter_t;
     fn ecs_query_next(it: *mut ecs_iter_t) -> bool;
     fn ecs_query_plan(query: *const ecs_query_t) -> *mut ::core::ffi::c_char;
     fn ecs_query_get_cache_query(query: *const ecs_query_t) -> *const ecs_query_t;
@@ -70,10 +61,7 @@ extern "C" {
     fn flecs_json_array_pop(buf: *mut ecs_strbuf_t);
     fn flecs_json_object_push(buf: *mut ecs_strbuf_t);
     fn flecs_json_object_pop(buf: *mut ecs_strbuf_t);
-    fn flecs_json_string_escape(
-        buf: *mut ecs_strbuf_t,
-        value: *const ::core::ffi::c_char,
-    );
+    fn flecs_json_string_escape(buf: *mut ecs_strbuf_t, value: *const ::core::ffi::c_char);
     fn flecs_json_membern(
         buf: *mut ecs_strbuf_t,
         name: *const ::core::ffi::c_char,
@@ -453,11 +441,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -590,9 +574,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -621,7 +604,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -739,13 +722,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1294,9 +1272,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1452,36 +1429,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1492,9 +1453,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1507,41 +1466,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1625,9 +1570,7 @@ pub struct ecs_iter_to_json_desc_t {
     pub serialize_refs: ecs_entity_t,
     pub serialize_matches: bool,
     pub serialize_parents_before_children: bool,
-    pub component_filter: Option<
-        unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool,
-    >,
+    pub component_filter: Option<unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool>,
     pub query: *mut ::core::ffi::c_void,
 }
 #[derive(Copy, Clone)]
@@ -1673,9 +1616,7 @@ pub const __ASSERT_FUNCTION: [::core::ffi::c_char; 107] = unsafe {
         *b"void flecs_json_serialize_query_plan(const ecs_world_t *, ecs_strbuf_t *, const ecs_iter_to_json_desc_t *)\0",
     )
 };
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const ECS_STRBUF_INIT: ecs_strbuf_t = ecs_strbuf_t {
@@ -1689,9 +1630,8 @@ pub const ECS_STRBUF_INIT: ecs_strbuf_t = ecs_strbuf_t {
     list_sp: 0,
     small_string: [0; 512],
 };
-pub const ECS_GREY: [::core::ffi::c_char; 8] = unsafe {
-    ::core::mem::transmute::<[u8; 8], [::core::ffi::c_char; 8]>(*b"\x1B[0;37m\0")
-};
+pub const ECS_GREY: [::core::ffi::c_char; 8] =
+    unsafe { ::core::mem::transmute::<[u8; 8], [::core::ffi::c_char; 8]>(*b"\x1B[0;37m\0") };
 pub const flecs_signed_ecs_size_t__: ::core::ffi::c_int = true_0;
 unsafe extern "C" fn flecs_json_serialize_field_info(
     mut world: *const ecs_world_t,
@@ -1707,8 +1647,8 @@ unsafe extern "C" fn flecs_json_serialize_field_info(
     flecs_json_membern(
         buf,
         b"field_info\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_array_push(buf);
     let mut f: ::core::ffi::c_int = 0;
@@ -1732,8 +1672,8 @@ unsafe extern "C" fn flecs_json_serialize_query_info(
     flecs_json_membern(
         buf,
         b"query_info\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_serialize_query(world, q, buf);
 }
@@ -1750,19 +1690,20 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
         ecs_assert_log_(
             2 as int32_t,
             b"q != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
+                as *const ::core::ffi::c_char,
             63 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !q.is_null() {} else {
+        if !q.is_null() {
+        } else {
             __assert_fail(
                 b"q != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 63 as ::core::ffi::c_uint,
                 __ASSERT_FUNCTION.as_ptr(),
             );
@@ -1773,10 +1714,9 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
     if !((*hdr).type_0 == 0x65637375 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_query_t_magic\0" as *const u8
+            b"hdr->type == ecs_query_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             63 as int32_t,
             b"%s\0" as *const u8 as *const ::core::ffi::c_char,
             type_name,
@@ -1784,12 +1724,12 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637375 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637375 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637375)\0" as *const u8
+                b"hdr->type == (0x65637375)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 63 as ::core::ffi::c_uint,
                 __ASSERT_FUNCTION.as_ptr(),
             );
@@ -1800,32 +1740,31 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
     flecs_json_membern(
         buf,
         b"query_plan\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     let mut prev_color: bool = ecs_log_enable_colors(true_0 != 0);
     let mut plan: *mut ::core::ffi::c_char = ecs_query_plan(q);
-    let mut cache_plan: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
+    let mut cache_plan: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     if !cq.is_null() {
         if cq.is_null() {
             ecs_assert_log_(
                 2 as int32_t,
                 b"cq != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 75 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_1: {
-            if !cq.is_null() {} else {
+            if !cq.is_null() {
+            } else {
                 __assert_fail(
                     b"cq != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     75 as ::core::ffi::c_uint,
                     __ASSERT_FUNCTION.as_ptr(),
                 );
@@ -1836,10 +1775,9 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
         if !((*hdr_0).type_0 == 0x65637375 as int32_t) {
             ecs_assert_log_(
                 2 as int32_t,
-                b"hdr->type == ecs_query_t_magic\0" as *const u8
+                b"hdr->type == ecs_query_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 75 as int32_t,
                 b"%s\0" as *const u8 as *const ::core::ffi::c_char,
                 type_name_0,
@@ -1847,12 +1785,12 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_2: {
-            if (*hdr_0).type_0 == 0x65637375 as int32_t {} else {
+            if (*hdr_0).type_0 == 0x65637375 as int32_t {
+            } else {
                 __assert_fail(
-                    b"hdr->type == (0x65637375)\0" as *const u8
+                    b"hdr->type == (0x65637375)\0" as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0" as *const u8
                         as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/json/serialize_iter.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
                     75 as ::core::ffi::c_uint,
                     __ASSERT_FUNCTION.as_ptr(),
                 );
@@ -1866,8 +1804,7 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
     } else if (*q).term_count != 0 {
         ecs_strbuf_append(
             &raw mut plan_buf,
-            b"   %sOptimized out (trivial query)\n\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"   %sOptimized out (trivial query)\n\0" as *const u8 as *const ::core::ffi::c_char,
             ECS_GREY.as_ptr(),
         );
     }
@@ -1898,18 +1835,12 @@ unsafe extern "C" fn flecs_json_serialize_query_plan(
     let mut plan_str: *mut ::core::ffi::c_char = ecs_strbuf_get(&raw mut plan_buf);
     if !plan_str.is_null() {
         flecs_json_string_escape(buf, plan_str);
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(plan_str as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(plan_str as *mut ::core::ffi::c_void);
     } else {
         flecs_json_null(buf);
     }
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(plan as *mut ::core::ffi::c_void);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(cache_plan as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(plan as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(cache_plan as *mut ::core::ffi::c_void);
     ecs_log_enable_colors(prev_color);
 }
 unsafe extern "C" fn flecs_json_serialize_query_profile(
@@ -1931,12 +1862,9 @@ unsafe extern "C" fn flecs_json_serialize_query_profile(
     let mut sample_count: int32_t = 100 as int32_t;
     let mut component_bytes: ecs_size_t = 0 as ecs_size_t;
     let mut shared_component_bytes: ecs_size_t = 0 as ecs_size_t;
-    let mut eval_time: ::core::ffi::c_double = 0 as ::core::ffi::c_int
-        as ::core::ffi::c_double;
-    let mut eval_min: ::core::ffi::c_double = 0 as ::core::ffi::c_int
-        as ::core::ffi::c_double;
-    let mut eval_max: ::core::ffi::c_double = 0 as ::core::ffi::c_int
-        as ::core::ffi::c_double;
+    let mut eval_time: ::core::ffi::c_double = 0 as ::core::ffi::c_int as ::core::ffi::c_double;
+    let mut eval_min: ::core::ffi::c_double = 0 as ::core::ffi::c_int as ::core::ffi::c_double;
+    let mut eval_max: ::core::ffi::c_double = 0 as ::core::ffi::c_int as ::core::ffi::c_double;
     ecs_time_measure(&raw mut t);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < sample_count {
@@ -1944,10 +1872,7 @@ unsafe extern "C" fn flecs_json_serialize_query_profile(
         entity_count = 0 as ::core::ffi::c_int as int32_t;
         component_bytes = 0 as ::core::ffi::c_int as ecs_size_t;
         shared_component_bytes = 0 as ::core::ffi::c_int as ecs_size_t;
-        let mut qit: ecs_iter_t = ecs_query_iter(
-            world,
-            (*desc).query as *const ecs_query_t,
-        );
+        let mut qit: ecs_iter_t = ecs_query_iter(world, (*desc).query as *const ecs_query_t);
         while ecs_query_next(&raw mut qit) {
             result_count += 1;
             entity_count += qit.count;
@@ -1956,29 +1881,29 @@ unsafe extern "C" fn flecs_json_serialize_query_profile(
             f = 0 as int8_t;
             while (f as ::core::ffi::c_int) < field_count as ::core::ffi::c_int {
                 let mut size: size_t = ecs_field_size(&raw mut qit, f);
-                if ecs_field_is_set(&raw mut qit, f) as ::core::ffi::c_int != 0
-                    && size != 0
-                {
+                if ecs_field_is_set(&raw mut qit, f) as ::core::ffi::c_int != 0 && size != 0 {
                     if ecs_field_is_self(&raw mut qit, f) {
-                        component_bytes
-                            += (flecs_ito_(
-                                ::core::mem::size_of::<ecs_size_t>() as size_t,
-                                flecs_signed_ecs_size_t__ != 0,
-                                false_0 != 0,
-                                size as uint64_t,
-                                b"illegal conversion from value (size) to type ecs_size_t\0"
-                                    as *const u8 as *const ::core::ffi::c_char,
-                            ) as ecs_size_t * qit.count as ecs_size_t) as int32_t;
+                        component_bytes += (flecs_ito_(
+                            ::core::mem::size_of::<ecs_size_t>() as size_t,
+                            flecs_signed_ecs_size_t__ != 0,
+                            false_0 != 0,
+                            size as uint64_t,
+                            b"illegal conversion from value (size) to type ecs_size_t\0"
+                                as *const u8
+                                as *const ::core::ffi::c_char,
+                        ) as ecs_size_t
+                            * qit.count as ecs_size_t)
+                            as int32_t;
                     } else {
-                        shared_component_bytes
-                            += flecs_ito_(
-                                ::core::mem::size_of::<ecs_size_t>() as size_t,
-                                flecs_signed_ecs_size_t__ != 0,
-                                false_0 != 0,
-                                size as uint64_t,
-                                b"illegal conversion from value (size) to type ecs_size_t\0"
-                                    as *const u8 as *const ::core::ffi::c_char,
-                            ) as ecs_size_t;
+                        shared_component_bytes += flecs_ito_(
+                            ::core::mem::size_of::<ecs_size_t>() as size_t,
+                            flecs_signed_ecs_size_t__ != 0,
+                            false_0 != 0,
+                            size as uint64_t,
+                            b"illegal conversion from value (size) to type ecs_size_t\0"
+                                as *const u8
+                                as *const ::core::ffi::c_char,
+                        ) as ecs_size_t;
                     }
                 }
                 f += 1;
@@ -2003,8 +1928,8 @@ unsafe extern "C" fn flecs_json_serialize_query_profile(
     flecs_json_membern(
         buf,
         b"query_profile\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 14]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_object_push(buf);
     if !(*it).query.is_null() {
@@ -2012,58 +1937,58 @@ unsafe extern "C" fn flecs_json_serialize_query_profile(
         flecs_json_membern(
             buf,
             b"eval_count\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 11]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         flecs_json_number(buf, (*(*it).query).eval_count as ::core::ffi::c_double);
     }
     flecs_json_membern(
         buf,
         b"result_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_number(buf, result_count as ::core::ffi::c_double);
     flecs_json_membern(
         buf,
         b"entity_count\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 13]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_number(buf, entity_count as ::core::ffi::c_double);
     flecs_json_membern(
         buf,
         b"eval_time_avg_us\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 17]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 17]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_number(buf, eval_time * 1000.0f64 * 1000.0f64);
     flecs_json_membern(
         buf,
         b"eval_time_min_us\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 17]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 17]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_number(buf, eval_min * 1000.0f64 * 1000.0f64);
     flecs_json_membern(
         buf,
         b"eval_time_max_us\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 17]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 17]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_number(buf, eval_max * 1000.0f64 * 1000.0f64);
     flecs_json_membern(
         buf,
         b"component_bytes\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 16]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_number(buf, component_bytes as ::core::ffi::c_double);
     flecs_json_membern(
         buf,
         b"shared_component_bytes\0" as *const u8 as *const ::core::ffi::c_char,
-        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize)
-            .wrapping_sub(1 as usize) as int32_t,
+        (::core::mem::size_of::<[::core::ffi::c_char; 23]>() as usize).wrapping_sub(1 as usize)
+            as int32_t,
     );
     flecs_json_number(buf, shared_component_bytes as ::core::ffi::c_double);
     flecs_json_object_pop(buf);
@@ -2076,11 +2001,9 @@ unsafe extern "C" fn flecs_iter_free_ser_ctx(
     let mut field_count: int32_t = (*it).field_count as int32_t;
     f = 0 as ::core::ffi::c_int as int32_t;
     while f < field_count {
-        ecs_os_api
-            .free_
-            .expect(
-                "non-null function pointer",
-            )((*ser_ctx).value_ctx[f as usize].id_label as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(
+            (*ser_ctx).value_ctx[f as usize].id_label as *mut ::core::ffi::c_void,
+        );
         f += 1;
     }
 }
@@ -2097,8 +2020,7 @@ unsafe extern "C" fn flecs_json_accum_query_term_type_info(
     let mut term_count: int32_t = (*q).term_count as int32_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < term_count {
-        let mut term: *const ecs_term_t = (*q).terms.offset(i as isize)
-            as *mut ecs_term_t;
+        let mut term: *const ecs_term_t = (*q).terms.offset(i as isize) as *mut ecs_term_t;
         if !((*term).inout as ::core::ffi::c_int == EcsInOutNone as ::core::ffi::c_int) {
             let mut typeid: ecs_entity_t = ecs_get_typeid(world, (*term).id);
             if typeid != 0 {
@@ -2183,8 +2105,8 @@ pub unsafe extern "C" fn ecs_iter_to_json_buf(
         flecs_json_membern(
             &raw mut body_buf,
             b"results\0" as *const u8 as *const ::core::ffi::c_char,
-            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize)
-                .wrapping_sub(1 as usize) as int32_t,
+            (::core::mem::size_of::<[::core::ffi::c_char; 8]>() as usize).wrapping_sub(1 as usize)
+                as int32_t,
         );
         flecs_json_array_push(&raw mut body_buf);
         if !desc.is_null() && (*desc).serialize_table as ::core::ffi::c_int != 0 {
@@ -2192,9 +2114,7 @@ pub unsafe extern "C" fn ecs_iter_to_json_buf(
                 | (1 as ::core::ffi::c_uint) << 1 as ::core::ffi::c_uint)
                 as ecs_flags32_t;
         }
-        if !desc.is_null()
-            && (*desc).serialize_parents_before_children as ::core::ffi::c_int != 0
-        {
+        if !desc.is_null() && (*desc).serialize_parents_before_children as ::core::ffi::c_int != 0 {
             ecs_map_init(&raw mut ser_ctx.serialized, &raw mut (*world).allocator);
         }
         let mut next: ecs_iter_next_action_t = (*it).next;
@@ -2213,9 +2133,7 @@ pub unsafe extern "C" fn ecs_iter_to_json_buf(
             failed = true_0 != 0;
             break;
         }
-        if !desc.is_null()
-            && (*desc).serialize_parents_before_children as ::core::ffi::c_int != 0
-        {
+        if !desc.is_null() && (*desc).serialize_parents_before_children as ::core::ffi::c_int != 0 {
             ecs_map_fini(&raw mut ser_ctx.serialized);
         }
         flecs_json_array_pop(&raw mut body_buf);

@@ -332,11 +332,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -469,9 +465,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -500,7 +495,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -618,13 +613,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1173,9 +1163,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1311,9 +1300,8 @@ pub struct ecs_event_id_record_t {
     pub up_notify_count: int32_t,
 }
 pub type ecs_module_action_t = Option<unsafe extern "C" fn(*mut ecs_world_t) -> ()>;
-pub type ecs_app_init_action_t = Option<
-    unsafe extern "C" fn(*mut ecs_world_t) -> ::core::ffi::c_int,
->;
+pub type ecs_app_init_action_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t) -> ::core::ffi::c_int>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_app_desc_t {
@@ -1327,12 +1315,10 @@ pub struct ecs_app_desc_t {
     pub init: ecs_app_init_action_t,
     pub ctx: *mut ::core::ffi::c_void,
 }
-pub type ecs_app_run_action_t = Option<
-    unsafe extern "C" fn(*mut ecs_world_t, *mut ecs_app_desc_t) -> ::core::ffi::c_int,
->;
-pub type ecs_app_frame_action_t = Option<
-    unsafe extern "C" fn(*mut ecs_world_t, *const ecs_app_desc_t) -> ::core::ffi::c_int,
->;
+pub type ecs_app_run_action_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, *mut ecs_app_desc_t) -> ::core::ffi::c_int>;
+pub type ecs_app_frame_action_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, *const ecs_app_desc_t) -> ::core::ffi::c_int>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct EcsRest {
@@ -1379,9 +1365,9 @@ unsafe extern "C" fn flecs_default_run_action(
     }
     ecs_quit(world);
     if result == 1 as ::core::ffi::c_int {
-        return 0 as ::core::ffi::c_int
+        return 0 as ::core::ffi::c_int;
     } else {
-        return result
+        return result;
     };
 }
 unsafe extern "C" fn flecs_default_frame_action(
@@ -1393,19 +1379,13 @@ unsafe extern "C" fn flecs_default_frame_action(
 static mut run_action: ecs_app_run_action_t = unsafe {
     Some(
         flecs_default_run_action
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *mut ecs_app_desc_t,
-            ) -> ::core::ffi::c_int,
+            as unsafe extern "C" fn(*mut ecs_world_t, *mut ecs_app_desc_t) -> ::core::ffi::c_int,
     )
 };
 static mut frame_action: ecs_app_frame_action_t = unsafe {
     Some(
         flecs_default_frame_action
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_app_desc_t,
-            ) -> ::core::ffi::c_int,
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_app_desc_t) -> ::core::ffi::c_int,
     )
 };
 static mut ecs_app_desc: ecs_app_desc_t = ecs_app_desc_t {
@@ -1484,7 +1464,8 @@ pub unsafe extern "C" fn ecs_app_set_run_action(
                     *mut ecs_world_t,
                     *mut ecs_app_desc_t,
                 ) -> ::core::ffi::c_int,
-        ) && run_action != callback
+        )
+        && run_action != callback
     {
         ecs_log_(
             -(3 as int32_t),
@@ -1509,7 +1490,8 @@ pub unsafe extern "C" fn ecs_app_set_frame_action(
                     *mut ecs_world_t,
                     *const ecs_app_desc_t,
                 ) -> ::core::ffi::c_int,
-        ) && frame_action != callback
+        )
+        && frame_action != callback
     {
         ecs_log_(
             -(3 as int32_t),

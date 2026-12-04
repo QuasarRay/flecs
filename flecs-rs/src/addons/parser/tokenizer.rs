@@ -354,11 +354,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -491,9 +487,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -522,7 +517,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -640,13 +635,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1195,9 +1185,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1371,36 +1360,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1411,9 +1384,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1426,41 +1397,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1646,9 +1603,7 @@ pub struct C2RustUnnamed_7 {
 }
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const flecs_signed_size_t__: ::core::ffi::c_int = false_0;
 pub const flecs_signed_int32_t__: ::core::ffi::c_int = true_0;
 pub const flecs_signed_ecs_size_t__: ::core::ffi::c_int = true_0;
@@ -1663,12 +1618,9 @@ pub unsafe extern "C" fn flecs_parser_errpos(
     return pos.offset_from((*parser).code) as int64_t;
 }
 unsafe extern "C" fn flecs_is_comment(mut pos: *const ::core::ffi::c_char) -> bool {
-    return *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-        == '/' as i32
-        && (*pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '/' as i32
-            || *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == '*' as i32);
+    return *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '/' as i32
+        && (*pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '/' as i32
+            || *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '*' as i32);
 }
 static mut flecs_tokens: [C2RustUnnamed_7; 166] = [
     C2RustUnnamed_7 {
@@ -2483,14 +2435,15 @@ unsafe extern "C" fn flecs_tokenizer_write(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !dst.is_null() {} else {
+        if !dst.is_null() {
+        } else {
             __assert_fail(
                 b"dst != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 119 as ::core::ffi::c_uint,
-                b"char *flecs_tokenizer_write(ecs_parser_t *, char *, char)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"char *flecs_tokenizer_write(ecs_parser_t *, char *, char)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -2507,15 +2460,16 @@ unsafe extern "C" fn flecs_tokenizer_write(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*parser).token_end.is_null() || dst < (*parser).token_end {} else {
+        if (*parser).token_end.is_null() || dst < (*parser).token_end {
+        } else {
             __assert_fail(
                 b"!parser->token_end || dst < parser->token_end\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 122 as ::core::ffi::c_uint,
-                b"char *flecs_tokenizer_write(ecs_parser_t *, char *, char)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"char *flecs_tokenizer_write(ecs_parser_t *, char *, char)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -2526,8 +2480,7 @@ unsafe extern "C" fn flecs_tokenizer_write(
 pub unsafe extern "C" fn flecs_token_kind_str(
     mut kind: ecs_token_kind_t,
 ) -> *const ::core::ffi::c_char {
-    if (kind as ::core::ffi::c_uint)
-        < EcsTokLast as ::core::ffi::c_int as ::core::ffi::c_uint
+    if (kind as ::core::ffi::c_uint) < EcsTokLast as ::core::ffi::c_int as ::core::ffi::c_uint
         && !flecs_tokens[kind as usize].description.is_null()
     {
         return flecs_tokens[kind as usize].description;
@@ -2535,11 +2488,8 @@ pub unsafe extern "C" fn flecs_token_kind_str(
     return b"<corrupt>\0" as *const u8 as *const ::core::ffi::c_char;
 }
 #[no_mangle]
-pub unsafe extern "C" fn flecs_token_str(
-    mut kind: ecs_token_kind_t,
-) -> *const ::core::ffi::c_char {
-    if (kind as ::core::ffi::c_uint)
-        < EcsTokLast as ::core::ffi::c_int as ::core::ffi::c_uint
+pub unsafe extern "C" fn flecs_token_str(mut kind: ecs_token_kind_t) -> *const ::core::ffi::c_char {
+    if (kind as ::core::ffi::c_uint) < EcsTokLast as ::core::ffi::c_int as ::core::ffi::c_uint
         && !flecs_tokens[kind as usize].spelling.is_null()
     {
         return flecs_tokens[kind as usize].spelling;
@@ -2563,26 +2513,24 @@ pub unsafe extern "C" fn flecs_scan_whitespace(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !pos.is_null() {} else {
+        if !pos.is_null() {
+        } else {
             __assert_fail(
                 b"pos != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 152 as ::core::ffi::c_uint,
-                b"const char *flecs_scan_whitespace(ecs_parser_t *, const char *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"const char *flecs_scan_whitespace(ecs_parser_t *, const char *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
-    while *(*__ctype_b_loc())
-        .offset(
-            *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar
-                as ::core::ffi::c_int as isize,
-        ) as ::core::ffi::c_int
+    while *(*__ctype_b_loc()).offset(*pos.offset(0 as ::core::ffi::c_int as isize)
+        as ::core::ffi::c_uchar as ::core::ffi::c_int as isize) as ::core::ffi::c_int
         & _ISspace as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
         != 0
-        && (*pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            != '\n' as i32 || !(*parser).significant_newline)
+        && (*pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != '\n' as i32
+            || !(*parser).significant_newline)
     {
         pos = pos.offset(1);
     }
@@ -2591,15 +2539,12 @@ pub unsafe extern "C" fn flecs_scan_whitespace(
 unsafe extern "C" fn flecs_scan_line_comment(
     mut pos: *const ::core::ffi::c_char,
 ) -> *const ::core::ffi::c_char {
-    if !(*pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-        == '/' as i32
-        && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '/' as i32)
+    if !(*pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '/' as i32
+        && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '/' as i32)
     {
         ecs_assert_log_(
             7 as int32_t,
-            b"pos[0] == '/' && pos[1] == '/'\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"pos[0] == '/' && pos[1] == '/'\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             166 as int32_t,
@@ -2608,16 +2553,14 @@ unsafe extern "C" fn flecs_scan_line_comment(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '/' as i32
-            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == '/' as i32
-        {} else {
+        if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '/' as i32
+            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '/' as i32
+        {
+        } else {
             __assert_fail(
-                b"pos[0] == '/' && pos[1] == '/'\0" as *const u8
+                b"pos[0] == '/' && pos[1] == '/'\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 166 as ::core::ffi::c_uint,
                 b"const char *flecs_scan_line_comment(const char *)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -2626,8 +2569,7 @@ unsafe extern "C" fn flecs_scan_line_comment(
     };
     pos = pos.offset(2 as ::core::ffi::c_int as isize);
     while *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != 0
-        && *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            != '\n' as i32
+        && *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != '\n' as i32
     {
         pos = pos.offset(1);
     }
@@ -2644,28 +2586,25 @@ pub unsafe extern "C" fn flecs_scan_whitespace_and_comment(
         pos = flecs_scan_whitespace(parser, pos);
         if !newline.is_null()
             && !memchr(
-                    start as *const ::core::ffi::c_void,
-                    '\n' as i32,
-                    flecs_ito_(
-                        ::core::mem::size_of::<size_t>() as size_t,
-                        flecs_signed_size_t__ != 0,
-                        (pos.offset_from(start) as ::core::ffi::c_long)
-                            < 0 as ::core::ffi::c_long,
-                        pos.offset_from(start) as ::core::ffi::c_long as uint64_t,
-                        b"illegal conversion from value (pos - start) to type size_t\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    ) as size_t,
-                )
-                .is_null()
+                start as *const ::core::ffi::c_void,
+                '\n' as i32,
+                flecs_ito_(
+                    ::core::mem::size_of::<size_t>() as size_t,
+                    flecs_signed_size_t__ != 0,
+                    (pos.offset_from(start) as ::core::ffi::c_long) < 0 as ::core::ffi::c_long,
+                    pos.offset_from(start) as ::core::ffi::c_long as uint64_t,
+                    b"illegal conversion from value (pos - start) to type size_t\0" as *const u8
+                        as *const ::core::ffi::c_char,
+                ) as size_t,
+            )
+            .is_null()
         {
             *newline = true_0 != 0;
         }
         if !flecs_is_comment(pos) {
             return pos;
         }
-        if *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '/' as i32
-        {
+        if *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '/' as i32 {
             pos = flecs_scan_line_comment(pos);
         } else {
             let mut end: *const ::core::ffi::c_char = strstr(
@@ -2684,7 +2623,7 @@ pub unsafe extern "C" fn flecs_scan_whitespace_and_comment(
             }
             pos = end.offset(2 as ::core::ffi::c_int as isize);
         }
-    };
+    }
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_parser_skip_newlines(
@@ -2693,20 +2632,16 @@ pub unsafe extern "C" fn flecs_parser_skip_newlines(
 ) -> *const ::core::ffi::c_char {
     let mut significant_newline: bool = (*parser).significant_newline;
     (*parser).significant_newline = false_0 != 0;
-    pos = flecs_scan_whitespace_and_comment(
-        parser,
-        pos,
-        ::core::ptr::null_mut::<bool>(),
-    );
+    pos = flecs_scan_whitespace_and_comment(parser, pos, ::core::ptr::null_mut::<bool>());
     (*parser).significant_newline = significant_newline;
     return pos;
 }
 unsafe extern "C" fn flecs_script_is_identifier(mut c: ::core::ffi::c_char) -> bool {
-    return *(*__ctype_b_loc())
-        .offset(c as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+    return *(*__ctype_b_loc()).offset(c as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
         as ::core::ffi::c_int
         & _ISalpha as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
-        != 0 || c as ::core::ffi::c_int == '_' as i32
+        != 0
+        || c as ::core::ffi::c_int == '_' as i32
         || c as ::core::ffi::c_int == '$' as i32
         || c as ::core::ffi::c_int == '#' as i32;
 }
@@ -2716,11 +2651,9 @@ pub unsafe extern "C" fn flecs_tokenizer_identifier(
     mut pos: *const ::core::ffi::c_char,
     mut out: *mut ecs_token_t,
 ) -> *const ::core::ffi::c_char {
-    let mut is_var: bool = *pos.offset(0 as ::core::ffi::c_int as isize)
-        as ::core::ffi::c_int == '$' as i32;
-    let mut outpos: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
+    let mut is_var: bool =
+        *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '$' as i32;
+    let mut outpos: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     let mut start: *const ::core::ffi::c_char = pos;
     if !parser.is_null() {
         outpos = (*parser).token_cur;
@@ -2747,8 +2680,7 @@ pub unsafe extern "C" fn flecs_tokenizer_identifier(
             name,
             code,
             pos.offset_from(code) as int64_t,
-            b"invalid start of identifier '%c'\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"invalid start of identifier '%c'\0" as *const u8 as *const ::core::ffi::c_char,
             *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int,
         );
         return ::core::ptr::null::<::core::ffi::c_char>();
@@ -2756,24 +2688,21 @@ pub unsafe extern "C" fn flecs_tokenizer_identifier(
     loop {
         let mut c: ::core::ffi::c_char = *pos.offset(0 as ::core::ffi::c_int as isize);
         if c as ::core::ffi::c_int == '.' as i32
-            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == '.' as i32
+            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '.' as i32
         {
             break;
         }
         let mut is_ident: bool = flecs_script_is_identifier(c) as ::core::ffi::c_int != 0
-            || *(*__ctype_b_loc())
-                .offset(c as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+            || *(*__ctype_b_loc()).offset(c as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
                 as ::core::ffi::c_int
-                & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                    as ::core::ffi::c_int != 0;
+                & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+                != 0;
         if !is_var {
-            is_ident = is_ident as ::core::ffi::c_int != 0
-                || c as ::core::ffi::c_int == '.' as i32;
+            is_ident = is_ident as ::core::ffi::c_int != 0 || c as ::core::ffi::c_int == '.' as i32;
         }
-        if !is_ident && c as ::core::ffi::c_int == '\\' as i32
-            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == '.' as i32
+        if !is_ident
+            && c as ::core::ffi::c_int == '\\' as i32
+            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '.' as i32
         {
             is_ident = true_0 != 0;
         }
@@ -2826,8 +2755,7 @@ pub unsafe extern "C" fn flecs_tokenizer_identifier(
                     name,
                     code,
                     pos.offset_from(code) as int64_t,
-                    b"> without < in identifier\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    b"> without < in identifier\0" as *const u8 as *const ::core::ffi::c_char,
                 );
                 return ::core::ptr::null::<::core::ffi::c_char>();
             }
@@ -2838,11 +2766,8 @@ pub unsafe extern "C" fn flecs_tokenizer_identifier(
         pos = pos.offset(1);
     }
     if !outpos.is_null() {
-        (*parser).token_cur = flecs_tokenizer_write(
-            parser,
-            outpos,
-            '\0' as i32 as ::core::ffi::c_char,
-        );
+        (*parser).token_cur =
+            flecs_tokenizer_write(parser, outpos, '\0' as i32 as ::core::ffi::c_char);
     }
     return pos;
 }
@@ -2864,8 +2789,8 @@ unsafe extern "C" fn flecs_tokenizer_copy(
     {
         ecs_assert_log_(
             1 as int32_t,
-            b"!parser->token_end || parser->token_cur + length < parser->token_end\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"!parser->token_end || parser->token_cur + length < parser->token_end\0" as *const u8
+                as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             343 as int32_t,
@@ -2876,12 +2801,13 @@ unsafe extern "C" fn flecs_tokenizer_copy(
     '_c2rust_label: {
         if (*parser).token_end.is_null()
             || (*parser).token_cur.offset(length as isize) < (*parser).token_end
-        {} else {
+        {
+        } else {
             __assert_fail(
                 b"!parser->token_end || parser->token_cur + length < parser->token_end\0"
                     as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 343 as ::core::ffi::c_uint,
                 b"char *flecs_tokenizer_copy(ecs_parser_t *, const char *, const char *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2905,20 +2831,16 @@ unsafe extern "C" fn flecs_script_digits(
     mut base: ::core::ffi::c_int,
 ) -> *const ::core::ffi::c_char {
     while if base == 16 as ::core::ffi::c_int {
-        *(*__ctype_b_loc())
-            .offset(*pos as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+        *(*__ctype_b_loc()).offset(*pos as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
             as ::core::ffi::c_int
-            & _ISxdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                as ::core::ffi::c_int
+            & _ISxdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
     } else if base == 2 as ::core::ffi::c_int {
-        (*pos as ::core::ffi::c_int == '0' as i32
-            || *pos as ::core::ffi::c_int == '1' as i32) as ::core::ffi::c_int
-    } else {
-        *(*__ctype_b_loc())
-            .offset(*pos as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+        (*pos as ::core::ffi::c_int == '0' as i32 || *pos as ::core::ffi::c_int == '1' as i32)
             as ::core::ffi::c_int
-            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                as ::core::ffi::c_int
+    } else {
+        *(*__ctype_b_loc()).offset(*pos as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+            as ::core::ffi::c_int
+            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
     } != 0
     {
         pos = pos.offset(1);
@@ -2932,59 +2854,50 @@ unsafe extern "C" fn flecs_script_number(
 ) -> *const ::core::ffi::c_char {
     let mut start: *const ::core::ffi::c_char = pos;
     let mut base: ::core::ffi::c_int = 10 as ::core::ffi::c_int;
-    if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '0' as i32
-    {
-        if *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == 'x' as i32
-            || *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == 'X' as i32
+    if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '0' as i32 {
+        if *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == 'x' as i32
+            || *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == 'X' as i32
         {
             base = 16 as ::core::ffi::c_int;
-        } else if *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == 'b' as i32
-            || *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == 'B' as i32
+        } else if *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == 'b' as i32
+            || *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == 'B' as i32
         {
             base = 2 as ::core::ffi::c_int;
         }
-        pos = pos
-            .offset(
-                (if base != 10 as ::core::ffi::c_int {
-                    2 as ::core::ffi::c_int
-                } else {
-                    0 as ::core::ffi::c_int
-                }) as isize,
-            );
+        pos = pos.offset(
+            (if base != 10 as ::core::ffi::c_int {
+                2 as ::core::ffi::c_int
+            } else {
+                0 as ::core::ffi::c_int
+            }) as isize,
+        );
     }
     let mut digits: *const ::core::ffi::c_char = pos;
     pos = flecs_script_digits(pos, base);
     let mut has_digits: bool = pos != digits;
-    if base != 10 as ::core::ffi::c_int && *pos as ::core::ffi::c_int == '.' as i32
-        && *(*__ctype_b_loc())
-            .offset(
-                *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar
-                    as ::core::ffi::c_int as isize,
-            ) as ::core::ffi::c_int
-            & _ISxdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                as ::core::ffi::c_int != 0
+    if base != 10 as ::core::ffi::c_int
+        && *pos as ::core::ffi::c_int == '.' as i32
+        && *(*__ctype_b_loc()).offset(*pos.offset(1 as ::core::ffi::c_int as isize)
+            as ::core::ffi::c_uchar as ::core::ffi::c_int
+            as isize) as ::core::ffi::c_int
+            & _ISxdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+            != 0
     {
         ecs_parser_error_(
             (*parser).name,
             (*parser).code,
             flecs_parser_errpos(parser, start),
-            b"fractional part not allowed in hexadecimal or binary literal\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"fractional part not allowed in hexadecimal or binary literal\0" as *const u8
+                as *const ::core::ffi::c_char,
         );
         return ::core::ptr::null::<::core::ffi::c_char>();
     }
     if *pos as ::core::ffi::c_int == '.' as i32
-        && *(*__ctype_b_loc())
-            .offset(
-                *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar
-                    as ::core::ffi::c_int as isize,
-            ) as ::core::ffi::c_int
-            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                as ::core::ffi::c_int != 0
+        && *(*__ctype_b_loc()).offset(*pos.offset(1 as ::core::ffi::c_int as isize)
+            as ::core::ffi::c_uchar as ::core::ffi::c_int
+            as isize) as ::core::ffi::c_int
+            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+            != 0
     {
         pos = flecs_script_digits(
             pos.offset(1 as ::core::ffi::c_int as isize),
@@ -2992,32 +2905,29 @@ unsafe extern "C" fn flecs_script_number(
         );
     }
     if base == 10 as ::core::ffi::c_int
-        && (*pos as ::core::ffi::c_int == 'e' as i32
-            || *pos as ::core::ffi::c_int == 'E' as i32)
+        && (*pos as ::core::ffi::c_int == 'e' as i32 || *pos as ::core::ffi::c_int == 'E' as i32)
     {
         digits = pos.offset(1 as ::core::ffi::c_int as isize);
-        digits = digits
-            .offset(
-                (*digits as ::core::ffi::c_int == '+' as i32
-                    || *digits as ::core::ffi::c_int == '-' as i32) as ::core::ffi::c_int
-                    as isize,
-            );
+        digits = digits.offset(
+            (*digits as ::core::ffi::c_int == '+' as i32
+                || *digits as ::core::ffi::c_int == '-' as i32) as ::core::ffi::c_int
+                as isize,
+        );
         if *(*__ctype_b_loc())
             .offset(*digits as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
             as ::core::ffi::c_int
-            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                as ::core::ffi::c_int != 0
+            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+            != 0
         {
             pos = flecs_script_digits(digits, 10 as ::core::ffi::c_int);
         }
     }
     if !has_digits && base != 10 as ::core::ffi::c_int
         || flecs_script_is_identifier(*pos) as ::core::ffi::c_int != 0
-        || *(*__ctype_b_loc())
-            .offset(*pos as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
+        || *(*__ctype_b_loc()).offset(*pos as ::core::ffi::c_uchar as ::core::ffi::c_int as isize)
             as ::core::ffi::c_int
-            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                as ::core::ffi::c_int != 0
+            & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+            != 0
     {
         ecs_parser_error_(
             (*parser).name,
@@ -3093,26 +3003,27 @@ unsafe extern "C" fn flecs_script_string(
     '_c2rust_label: {
         if *end.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
             == *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-        {} else {
+        {
+        } else {
             __assert_fail(
                 b"end[0] == pos[0]\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/parser/tokenizer.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 449 as ::core::ffi::c_uint,
                 b"const char *flecs_script_string(ecs_parser_t *, const char *, ecs_token_t *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
-    let mut is_char: bool = *pos.offset(0 as ::core::ffi::c_int as isize)
-        as ::core::ffi::c_int == '\'' as i32;
+    let mut is_char: bool =
+        *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '\'' as i32;
     let mut len: int32_t = flecs_ito_(
         ::core::mem::size_of::<int32_t>() as size_t,
         flecs_signed_int32_t__ != 0,
-        (end.offset_from(pos.offset(1 as ::core::ffi::c_int as isize))
-            as ::core::ffi::c_long) < 0 as ::core::ffi::c_long,
-        end.offset_from(pos.offset(1 as ::core::ffi::c_int as isize))
-            as ::core::ffi::c_long as uint64_t,
+        (end.offset_from(pos.offset(1 as ::core::ffi::c_int as isize)) as ::core::ffi::c_long)
+            < 0 as ::core::ffi::c_long,
+        end.offset_from(pos.offset(1 as ::core::ffi::c_int as isize)) as ::core::ffi::c_long
+            as uint64_t,
         b"illegal conversion from value (end - (pos + 1)) to type int32_t\0" as *const u8
             as *const ::core::ffi::c_char,
     ) as int32_t;
@@ -3124,10 +3035,10 @@ unsafe extern "C" fn flecs_script_string(
             b"Empty char\0" as *const u8 as *const ::core::ffi::c_char,
         );
         return ::core::ptr::null::<::core::ffi::c_char>();
-    } else if is_char as ::core::ffi::c_int != 0 && len > 1 as int32_t
+    } else if is_char as ::core::ffi::c_int != 0
+        && len > 1 as int32_t
         && !(len == 2 as int32_t
-            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == '\\' as i32)
+            && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '\\' as i32)
     {
         ecs_parser_error_(
             (*parser).name,
@@ -3142,11 +3053,7 @@ unsafe extern "C" fn flecs_script_string(
     } else {
         EcsTokString as ::core::ffi::c_int
     }) as ecs_token_kind_t;
-    (*out).value = flecs_tokenizer_copy(
-        parser,
-        pos.offset(1 as ::core::ffi::c_int as isize),
-        end,
-    );
+    (*out).value = flecs_tokenizer_copy(parser, pos.offset(1 as ::core::ffi::c_int as isize), end);
     return end.offset(1 as ::core::ffi::c_int as isize);
 }
 unsafe extern "C" fn flecs_tokenizer_set_pos(
@@ -3173,12 +3080,11 @@ pub unsafe extern "C" fn flecs_tokenizer_line(
     let mut start: *const ::core::ffi::c_char = pos;
     flecs_tokenizer_set_pos(parser, pos);
     while *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != 0
-        && *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            != '\n' as i32
+        && *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != '\n' as i32
     {
         if stmt_end as ::core::ffi::c_int != 0
-            && (*pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-                == ';' as i32 || flecs_is_comment(pos) as ::core::ffi::c_int != 0)
+            && (*pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == ';' as i32
+                || flecs_is_comment(pos) as ::core::ffi::c_int != 0)
         {
             break;
         }
@@ -3186,13 +3092,11 @@ pub unsafe extern "C" fn flecs_tokenizer_line(
     }
     let mut end: *const ::core::ffi::c_char = pos;
     while end != start
-        && *(*__ctype_b_loc())
-            .offset(
-                *end.offset(-(1 as ::core::ffi::c_int) as isize) as ::core::ffi::c_uchar
-                    as ::core::ffi::c_int as isize,
-            ) as ::core::ffi::c_int
-            & _ISspace as ::core::ffi::c_int as ::core::ffi::c_ushort
-                as ::core::ffi::c_int != 0
+        && *(*__ctype_b_loc()).offset(*end.offset(-(1 as ::core::ffi::c_int) as isize)
+            as ::core::ffi::c_uchar as ::core::ffi::c_int
+            as isize) as ::core::ffi::c_int
+            & _ISspace as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+            != 0
     {
         end = end.offset(-1);
     }
@@ -3210,11 +3114,7 @@ unsafe extern "C" fn flecs_token_scan(
     if pos.is_null() {
         return ::core::ptr::null::<::core::ffi::c_char>();
     }
-    pos = flecs_scan_whitespace_and_comment(
-        parser,
-        pos,
-        ::core::ptr::null_mut::<bool>(),
-    );
+    pos = flecs_scan_whitespace_and_comment(parser, pos, ::core::ptr::null_mut::<bool>());
     if pos.is_null() {
         return ::core::ptr::null::<::core::ffi::c_char>();
     }
@@ -3223,13 +3123,10 @@ unsafe extern "C" fn flecs_token_scan(
     }
     (*out).kind = EcsTokUnknown;
     (*out).value = ::core::ptr::null::<::core::ffi::c_char>();
-    if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '\0' as i32
-    {
+    if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '\0' as i32 {
         (*out).kind = EcsTokEnd;
         return pos;
-    } else if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-        == '\n' as i32
-    {
+    } else if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '\n' as i32 {
         (*out).kind = EcsTokNewline;
         loop {
             pos = flecs_scan_whitespace_and_comment(
@@ -3245,18 +3142,16 @@ unsafe extern "C" fn flecs_token_scan(
             }
         }
         return pos;
-    } else if *(*__ctype_b_loc())
-        .offset(
-            *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar
-                as ::core::ffi::c_int as isize,
-        ) as ::core::ffi::c_int
+    } else if *(*__ctype_b_loc()).offset(*pos.offset(0 as ::core::ffi::c_int as isize)
+        as ::core::ffi::c_uchar as ::core::ffi::c_int
+        as isize) as ::core::ffi::c_int
         & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
         != 0
     {
-        return flecs_script_number(parser, pos, out)
+        return flecs_script_number(parser, pos, out);
     }
-    let mut ch: ::core::ffi::c_uchar = *pos.offset(0 as ::core::ffi::c_int as isize)
-        as ::core::ffi::c_uchar;
+    let mut ch: ::core::ffi::c_uchar =
+        *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar;
     if (ch as ::core::ffi::c_int) < 128 as ::core::ffi::c_int {
         let mut i: int32_t = 0 as int32_t;
         while i < 2 as int32_t {
@@ -3265,7 +3160,8 @@ unsafe extern "C" fn flecs_token_scan(
                 && *pos.offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
                     == *flecs_tokens[kind as usize]
                         .spelling
-                        .offset(1 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                        .offset(1 as ::core::ffi::c_int as isize)
+                        as ::core::ffi::c_int
             {
                 (*out).kind = kind;
                 (*out).value = flecs_tokens[kind as usize].spelling;
@@ -3285,22 +3181,19 @@ unsafe extern "C" fn flecs_token_scan(
         }
     }
     if *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '\'' as i32
-        || *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '"' as i32
-        || *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '`' as i32
+        || *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '"' as i32
+        || *pos.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '`' as i32
     {
-        return flecs_script_string(parser, pos, out)
+        return flecs_script_string(parser, pos, out);
     } else if flecs_script_is_identifier(*pos.offset(0 as ::core::ffi::c_int as isize)) {
         pos = flecs_tokenizer_identifier(parser, pos, out);
         let mut k: ecs_token_kind_t = EcsTokKeywordWith;
-        while !pos.is_null() && !(*out).value.is_null()
-            && (k as ::core::ffi::c_uint)
-                < EcsTokLast as ::core::ffi::c_int as ::core::ffi::c_uint
+        while !pos.is_null()
+            && !(*out).value.is_null()
+            && (k as ::core::ffi::c_uint) < EcsTokLast as ::core::ffi::c_int as ::core::ffi::c_uint
         {
             if strcmp((*out).value, flecs_tokens[k as usize].spelling) == 0 {
-                (*parser).token_cur = (*out).value as uintptr_t
-                    as *mut ::core::ffi::c_char;
+                (*parser).token_cur = (*out).value as uintptr_t as *mut ::core::ffi::c_char;
                 (*out).kind = k;
                 (*out).value = flecs_tokens[k as usize].spelling;
             }
@@ -3324,12 +3217,7 @@ pub unsafe extern "C" fn flecs_token(
     mut out: *mut ecs_token_t,
     mut is_lookahead: bool,
 ) -> *const ::core::ffi::c_char {
-    let mut result: *const ::core::ffi::c_char = flecs_token_scan(
-        parser,
-        pos,
-        out,
-        is_lookahead,
-    );
+    let mut result: *const ::core::ffi::c_char = flecs_token_scan(parser, pos, out, is_lookahead);
     if !result.is_null() && !is_lookahead {
         (*parser).token_keep = (*parser).token_cur;
     }

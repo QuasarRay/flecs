@@ -32,14 +32,8 @@ extern "C" {
     static ECS_PAIR: ecs_id_t;
     static EcsConstant: ecs_entity_t;
     fn ecs_get_world_info(world: *const ecs_world_t) -> *const ecs_world_info_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
-    fn ecs_insert_w_values(
-        world: *mut ecs_world_t,
-        values: *const ecs_value_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
+    fn ecs_insert_w_values(world: *mut ecs_world_t, values: *const ecs_value_t) -> ecs_entity_t;
     fn ecs_add_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_set_id(
         world: *mut ecs_world_t,
@@ -48,15 +42,8 @@ extern "C" {
         size: size_t,
         ptr: *const ::core::ffi::c_void,
     );
-    fn ecs_has_id(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-        component: ecs_id_t,
-    ) -> bool;
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
+    fn ecs_has_id(world: *const ecs_world_t, entity: ecs_entity_t, component: ecs_id_t) -> bool;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
     fn ecs_lookup_symbol(
         world: *const ecs_world_t,
         symbol: *const ::core::ffi::c_char,
@@ -100,10 +87,7 @@ extern "C" {
     static FLECS_IDecs_string_tID_: ecs_entity_t;
     static FLECS_IDecs_entity_tID_: ecs_entity_t;
     static FLECS_IDecs_id_tID_: ecs_entity_t;
-    fn ecs_struct_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_struct_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_struct_init(world: *mut ecs_world_t, desc: *const ecs_struct_desc_t) -> ecs_entity_t;
     fn __errno_location() -> *mut ::core::ffi::c_int;
 }
 pub type __int8_t = i8;
@@ -453,11 +437,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -590,9 +570,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -621,7 +600,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -739,13 +718,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1294,9 +1268,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1435,36 +1408,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1475,9 +1432,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1490,41 +1445,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1672,9 +1613,7 @@ pub struct C2RustUnnamed_7 {
     pub name: *const ::core::ffi::c_char,
     pub type_0: *const ecs_entity_t,
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const INT32_MAX: ::core::ffi::c_int = 2147483647 as ::core::ffi::c_int;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
@@ -1705,15 +1644,11 @@ unsafe extern "C" fn flecs_meta_c_identifier(
     mut name: *mut ::core::ffi::c_char,
 ) -> bool {
     (*p).ptr = flecs_parse_ws_eol((*p).ptr);
-    if *(*__ctype_b_loc())
-        .offset(
-            *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar
-                as ::core::ffi::c_int as isize,
-        ) as ::core::ffi::c_int
+    if *(*__ctype_b_loc()).offset(*(*p).ptr.offset(0 as ::core::ffi::c_int as isize)
+        as ::core::ffi::c_uchar as ::core::ffi::c_int as isize) as ::core::ffi::c_int
         & _ISalpha as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
         == 0
-        && *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            != '_' as i32
+        && *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != '_' as i32
     {
         ecs_parser_error_(
             (*p).name,
@@ -1724,19 +1659,13 @@ unsafe extern "C" fn flecs_meta_c_identifier(
         return false_0 != 0;
     }
     let mut length: int32_t = 0 as int32_t;
-    while *(*__ctype_b_loc())
-        .offset(
-            *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar
-                as ::core::ffi::c_int as isize,
-        ) as ::core::ffi::c_int
+    while *(*__ctype_b_loc()).offset(*(*p).ptr.offset(0 as ::core::ffi::c_int as isize)
+        as ::core::ffi::c_uchar as ::core::ffi::c_int as isize) as ::core::ffi::c_int
         & _ISalnum as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
         != 0
-        || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '_' as i32
-        || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == ':' as i32
-        || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '.' as i32
+        || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '_' as i32
+        || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == ':' as i32
+        || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '.' as i32
     {
         if length == 255 as int32_t {
             ecs_parser_error_(
@@ -1763,9 +1692,7 @@ unsafe extern "C" fn flecs_meta_c_number(
     mut base: ::core::ffi::c_int,
 ) -> bool {
     (*p).ptr = flecs_parse_ws_eol((*p).ptr);
-    let mut end: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<
-        ::core::ffi::c_char,
-    >();
+    let mut end: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
     *__errno_location() = 0 as ::core::ffi::c_int;
     *value = strtoll((*p).ptr, &raw mut end, base) as int64_t;
     if end == (*p).ptr as *mut ::core::ffi::c_char || *__errno_location() == ERANGE {
@@ -1874,9 +1801,7 @@ unsafe extern "C" fn flecs_meta_c_scope_end(
         let fresh18 = ptr;
         ptr = ptr.offset(1);
         let mut ch: ::core::ffi::c_char = *fresh18;
-        if ch as ::core::ffi::c_int == '(' as i32
-            || ch as ::core::ffi::c_int == '<' as i32
-        {
+        if ch as ::core::ffi::c_int == '(' as i32 || ch as ::core::ffi::c_int == '<' as i32 {
             if depth == 256 as int32_t {
                 break;
             }
@@ -1887,16 +1812,11 @@ unsafe extern "C" fn flecs_meta_c_scope_end(
             } else {
                 '>' as i32
             }) as ::core::ffi::c_char;
-        } else if ch as ::core::ffi::c_int == ')' as i32
-            || ch as ::core::ffi::c_int == '>' as i32
-        {
-            if depth == 0
-                || {
-                    depth -= 1;
-                    ch as ::core::ffi::c_int
-                        != scopes[depth as usize] as ::core::ffi::c_int
-                }
-            {
+        } else if ch as ::core::ffi::c_int == ')' as i32 || ch as ::core::ffi::c_int == '>' as i32 {
+            if depth == 0 || {
+                depth -= 1;
+                ch as ::core::ffi::c_int != scopes[depth as usize] as ::core::ffi::c_int
+            } {
                 break;
             }
         } else if ch == 0 {
@@ -1914,9 +1834,7 @@ unsafe extern "C" fn flecs_meta_c_scope_end(
     );
     return ::core::ptr::null::<::core::ffi::c_char>();
 }
-unsafe extern "C" fn flecs_meta_c_type(
-    mut p: *mut flecs_meta_c_parser_t,
-) -> ecs_entity_t {
+unsafe extern "C" fn flecs_meta_c_type(mut p: *mut flecs_meta_c_parser_t) -> ecs_entity_t {
     let mut name: [::core::ffi::c_char; 256] = [0; 256];
     if !flecs_meta_c_identifier(p, &raw mut name as *mut ::core::ffi::c_char) {
         return 0 as ecs_entity_t;
@@ -1932,19 +1850,19 @@ unsafe extern "C" fn flecs_meta_c_type(
     if strcmp(
         &raw mut name as *mut ::core::ffi::c_char,
         b"const\0" as *const u8 as *const ::core::ffi::c_char,
-    ) == 0 && !flecs_meta_c_identifier(p, &raw mut name as *mut ::core::ffi::c_char)
+    ) == 0
+        && !flecs_meta_c_identifier(p, &raw mut name as *mut ::core::ffi::c_char)
     {
         return 0 as ecs_entity_t;
     }
     let mut world: *mut ecs_world_t = (*p).world;
     let mut type_0: ecs_entity_t = 0 as ecs_entity_t;
-    let mut close: ::core::ffi::c_char = (if *(*p)
-        .ptr
-        .offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '(' as i32
+    let mut close: ::core::ffi::c_char = (if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize)
+        as ::core::ffi::c_int
+        == '(' as i32
     {
         ')' as i32
-    } else if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-        == '<' as i32
+    } else if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '<' as i32
     {
         '>' as i32
     } else {
@@ -1995,9 +1913,7 @@ unsafe extern "C" fn flecs_meta_c_type(
         {
             (*p).ptr = end;
             if *end as ::core::ffi::c_int == '*' as i32 {
-                (*p).ptr = flecs_parse_ws_eol(
-                    end.offset(1 as ::core::ffi::c_int as isize),
-                );
+                (*p).ptr = flecs_parse_ws_eol(end.offset(1 as ::core::ffi::c_int as isize));
                 return FLECS_IDecs_uptr_tID_;
             }
             return flecs_meta_c_lookup(world, &raw mut name as *mut ::core::ffi::c_char);
@@ -2008,8 +1924,7 @@ unsafe extern "C" fn flecs_meta_c_type(
                 (*p).name,
                 (*p).code,
                 (*p).ptr.offset_from((*p).code) as int64_t,
-                b"maximum level of nesting reached\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"maximum level of nesting reached\0" as *const u8 as *const ::core::ffi::c_char,
             );
             return 0 as ecs_entity_t;
         }
@@ -2020,29 +1935,23 @@ unsafe extern "C" fn flecs_meta_c_type(
             return 0 as ecs_entity_t;
         }
         let mut count: int64_t = 0 as int64_t;
-        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == ',' as i32
-        {
-            (*p).ptr = flecs_parse_ws_eol(
-                (*p).ptr.offset(1 as ::core::ffi::c_int as isize),
-            );
-            if *(*__ctype_b_loc())
-                .offset(
-                    *(*p).ptr.offset(0 as ::core::ffi::c_int as isize)
-                        as ::core::ffi::c_uchar as ::core::ffi::c_int as isize,
-                ) as ::core::ffi::c_int
-                & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort
-                    as ::core::ffi::c_int != 0
+        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == ',' as i32 {
+            (*p).ptr = flecs_parse_ws_eol((*p).ptr.offset(1 as ::core::ffi::c_int as isize));
+            if *(*__ctype_b_loc()).offset(*(*p).ptr.offset(0 as ::core::ffi::c_int as isize)
+                as ::core::ffi::c_uchar
+                as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                & _ISdigit as ::core::ffi::c_int as ::core::ffi::c_ushort as ::core::ffi::c_int
+                != 0
             {
                 if !flecs_meta_c_number(p, &raw mut count, 0 as ::core::ffi::c_int)
-                    || count <= 0 as int64_t || count > INT32_MAX as int64_t
+                    || count <= 0 as int64_t
+                    || count > INT32_MAX as int64_t
                 {
                     ecs_parser_error_(
                         (*p).name,
                         (*p).code,
                         (*p).ptr.offset_from((*p).code) as int64_t,
-                        b"invalid array size\0" as *const u8
-                            as *const ::core::ffi::c_char,
+                        b"invalid array size\0" as *const u8 as *const ::core::ffi::c_char,
                     );
                     return 0 as ecs_entity_t;
                 }
@@ -2057,8 +1966,8 @@ unsafe extern "C" fn flecs_meta_c_type(
             return 0 as ecs_entity_t;
         }
         (*p).depth -= 1;
-        if kind as ::core::ffi::c_uint
-            == EcsArrayType as ::core::ffi::c_int as ::core::ffi::c_uint && count != 0
+        if kind as ::core::ffi::c_uint == EcsArrayType as ::core::ffi::c_int as ::core::ffi::c_uint
+            && count != 0
             && second == 0
         {
             let mut fresh6: EcsArray = EcsArray {
@@ -2078,7 +1987,8 @@ unsafe extern "C" fn flecs_meta_c_type(
             ];
             type_0 = ecs_insert_w_values(world, &raw mut fresh8 as *mut ecs_value_t);
         } else if kind as ::core::ffi::c_uint
-            == EcsVectorType as ::core::ffi::c_int as ::core::ffi::c_uint && second == 0
+            == EcsVectorType as ::core::ffi::c_int as ::core::ffi::c_uint
+            && second == 0
         {
             let mut fresh9: EcsVector = EcsVector { type_0: first };
             let mut fresh10: ecs_value_t = ecs_value_t {
@@ -2094,7 +2004,8 @@ unsafe extern "C" fn flecs_meta_c_type(
             ];
             type_0 = ecs_insert_w_values(world, &raw mut fresh11 as *mut ecs_value_t);
         } else if kind as ::core::ffi::c_uint
-            == EcsMapType as ::core::ffi::c_int as ::core::ffi::c_uint && second != 0
+            == EcsMapType as ::core::ffi::c_int as ::core::ffi::c_uint
+            && second != 0
         {
             let mut fresh12: EcsMap = EcsMap {
                 key_type: first,
@@ -2113,10 +2024,11 @@ unsafe extern "C" fn flecs_meta_c_type(
             ];
             type_0 = ecs_insert_w_values(world, &raw mut fresh14 as *mut ecs_value_t);
         } else if kind as ::core::ffi::c_uint
-            == EcsBitmaskType as ::core::ffi::c_int as ::core::ffi::c_uint && second == 0
+            == EcsBitmaskType as ::core::ffi::c_int as ::core::ffi::c_uint
+            && second == 0
             && count == 0
-            && ecs_has_id(world, first, FLECS_IDEcsBitmaskID_ as ecs_id_t)
-                as ::core::ffi::c_int != 0
+            && ecs_has_id(world, first, FLECS_IDEcsBitmaskID_ as ecs_id_t) as ::core::ffi::c_int
+                != 0
         {
             let mut fresh15: EcsArray = EcsArray {
                 type_0: first,
@@ -2139,14 +2051,12 @@ unsafe extern "C" fn flecs_meta_c_type(
                 (*p).name,
                 (*p).code,
                 (*p).ptr.offset_from((*p).code) as int64_t,
-                b"invalid collection type '%s'\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"invalid collection type '%s'\0" as *const u8 as *const ::core::ffi::c_char,
                 &raw mut name as *mut ::core::ffi::c_char,
             );
             return 0 as ecs_entity_t;
         }
-    } else if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-        == '*' as i32
+    } else if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '*' as i32
     {
         (*p).ptr = flecs_parse_ws_eol((*p).ptr.offset(1 as ::core::ffi::c_int as isize));
         type_0 = if strcmp(
@@ -2186,18 +2096,9 @@ unsafe extern "C" fn flecs_meta_c_struct(
             offset: 0,
             unit: 0,
             use_offset: false,
-            range: ecs_member_value_range_t {
-                min: 0.,
-                max: 0.,
-            },
-            error_range: ecs_member_value_range_t {
-                min: 0.,
-                max: 0.,
-            },
-            warning_range: ecs_member_value_range_t {
-                min: 0.,
-                max: 0.,
-            },
+            range: ecs_member_value_range_t { min: 0., max: 0. },
+            error_range: ecs_member_value_range_t { min: 0., max: 0. },
+            warning_range: ecs_member_value_range_t { min: 0., max: 0. },
             size: 0,
             member: 0,
         }; 32],
@@ -2210,8 +2111,7 @@ unsafe extern "C" fn flecs_meta_c_struct(
         return -(1 as ::core::ffi::c_int);
     }
     loop {
-        if !(*(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            != '}' as i32)
+        if !(*(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != '}' as i32)
         {
             current_block = 13472856163611868459;
             break;
@@ -2231,12 +2131,11 @@ unsafe extern "C" fn flecs_meta_c_struct(
             break;
         }
         let mut elem_count: int64_t = 0 as int64_t;
-        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '[' as i32
-        {
+        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '[' as i32 {
             (*p).ptr = (*p).ptr.offset(1);
             if !flecs_meta_c_number(p, &raw mut elem_count, 10 as ::core::ffi::c_int)
-                || elem_count <= 0 as int64_t || elem_count > INT32_MAX as int64_t
+                || elem_count <= 0 as int64_t
+                || elem_count > INT32_MAX as int64_t
                 || !flecs_meta_c_expect(p, ']' as i32 as ::core::ffi::c_char)
             {
                 ecs_parser_error_(
@@ -2260,13 +2159,9 @@ unsafe extern "C" fn flecs_meta_c_struct(
             }
             let mut i: int32_t = 0 as int32_t;
             while i < count {
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(
-                    desc.members[i as usize].name as uintptr_t
-                        as *mut ::core::ffi::c_char as *mut ::core::ffi::c_void,
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    desc.members[i as usize].name as uintptr_t as *mut ::core::ffi::c_char
+                        as *mut ::core::ffi::c_void,
                 );
                 i += 1;
             }
@@ -2288,18 +2183,9 @@ unsafe extern "C" fn flecs_meta_c_struct(
             offset: 0,
             unit: 0,
             use_offset: false,
-            range: ecs_member_value_range_t {
-                min: 0.,
-                max: 0.,
-            },
-            error_range: ecs_member_value_range_t {
-                min: 0.,
-                max: 0.,
-            },
-            warning_range: ecs_member_value_range_t {
-                min: 0.,
-                max: 0.,
-            },
+            range: ecs_member_value_range_t { min: 0., max: 0. },
+            error_range: ecs_member_value_range_t { min: 0., max: 0. },
+            warning_range: ecs_member_value_range_t { min: 0., max: 0. },
             size: 0,
             member: 0,
         };
@@ -2308,8 +2194,8 @@ unsafe extern "C" fn flecs_meta_c_struct(
         13472856163611868459 => {
             if !(*p).is_private
                 && (!flecs_meta_c_expect(p, '}' as i32 as ::core::ffi::c_char)
-                    || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize)
-                        as ::core::ffi::c_int != 0)
+                    || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
+                        != 0)
             {
                 ecs_parser_error_(
                     (*p).name,
@@ -2332,11 +2218,7 @@ unsafe extern "C" fn flecs_meta_c_struct(
     }
     let mut i_0: int32_t = 0 as int32_t;
     while i_0 < count {
-        ecs_os_api
-            .free_
-            .expect(
-                "non-null function pointer",
-            )(
+        ecs_os_api.free_.expect("non-null function pointer")(
             desc.members[i_0 as usize].name as uintptr_t as *mut ::core::ffi::c_char
                 as *mut ::core::ffi::c_void,
         );
@@ -2363,8 +2245,7 @@ unsafe extern "C" fn flecs_meta_c_constants(
     if !flecs_meta_c_expect(p, '{' as i32 as ::core::ffi::c_char) {
         return -(1 as ::core::ffi::c_int);
     }
-    let mut prefix: *const ::core::ffi::c_char = (*ecs_get_world_info(world))
-        .name_prefix;
+    let mut prefix: *const ::core::ffi::c_char = (*ecs_get_world_info(world)).name_prefix;
     let mut prefix_len: int32_t = if !prefix.is_null() {
         strlen(prefix) as int32_t
     } else {
@@ -2375,8 +2256,7 @@ unsafe extern "C" fn flecs_meta_c_constants(
     let mut old_scope: ecs_entity_t = ecs_set_scope(world, component);
     let mut result: ::core::ffi::c_int = -(1 as ::core::ffi::c_int);
     loop {
-        if !(*(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            != '}' as i32)
+        if !(*(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != '}' as i32)
         {
             current_block = 14359455889292382949;
             break;
@@ -2386,9 +2266,7 @@ unsafe extern "C" fn flecs_meta_c_constants(
             current_block = 16759552149973716974;
             break;
         }
-        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == '=' as i32
-        {
+        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int == '=' as i32 {
             (*p).ptr = (*p).ptr.offset(1);
             if !flecs_meta_c_number(p, &raw mut value, 0 as ::core::ffi::c_int) {
                 current_block = 16759552149973716974;
@@ -2405,8 +2283,7 @@ unsafe extern "C" fn flecs_meta_c_constants(
             current_block = 16759552149973716974;
             break;
         }
-        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            != '}' as i32
+        if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != '}' as i32
             && *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
                 != ',' as i32
         {
@@ -2414,16 +2291,14 @@ unsafe extern "C" fn flecs_meta_c_constants(
                 (*p).name,
                 (*p).code,
                 (*p).ptr.offset_from((*p).code) as int64_t,
-                b"missing , after enum constant\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"missing , after enum constant\0" as *const u8 as *const ::core::ffi::c_char,
             );
             current_block = 16759552149973716974;
             break;
         } else {
-            let mut constant: *const ::core::ffi::c_char = &raw mut name
-                as *mut ::core::ffi::c_char;
-            if !prefix.is_null() && strncmp(constant, prefix, prefix_len as size_t) == 0
-            {
+            let mut constant: *const ::core::ffi::c_char =
+                &raw mut name as *mut ::core::ffi::c_char;
+            if !prefix.is_null() && strncmp(constant, prefix, prefix_len as size_t) == 0 {
                 constant = constant.offset(prefix_len as isize);
             }
             if strncmp(constant, (*p).name, name_len as size_t) == 0 {
@@ -2467,17 +2342,14 @@ unsafe extern "C" fn flecs_meta_c_constants(
             if *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
                 == ',' as i32
             {
-                (*p).ptr = flecs_parse_ws_eol(
-                    (*p).ptr.offset(1 as ::core::ffi::c_int as isize),
-                );
+                (*p).ptr = flecs_parse_ws_eol((*p).ptr.offset(1 as ::core::ffi::c_int as isize));
             }
         }
     }
     match current_block {
         14359455889292382949 => {
             if !flecs_meta_c_expect(p, '}' as i32 as ::core::ffi::c_char)
-                || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize)
-                    as ::core::ffi::c_int != 0
+                || *(*p).ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != 0
             {
                 ecs_parser_error_(
                     (*p).name,

@@ -19,14 +19,9 @@ extern "C" {
     ) -> *mut ::core::ffi::c_void;
     fn flecs_sparse_ids(sparse: *const ecs_sparse_t) -> *const uint64_t;
     static mut ecs_os_api: ecs_os_api_t;
-    fn flecs_entities_get(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *mut ecs_record_t;
-    fn flecs_components_get(
-        world: *const ecs_world_t,
-        id: ecs_id_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_entities_get(world: *const ecs_world_t, entity: ecs_entity_t) -> *mut ecs_record_t;
+    fn flecs_components_get(world: *const ecs_world_t, id: ecs_id_t)
+        -> *mut ecs_component_record_t;
     static ECS_PAIR: ecs_id_t;
     static ECS_VALUE_PAIR: ecs_id_t;
     static EcsWildcard: ecs_entity_t;
@@ -445,11 +440,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -582,9 +573,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -613,7 +603,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -731,13 +721,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1286,9 +1271,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1455,36 +1439,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1495,9 +1463,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1510,41 +1476,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1643,9 +1595,7 @@ pub type ecs_group_delete_action_t = Option<
         *mut ::core::ffi::c_void,
     ) -> (),
 >;
-pub type flecs_poly_dtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
+pub type flecs_poly_dtor_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_query_impl_t {
@@ -1733,29 +1683,26 @@ pub const FlecsQueryUpSelectDefault: ecs_query_up_select_kind_t = 0;
 pub type ecs_query_up_select_trav_kind_t = ::core::ffi::c_uint;
 pub const FlecsQueryUpSelectSelfUp: ecs_query_up_select_trav_kind_t = 1;
 pub const FlecsQueryUpSelectUp: ecs_query_up_select_trav_kind_t = 0;
-pub const EcsIdExclusive: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 9 as ::core::ffi::c_int;
-pub const EcsIdDontFragment: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 22 as ::core::ffi::c_int;
-pub const EcsTermMatchAny: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 0 as ::core::ffi::c_int;
-pub const EcsTableIsPrefab: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 1 as ::core::ffi::c_uint;
-pub const EcsTableIsDisabled: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 9 as ::core::ffi::c_uint;
-pub const EcsTableNotQueryable: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 10 as ::core::ffi::c_uint;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const EcsIdExclusive: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 9 as ::core::ffi::c_int;
+pub const EcsIdDontFragment: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 22 as ::core::ffi::c_int;
+pub const EcsTermMatchAny: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 0 as ::core::ffi::c_int;
+pub const EcsTableIsPrefab: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 1 as ::core::ffi::c_uint;
+pub const EcsTableIsDisabled: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 9 as ::core::ffi::c_uint;
+pub const EcsTableNotQueryable: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 10 as ::core::ffi::c_uint;
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong = (0xff
-    as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
-pub const EcsQueryIsEntity: ::core::ffi::c_int = (1 as ::core::ffi::c_int)
-    << 0 as ::core::ffi::c_int;
-pub const EcsQueryIsVar: ::core::ffi::c_int = (1 as ::core::ffi::c_int)
-    << 1 as ::core::ffi::c_int;
+pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong =
+    (0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
+pub const EcsQueryIsEntity: ::core::ffi::c_int =
+    (1 as ::core::ffi::c_int) << 0 as ::core::ffi::c_int;
+pub const EcsQueryIsVar: ::core::ffi::c_int = (1 as ::core::ffi::c_int) << 1 as ::core::ffi::c_int;
 pub const EcsQuerySrc: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const EcsQueryFirst: ::core::ffi::c_int = 2 as ::core::ffi::c_int;
 pub const EcsQuerySecond: ::core::ffi::c_int = 4 as ::core::ffi::c_int;
@@ -1767,7 +1714,8 @@ unsafe extern "C" fn flecs_query_set_vars(
     mut ctx: *const ecs_query_run_ctx_t,
 ) {
     if (*op).flags as ::core::ffi::c_int
-        & (EcsQueryIsVar << EcsQueryFirst | EcsQueryIsVar << EcsQuerySecond) != 0
+        & (EcsQueryIsVar << EcsQueryFirst | EcsQueryIsVar << EcsQuerySecond)
+        != 0
     {
         flecs_query_set_vars_w_var_refs(op, id, ctx);
     }
@@ -1782,17 +1730,17 @@ unsafe extern "C" fn flecs_query_sparse_init_sparse(
     if (*cr).flags & (1 as ecs_flags32_t) << 22 as ::core::ffi::c_int == 0 {
         ecs_assert_log_(
             7 as int32_t,
-            b"cr->flags & EcsIdDontFragment\0" as *const u8
+            b"cr->flags & EcsIdDontFragment\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0" as *const u8
                 as *const ::core::ffi::c_char,
-            b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
-                as *const u8 as *const ::core::ffi::c_char,
             18 as int32_t,
             ::core::ptr::null::<::core::ffi::c_char>(),
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if (*cr).flags & (1 as ecs_flags32_t) << 22 as ::core::ffi::c_int != 0 {} else {
+        if (*cr).flags & (1 as ecs_flags32_t) << 22 as ::core::ffi::c_int != 0 {
+        } else {
             __assert_fail(
                 b"cr->flags & (1u << 22)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
@@ -1821,10 +1769,7 @@ unsafe extern "C" fn flecs_query_sparse_init_range(
 ) {
     let mut range: ecs_table_range_t = flecs_get_ref_range(
         &raw const (*op).src,
-        flecs_query_ref_flags(
-            (*op).flags as ecs_flags16_t,
-            EcsQuerySrc as ecs_flags16_t,
-        ),
+        flecs_query_ref_flags((*op).flags as ecs_flags16_t, EcsQuerySrc as ecs_flags16_t),
         ctx,
     );
     if range.count == 0 {
@@ -1853,11 +1798,8 @@ unsafe extern "C" fn flecs_query_sparse_next_entity(
         e = *entities.offset((*op_ctx).cur as isize);
         result = false;
         if !ptr_out.is_null() {
-            let mut ptr: *mut ::core::ffi::c_void = flecs_sparse_get(
-                (*op_ctx).sparse,
-                (*(*op_ctx).sparse).size,
-                e as uint64_t,
-            );
+            let mut ptr: *mut ::core::ffi::c_void =
+                flecs_sparse_get((*op_ctx).sparse, (*(*op_ctx).sparse).size, e as uint64_t);
             result = !ptr.is_null();
             *ptr_out = ptr;
         } else {
@@ -1915,11 +1857,11 @@ unsafe extern "C" fn flecs_query_sparse_select_id(
     let mut row: int32_t = 0;
     let mut count: int32_t = 0;
     let mut op_ctx: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .sparse;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .sparse;
     let mut it: *mut ecs_iter_t = (*ctx).it;
     let mut field_index: int8_t = (*op).field_index;
     if !redo {
@@ -1938,15 +1880,16 @@ unsafe extern "C" fn flecs_query_sparse_select_id(
             ecs_assert_log_(
                 7 as int32_t,
                 b"op_ctx->cur >= 0\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 144 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label: {
-            if (*op_ctx).cur >= 0 as int32_t {} else {
+            if (*op_ctx).cur >= 0 as int32_t {
+            } else {
                 __assert_fail(
                     b"op_ctx->cur >= 0\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
@@ -1962,8 +1905,8 @@ unsafe extern "C" fn flecs_query_sparse_select_id(
                 1 as int32_t,
                 b"op_ctx->cur < flecs_sparse_count(op_ctx->sparse)\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 146 as int32_t,
                 b"sparse iterator invalidated while iterating\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -1971,7 +1914,8 @@ unsafe extern "C" fn flecs_query_sparse_select_id(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if (*op_ctx).cur < flecs_sparse_count((*op_ctx).sparse) {} else {
+            if (*op_ctx).cur < flecs_sparse_count((*op_ctx).sparse) {
+            } else {
                 __assert_fail(
                     b"op_ctx->cur < flecs_sparse_count(op_ctx->sparse)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -2024,11 +1968,11 @@ unsafe extern "C" fn flecs_query_sparse_with_id(
     mut ptr_out: *mut *mut ::core::ffi::c_void,
 ) -> bool {
     let mut op_ctx: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .sparse;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .sparse;
     if !redo {
         if !flecs_query_sparse_init_sparse(op_ctx, cr) {
             (*op_ctx).sparse = ::core::ptr::null_mut::<ecs_sparse_t>();
@@ -2040,7 +1984,7 @@ unsafe extern "C" fn flecs_query_sparse_with_id(
             flecs_query_sparse_init_range(op, ctx, op_ctx);
         }
     } else if (*op_ctx).range.table.is_null() {
-        return false_0 != 0
+        return false_0 != 0;
     }
     return flecs_query_sparse_next_entity(op, ctx, op_ctx, not, ptr_out);
 }
@@ -2052,11 +1996,11 @@ unsafe extern "C" fn flecs_query_sparse_with_exclusive(
     mut id: ecs_id_t,
 ) -> bool {
     let mut op_ctx: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .sparse;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .sparse;
     if !redo {
         if !flecs_query_sparse_init_sparse(op_ctx, (*op_ctx).cr) {
             return false_0 != 0;
@@ -2099,7 +2043,8 @@ unsafe extern "C" fn flecs_query_sparse_next_component(
             cr = (*cr).non_fragmenting.next as *mut ecs_component_record_t;
         } else if ((id as ::core::ffi::c_ulonglong
             & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
-            >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t == EcsWildcard
+            >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t
+            == EcsWildcard
         {
             cr = (*(*cr).pair).second.next as *mut ecs_component_record_t;
         } else {
@@ -2130,11 +2075,11 @@ unsafe extern "C" fn flecs_query_sparse_wildcard(
     mut table_mask: ecs_flags32_t,
 ) -> bool {
     let mut op_ctx: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .sparse;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .sparse;
     let mut all: bool = id
         == ECS_PAIR
             | (EcsWildcard << 32 as ::core::ffi::c_int)
@@ -2165,7 +2110,9 @@ unsafe extern "C" fn flecs_query_sparse_wildcard(
             return !all && not as ::core::ffi::c_int != 0;
         }
     }
-    if !select && !all && !(*op_ctx).cr.is_null()
+    if !select
+        && !all
+        && !(*op_ctx).cr.is_null()
         && (*(*op_ctx).cr).flags & EcsIdExclusive as ecs_flags32_t != 0
     {
         return flecs_query_sparse_with_exclusive(op, redo, ctx, not, id);
@@ -2196,9 +2143,7 @@ unsafe extern "C" fn flecs_query_sparse_wildcard(
                     *(*(*ctx).it).ids.offset((*op).field_index as isize) = actual_id;
                     flecs_query_set_vars(op, actual_id, ctx);
                 }
-                if !all
-                    && (*op).match_flags as ::core::ffi::c_uint & EcsTermMatchAny != 0
-                {
+                if !all && (*op).match_flags as ::core::ffi::c_uint & EcsTermMatchAny != 0 {
                     *(*(*ctx).it).ids.offset((*op).field_index as isize) = id;
                 }
                 return true_0 != 0;
@@ -2221,11 +2166,11 @@ pub unsafe extern "C" fn flecs_query_sparse_select(
     mut table_mask: ecs_flags32_t,
 ) -> bool {
     let mut op_ctx: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .sparse;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .sparse;
     let mut id: ecs_id_t = if redo as ::core::ffi::c_int != 0 {
         (*op_ctx).id
     } else {
@@ -2253,11 +2198,11 @@ pub unsafe extern "C" fn flecs_query_sparse_with(
     mut not: bool,
 ) -> bool {
     let mut op_ctx: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-        as unsafe extern "C" fn(
-            *const ecs_query_run_ctx_t,
-        ) -> *mut ecs_query_op_ctx_t)(ctx))
-        .is
-        .sparse;
+        as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+        ctx
+    ))
+    .is
+    .sparse;
     let mut id: ecs_id_t = if redo as ::core::ffi::c_int != 0 {
         (*op_ctx).id
     } else {
@@ -2301,7 +2246,7 @@ pub unsafe extern "C" fn flecs_query_sparse_up(
         EcsQuerySrc as ecs_flags16_t,
         written,
     ) {
-        return flecs_query_up_with(op, redo, ctx)
+        return flecs_query_up_with(op, redo, ctx);
     } else {
         return flecs_query_up_select(
             op,
@@ -2309,7 +2254,7 @@ pub unsafe extern "C" fn flecs_query_sparse_up(
             ctx,
             FlecsQueryUpSelectUp,
             FlecsQueryUpSelectSparse,
-        )
+        );
     };
 }
 #[no_mangle]
@@ -2328,17 +2273,17 @@ pub unsafe extern "C" fn flecs_query_sparse_self_up(
         written,
     ) {
         let mut op_ctx: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-            as unsafe extern "C" fn(
-                *const ecs_query_run_ctx_t,
-            ) -> *mut ecs_query_op_ctx_t)(ctx))
-            .is
-            .sparse;
+            as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+            ctx
+        ))
+        .is
+        .sparse;
         let mut up_ctx: *mut ecs_query_up_ctx_t = &raw mut (*(flecs_op_ctx_
-            as unsafe extern "C" fn(
-                *const ecs_query_run_ctx_t,
-            ) -> *mut ecs_query_op_ctx_t)(ctx))
-            .is
-            .up;
+            as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+            ctx
+        ))
+        .is
+        .up;
         let mut it: *mut ecs_iter_t = (*ctx).it;
         if !redo {
             (*op_ctx).self_0 = true_0 != 0;
@@ -2346,13 +2291,10 @@ pub unsafe extern "C" fn flecs_query_sparse_self_up(
         if (*op_ctx).self_0 {
             let mut result: bool = flecs_query_sparse_with(op, redo, ctx, false_0 != 0);
             if result {
-                if (*op).flags as ::core::ffi::c_int & EcsQueryIsEntity << EcsQuerySrc
-                    != 0
-                {
+                if (*op).flags as ::core::ffi::c_int & EcsQueryIsEntity << EcsQuerySrc != 0 {
                     *(*it).sources.offset((*op).field_index as isize) = (*op).src.entity;
                 } else {
-                    *(*it).sources.offset((*op).field_index as isize) = 0
-                        as ecs_entity_t;
+                    *(*it).sources.offset((*op).field_index as isize) = 0 as ecs_entity_t;
                 }
                 flecs_reset_source_set_flag(it, (*op).field_index as int32_t);
                 return true_0 != 0;
@@ -2366,7 +2308,7 @@ pub unsafe extern "C" fn flecs_query_sparse_self_up(
                 op_ctx,
                 true_0 != 0,
                 ::core::ptr::null_mut::<*mut ::core::ffi::c_void>(),
-            )
+            );
         }
         loop {
             if !flecs_query_up_with(op, redo, ctx) {
@@ -2379,15 +2321,14 @@ pub unsafe extern "C" fn flecs_query_sparse_self_up(
                     EcsQuerySrc as ecs_flags16_t,
                     ctx,
                 );
-                let mut e: ecs_entity_t = *ecs_table_entities(row.table)
-                    .offset(row.offset as isize);
+                let mut e: ecs_entity_t =
+                    *ecs_table_entities(row.table).offset(row.offset as isize);
                 if !(*op_ctx).sparse.is_null()
-                    && flecs_sparse_has((*op_ctx).sparse, e as uint64_t)
-                        as ::core::ffi::c_int != 0
+                    && flecs_sparse_has((*op_ctx).sparse, e as uint64_t) as ::core::ffi::c_int != 0
                 {
                     redo = true_0 != 0;
                 } else {
-                    return true_0 != 0
+                    return true_0 != 0;
                 }
             } else {
                 flecs_query_sparse_init_range(op, ctx, op_ctx);
@@ -2402,11 +2343,11 @@ pub unsafe extern "C" fn flecs_query_sparse_self_up(
         }
     } else {
         let mut op_ctx_0: *mut ecs_query_sparse_ctx_t = &raw mut (*(flecs_op_ctx_
-            as unsafe extern "C" fn(
-                *const ecs_query_run_ctx_t,
-            ) -> *mut ecs_query_op_ctx_t)(ctx))
-            .is
-            .sparse;
+            as unsafe extern "C" fn(*const ecs_query_run_ctx_t) -> *mut ecs_query_op_ctx_t)(
+            ctx
+        ))
+        .is
+        .sparse;
         if !redo {
             (*op_ctx_0).self_0 = true_0 != 0;
         }
@@ -2417,7 +2358,8 @@ pub unsafe extern "C" fn flecs_query_sparse_self_up(
                 op,
                 redo,
                 ctx,
-                EcsTableNotQueryable as ecs_flags32_t | EcsTableIsPrefab as ecs_flags32_t
+                EcsTableNotQueryable as ecs_flags32_t
+                    | EcsTableIsPrefab as ecs_flags32_t
                     | EcsTableIsDisabled as ecs_flags32_t,
                 id,
             ) {
@@ -2474,17 +2416,19 @@ pub unsafe extern "C" fn flecs_query_sparse(
 ) -> bool {
     let mut written: uint64_t = *(*ctx).written.offset((*ctx).op_index as isize);
     if written as ::core::ffi::c_ulonglong
-        & (1 as ::core::ffi::c_ulonglong) << (*op).src.var as ::core::ffi::c_int != 0
+        & (1 as ::core::ffi::c_ulonglong) << (*op).src.var as ::core::ffi::c_int
+        != 0
     {
-        return flecs_query_sparse_with(op, redo, ctx, false_0 != 0)
+        return flecs_query_sparse_with(op, redo, ctx, false_0 != 0);
     } else {
         return flecs_query_sparse_select(
             op,
             redo,
             ctx,
-            EcsTableNotQueryable as ecs_flags32_t | EcsTableIsPrefab as ecs_flags32_t
+            EcsTableNotQueryable as ecs_flags32_t
+                | EcsTableIsPrefab as ecs_flags32_t
                 | EcsTableIsDisabled as ecs_flags32_t,
-        )
+        );
     };
 }
 #[no_mangle]
@@ -2495,11 +2439,10 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
     let mut current_block: u64;
     let mut it: *mut ecs_iter_t = (*ctx).it;
     let mut q: *const ecs_query_t = &raw const (*(*ctx).query).pub_0;
-    let mut op_ctx: *mut ecs_query_sparse_trivial_ctx_t = &raw mut (*(*ctx)
-        .op_ctx
-        .offset(0 as ::core::ffi::c_int as isize))
-        .is
-        .sparse_trivial;
+    let mut op_ctx: *mut ecs_query_sparse_trivial_ctx_t =
+        &raw mut (*(*ctx).op_ctx.offset(0 as ::core::ffi::c_int as isize))
+            .is
+            .sparse_trivial;
     let mut i: int8_t = 0;
     let mut field_count: int8_t = (*q).field_count;
     if !redo {
@@ -2527,10 +2470,8 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
             let mut lead: int8_t = 0 as int8_t;
             i = 0 as int8_t;
             while (i as ::core::ffi::c_int) < field_count as ::core::ffi::c_int {
-                let mut cr_0: *mut ecs_component_record_t = flecs_components_get(
-                    (*ctx).world,
-                    *(*q).ids.offset(i as isize),
-                );
+                let mut cr_0: *mut ecs_component_record_t =
+                    flecs_components_get((*ctx).world, *(*q).ids.offset(i as isize));
                 if cr_0.is_null() || (*cr_0).sparse.is_null() {
                     return false_0 != 0;
                 }
@@ -2546,9 +2487,7 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
             (*op_ctx).lead_sparse = *(*op_ctx).sparse.offset(lead as isize);
             let ref mut fresh3 = *(*op_ctx).sparse.offset(lead as isize);
             *fresh3 = *(*op_ctx).sparse.offset(0 as ::core::ffi::c_int as isize);
-            let ref mut fresh4 = *(*op_ctx)
-                .sparse
-                .offset(0 as ::core::ffi::c_int as isize);
+            let ref mut fresh4 = *(*op_ctx).sparse.offset(0 as ::core::ffi::c_int as isize);
             *fresh4 = (*op_ctx).lead_sparse;
         }
         (*op_ctx).cur = 0 as ::core::ffi::c_int as int32_t;
@@ -2569,15 +2508,16 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
                 ecs_assert_log_(
                     7 as int32_t,
                     b"r != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     564 as int32_t,
                     ::core::ptr::null::<::core::ffi::c_char>(),
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label: {
-                if !r.is_null() {} else {
+                if !r.is_null() {
+                } else {
                     __assert_fail(
                         b"r != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                         b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
@@ -2593,15 +2533,16 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
                 ecs_assert_log_(
                     7 as int32_t,
                     b"table != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     566 as int32_t,
                     ::core::ptr::null::<::core::ffi::c_char>(),
                 );
                 ecs_os_api.abort_.expect("non-null function pointer")();
             }
             '_c2rust_label_0: {
-                if !table.is_null() {} else {
+                if !table.is_null() {
+                } else {
                     __assert_fail(
                         b"table != ((void*)0)\0" as *const u8
                             as *const ::core::ffi::c_char,
@@ -2618,7 +2559,8 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
                 filtered = (*table).flags
                     & (EcsTableNotQueryable as ecs_flags32_t
                         | EcsTableIsPrefab as ecs_flags32_t
-                        | EcsTableIsDisabled as ecs_flags32_t) != 0;
+                        | EcsTableIsDisabled as ecs_flags32_t)
+                    != 0;
             }
             if !filtered {
                 let fresh5 = n;
@@ -2636,10 +2578,7 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
                     current_block = 10150597327160359210;
                     break;
                 }
-                if !flecs_sparse_has(
-                    *(*op_ctx).sparse.offset(i as isize),
-                    e_0 as uint64_t,
-                ) {
+                if !flecs_sparse_has(*(*op_ctx).sparse.offset(i as isize), e_0 as uint64_t) {
                     current_block = 15512526488502093901;
                     break;
                 }
@@ -2647,23 +2586,22 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
             }
             match current_block {
                 10150597327160359210 => {
-                    let mut r_0: *mut ecs_record_t = flecs_entities_get(
-                        (*ctx).world,
-                        e_0,
-                    );
+                    let mut r_0: *mut ecs_record_t = flecs_entities_get((*ctx).world, e_0);
                     if r_0.is_null() {
                         ecs_assert_log_(
                             7 as int32_t,
                             b"r != NULL\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                             590 as int32_t,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_1: {
-                        if !r_0.is_null() {} else {
+                        if !r_0.is_null() {
+                        } else {
                             __assert_fail(
                                 b"r != ((void*)0)\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -2679,17 +2617,18 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
                     if table_0.is_null() {
                         ecs_assert_log_(
                             7 as int32_t,
-                            b"table != NULL\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"table != NULL\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/query/engine/eval_sparse.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                             592 as int32_t,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_2: {
-                        if !table_0.is_null() {} else {
+                        if !table_0.is_null() {
+                        } else {
                             __assert_fail(
                                 b"table != ((void*)0)\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -2704,7 +2643,8 @@ pub unsafe extern "C" fn flecs_query_trivial_sparse_search(
                     if !((*table_0).flags
                         & (EcsTableNotQueryable as ecs_flags32_t
                             | EcsTableIsPrefab as ecs_flags32_t
-                            | EcsTableIsDisabled as ecs_flags32_t) != 0)
+                            | EcsTableIsDisabled as ecs_flags32_t)
+                        != 0)
                     {
                         let fresh6 = n;
                         n = n + 1;

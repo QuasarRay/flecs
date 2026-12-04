@@ -8,15 +8,9 @@ extern "C" {
     static EcsAny: ecs_entity_t;
     static EcsChildOf: ecs_entity_t;
     static EcsModule: ecs_entity_t;
-    fn ecs_query_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_query_desc_t,
-    ) -> *mut ecs_query_t;
+    fn ecs_query_init(world: *mut ecs_world_t, desc: *const ecs_query_desc_t) -> *mut ecs_query_t;
     fn ecs_query_fini(query: *mut ecs_query_t);
-    fn ecs_query_iter(
-        world: *const ecs_world_t,
-        query: *const ecs_query_t,
-    ) -> ecs_iter_t;
+    fn ecs_query_iter(world: *const ecs_world_t, query: *const ecs_query_t) -> ecs_iter_t;
     fn ecs_iter_to_json_buf(
         iter: *mut ecs_iter_t,
         buf_out: *mut ecs_strbuf_t,
@@ -319,11 +313,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -456,9 +446,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -487,7 +476,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -605,13 +594,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1160,9 +1144,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1409,9 +1392,7 @@ pub struct ecs_iter_to_json_desc_t {
     pub serialize_refs: ecs_entity_t,
     pub serialize_matches: bool,
     pub serialize_parents_before_children: bool,
-    pub component_filter: Option<
-        unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool,
-    >,
+    pub component_filter: Option<unsafe extern "C" fn(*const ecs_world_t, ecs_entity_t) -> bool>,
     pub query: *mut ::core::ffi::c_void,
 }
 #[derive(Copy, Clone)]
@@ -1420,9 +1401,7 @@ pub struct ecs_world_to_json_desc_t {
     pub serialize_builtin: bool,
     pub serialize_modules: bool,
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const ECS_STRBUF_INIT: ecs_strbuf_t = ecs_strbuf_t {
     content: ::core::ptr::null_mut::<::core::ffi::c_char>(),
@@ -1435,14 +1414,14 @@ pub const ECS_STRBUF_INIT: ecs_strbuf_t = ecs_strbuf_t {
     list_sp: 0,
     small_string: [0; 512],
 };
-pub const EcsSelf: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 63 as ::core::ffi::c_int;
-pub const EcsUp: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 62 as ::core::ffi::c_int;
-pub const EcsQueryMatchPrefab: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 1 as ::core::ffi::c_uint;
-pub const EcsQueryMatchDisabled: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 2 as ::core::ffi::c_uint;
+pub const EcsSelf: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 63 as ::core::ffi::c_int;
+pub const EcsUp: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 62 as ::core::ffi::c_int;
+pub const EcsQueryMatchPrefab: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 1 as ::core::ffi::c_uint;
+pub const EcsQueryMatchDisabled: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 2 as ::core::ffi::c_uint;
 #[no_mangle]
 pub unsafe extern "C" fn ecs_world_to_json_buf(
     mut world: *mut ecs_world_t,
@@ -1489,32 +1468,29 @@ pub unsafe extern "C" fn ecs_world_to_json_buf(
         binding_ctx_free: None,
         entity: 0,
     };
-    if !desc.is_null() && (*desc).serialize_builtin as ::core::ffi::c_int != 0
+    if !desc.is_null()
+        && (*desc).serialize_builtin as ::core::ffi::c_int != 0
         && (*desc).serialize_modules as ::core::ffi::c_int != 0
     {
         query_desc.terms[0 as ::core::ffi::c_int as usize].id = EcsAny as ecs_id_t;
     } else {
-        let mut serialize_builtin: bool = !desc.is_null()
-            && (*desc).serialize_builtin as ::core::ffi::c_int != 0;
-        let mut serialize_modules: bool = !desc.is_null()
-            && (*desc).serialize_modules as ::core::ffi::c_int != 0;
+        let mut serialize_builtin: bool =
+            !desc.is_null() && (*desc).serialize_builtin as ::core::ffi::c_int != 0;
+        let mut serialize_modules: bool =
+            !desc.is_null() && (*desc).serialize_modules as ::core::ffi::c_int != 0;
         let mut term_id: int32_t = 0 as int32_t;
         if !serialize_builtin {
             query_desc.terms[term_id as usize].id = ECS_PAIR
                 | (EcsChildOf << 32 as ::core::ffi::c_int)
                     .wrapping_add(EcsFlecs as uint32_t as ecs_id_t);
-            query_desc.terms[term_id as usize].oper = EcsNot as ::core::ffi::c_int
-                as int16_t;
-            query_desc.terms[term_id as usize].src.id = (EcsSelf | EcsUp)
-                as ecs_entity_t;
+            query_desc.terms[term_id as usize].oper = EcsNot as ::core::ffi::c_int as int16_t;
+            query_desc.terms[term_id as usize].src.id = (EcsSelf | EcsUp) as ecs_entity_t;
             term_id += 1;
         }
         if !serialize_modules {
             query_desc.terms[term_id as usize].id = EcsModule as ecs_id_t;
-            query_desc.terms[term_id as usize].oper = EcsNot as ::core::ffi::c_int
-                as int16_t;
-            query_desc.terms[term_id as usize].src.id = (EcsSelf | EcsUp)
-                as ecs_entity_t;
+            query_desc.terms[term_id as usize].oper = EcsNot as ::core::ffi::c_int as int16_t;
+            query_desc.terms[term_id as usize].src.id = (EcsSelf | EcsUp) as ecs_entity_t;
         }
     }
     query_desc.flags = (EcsQueryMatchDisabled | EcsQueryMatchPrefab) as ecs_flags32_t;
@@ -1545,11 +1521,8 @@ pub unsafe extern "C" fn ecs_world_to_json_buf(
         component_filter: None,
         query: ::core::ptr::null_mut::<::core::ffi::c_void>(),
     };
-    let mut ret: ::core::ffi::c_int = ecs_iter_to_json_buf(
-        &raw mut it,
-        buf_out,
-        &raw mut json_desc,
-    );
+    let mut ret: ::core::ffi::c_int =
+        ecs_iter_to_json_buf(&raw mut it, buf_out, &raw mut json_desc);
     ecs_query_fini(q);
     return ret;
 }

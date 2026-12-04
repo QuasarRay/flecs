@@ -322,11 +322,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -461,13 +457,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -627,9 +618,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -668,7 +658,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1245,9 +1235,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_value_t {
@@ -1551,9 +1540,8 @@ pub const EcsScriptFutureCancelled: ecs_script_future_status_t = 3;
 pub const EcsScriptFutureRejected: ecs_script_future_status_t = 2;
 pub const EcsScriptFutureResolved: ecs_script_future_status_t = 1;
 pub const EcsScriptFuturePending: ecs_script_future_status_t = 0;
-pub type ecs_async_function_cancel_t = Option<
-    unsafe extern "C" fn(*const ecs_function_ctx_t, *mut ecs_script_future_t) -> (),
->;
+pub type ecs_async_function_cancel_t =
+    Option<unsafe extern "C" fn(*const ecs_function_ctx_t, *mut ecs_script_future_t) -> ()>;
 pub type ecs_async_function_callback_t = Option<
     unsafe extern "C" fn(
         *const ecs_function_ctx_t,
@@ -1688,10 +1676,7 @@ pub struct ecs_expr_has_t {
     pub dyn_input: uint64_t,
 }
 pub type flecs_expr_visit_action_t = Option<
-    unsafe extern "C" fn(
-        *mut *mut ecs_expr_node_t,
-        *mut ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
+    unsafe extern "C" fn(*mut *mut ecs_expr_node_t, *mut ::core::ffi::c_void) -> ::core::ffi::c_int,
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1726,9 +1711,7 @@ pub struct ecs_script_user_function_t {
     pub refs: ecs_vec_t,
     pub using: ecs_vec_t,
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 unsafe extern "C" fn flecs_expr_ref_entity(
     mut script: *const ecs_script_t,
     mut node: *mut ecs_expr_node_t,
@@ -1746,15 +1729,12 @@ unsafe extern "C" fn flecs_expr_ref_entity(
     } else if (*node).kind as ::core::ffi::c_uint
         == EcsExprIdentifier as ::core::ffi::c_int as ::core::ffi::c_uint
     {
-        let mut identifier: *mut ecs_expr_identifier_t = node
-            as *mut ecs_expr_identifier_t;
+        let mut identifier: *mut ecs_expr_identifier_t = node as *mut ecs_expr_identifier_t;
         let mut entity: ecs_entity_t = flecs_expr_ref_entity(script, (*identifier).expr);
         if entity == 0 && (*identifier).symbol != -(1 as int32_t) {
-            let mut impl_0: *mut ecs_script_impl_t = script as uintptr_t
-                as *mut ecs_script_t as *mut ecs_script_impl_t;
-            if (*identifier).symbol
-                < ecs_vec_count(&raw mut (*impl_0).state.symbol_slots)
-            {
+            let mut impl_0: *mut ecs_script_impl_t =
+                script as uintptr_t as *mut ecs_script_t as *mut ecs_script_impl_t;
+            if (*identifier).symbol < ecs_vec_count(&raw mut (*impl_0).state.symbol_slots) {
                 entity = (*(ecs_vec_get(
                     &raw mut (*impl_0).state.symbol_slots,
                     ::core::mem::size_of::<ecs_script_symbol_slot_t>() as ecs_size_t,
@@ -1806,11 +1786,7 @@ unsafe extern "C" fn flecs_expr_ref_visit(
                     is_has: false,
                     is_resolve: false,
                 };
-                return (*ctx)
-                    .action
-                    .expect(
-                        "non-null function pointer",
-                    )(
+                return (*ctx).action.expect("non-null function pointer")(
                     &raw mut ref_0,
                     ::core::ptr::null_mut::<ecs_expr_node_t>(),
                     (*ctx).ctx,
@@ -1848,22 +1824,18 @@ unsafe extern "C" fn flecs_expr_ref_visit(
                     (*script).world,
                     (*n_0).calldata.function,
                     FLECS_IDEcsScriptFunctionID_ as ecs_id_t,
-                ) as *const EcsScriptFunction;
+                )
+                    as *const EcsScriptFunction;
                 if !fn_0.is_null() && !(*fn_0).binding_ctx.is_null() {
-                    let mut uf: *mut ecs_script_user_function_t = (*fn_0).binding_ctx
-                        as *mut ecs_script_user_function_t;
-                    let mut uf_refs: *mut ecs_script_ref_t = ecs_vec_first(
-                        &raw mut (*uf).refs,
-                    ) as *mut ecs_script_ref_t;
+                    let mut uf: *mut ecs_script_user_function_t =
+                        (*fn_0).binding_ctx as *mut ecs_script_user_function_t;
+                    let mut uf_refs: *mut ecs_script_ref_t =
+                        ecs_vec_first(&raw mut (*uf).refs) as *mut ecs_script_ref_t;
                     let mut i: int32_t = 0;
                     let mut count: int32_t = ecs_vec_count(&raw mut (*uf).refs);
                     i = 0 as ::core::ffi::c_int as int32_t;
                     while i < count {
-                        if (*ctx)
-                            .action
-                            .expect(
-                                "non-null function pointer",
-                            )(
+                        if (*ctx).action.expect("non-null function pointer")(
                             uf_refs.offset(i as isize) as *mut ecs_script_ref_t,
                             ::core::ptr::null_mut::<ecs_expr_node_t>(),
                             (*ctx).ctx,
@@ -1902,11 +1874,7 @@ unsafe extern "C" fn flecs_expr_ref_visit(
                 if ref_1.entity == 0 {
                     ref_1.name = flecs_expr_ref_var_name(left);
                 }
-                if (*ctx)
-                    .action
-                    .expect(
-                        "non-null function pointer",
-                    )(
+                if (*ctx).action.expect("non-null function pointer")(
                     &raw mut ref_1,
                     if ref_1.entity != 0 {
                         ::core::ptr::null_mut::<ecs_expr_node_t>()
@@ -1947,8 +1915,5 @@ pub unsafe extern "C" fn flecs_expr_visit_refs(
         action: action,
         ctx: ctx,
     };
-    return flecs_expr_ref_visit(
-        &raw mut node,
-        &raw mut visitor as *mut ::core::ffi::c_void,
-    );
+    return flecs_expr_ref_visit(&raw mut node, &raw mut visitor as *mut ::core::ffi::c_void);
 }

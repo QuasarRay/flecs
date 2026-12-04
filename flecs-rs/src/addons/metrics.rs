@@ -26,10 +26,7 @@ extern "C" {
         type_info: *const ecs_type_info_t,
     );
     fn flecs_to_snake_case(str: *const ::core::ffi::c_char) -> *mut ::core::ffi::c_char;
-    fn flecs_entities_get(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *mut ecs_record_t;
+    fn flecs_entities_get(world: *const ecs_world_t, entity: ecs_entity_t) -> *mut ecs_record_t;
     fn flecs_components_ensure(
         world: *mut ecs_world_t,
         id: ecs_id_t,
@@ -44,10 +41,7 @@ extern "C" {
     static EcsPreStore: ecs_entity_t;
     fn ecs_new(world: *mut ecs_world_t) -> ecs_entity_t;
     fn ecs_new_w_id(world: *mut ecs_world_t, component: ecs_id_t) -> ecs_entity_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_delete(world: *mut ecs_world_t, entity: ecs_entity_t);
     fn ecs_add_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_get_id(
@@ -78,11 +72,7 @@ extern "C" {
         size: size_t,
         is_new: *mut bool,
     ) -> *mut ::core::ffi::c_void;
-    fn ecs_modified_id(
-        world: *mut ecs_world_t,
-        entity: ecs_entity_t,
-        component: ecs_id_t,
-    );
+    fn ecs_modified_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_set_id(
         world: *mut ecs_world_t,
         entity: ecs_entity_t,
@@ -94,10 +84,7 @@ extern "C" {
     fn ecs_get_alive(world: *const ecs_world_t, e: ecs_entity_t) -> ecs_entity_t;
     fn ecs_get_parent(world: *const ecs_world_t, entity: ecs_entity_t) -> ecs_entity_t;
     fn ecs_count_id(world: *const ecs_world_t, entity: ecs_id_t) -> int32_t;
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
     fn ecs_set_name(
         world: *mut ecs_world_t,
         entity: ecs_entity_t,
@@ -128,10 +115,8 @@ extern "C" {
     fn ecs_id_is_pair(component: ecs_id_t) -> bool;
     fn ecs_children(world: *const ecs_world_t, parent: ecs_entity_t) -> ecs_iter_t;
     fn ecs_children_next(it: *mut ecs_iter_t) -> bool;
-    fn ecs_observer_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_observer_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_observer_init(world: *mut ecs_world_t, desc: *const ecs_observer_desc_t)
+        -> ecs_entity_t;
     fn ecs_field_w_size(
         it: *const ecs_iter_t,
         size: size_t,
@@ -166,10 +151,7 @@ extern "C" {
     );
     static EcsOneOf: ecs_entity_t;
     fn FlecsPipelineImport(world: *mut ecs_world_t);
-    fn ecs_system_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_system_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_system_init(world: *mut ecs_world_t, desc: *const ecs_system_desc_t) -> ecs_entity_t;
     static mut EcsSeconds: ecs_entity_t;
     fn FlecsUnitsImport(world: *mut ecs_world_t);
     fn ecs_doc_set_name(
@@ -204,10 +186,7 @@ extern "C" {
         type_kind: ecs_primitive_kind_t,
         ptr: *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_double;
-    fn ecs_struct_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_struct_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_struct_init(world: *mut ecs_world_t, desc: *const ecs_struct_desc_t) -> ecs_entity_t;
     fn FlecsMetaImport(world: *mut ecs_world_t);
     fn ecs_import_c(
         world: *mut ecs_world_t,
@@ -219,9 +198,7 @@ extern "C" {
         c_name: *const ::core::ffi::c_char,
         desc: *const ecs_component_desc_t,
     ) -> ecs_entity_t;
-    fn flecs_component_first_next(
-        cr: *mut ecs_component_record_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_component_first_next(cr: *mut ecs_component_record_t) -> *mut ecs_component_record_t;
     fn flecs_get_oneof(world: *const ecs_world_t, e: ecs_entity_t) -> ecs_entity_t;
     fn flecs_ito_(
         dst_size: size_t,
@@ -565,11 +542,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -702,9 +675,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -733,7 +705,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -851,13 +823,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1406,9 +1373,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1555,36 +1521,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1595,9 +1545,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1610,41 +1558,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -2024,39 +1958,23 @@ pub struct EcsOpaque {
     pub serialize_member: ecs_meta_serialize_member_t,
     pub serialize_element: ecs_meta_serialize_element_t,
     pub assign_bool: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, bool) -> ()>,
-    pub assign_char: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_char) -> (),
-    >,
-    pub assign_int: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, int64_t) -> (),
-    >,
-    pub assign_uint: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, uint64_t) -> (),
-    >,
-    pub assign_float: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_double) -> (),
-    >,
-    pub assign_string: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *const ::core::ffi::c_char) -> (),
-    >,
+    pub assign_char:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_char) -> ()>,
+    pub assign_int: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int64_t) -> ()>,
+    pub assign_uint: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, uint64_t) -> ()>,
+    pub assign_float:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_double) -> ()>,
+    pub assign_string:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *const ::core::ffi::c_char) -> ()>,
     pub assign_entity: Option<
-        unsafe extern "C" fn(
-            *mut ::core::ffi::c_void,
-            *mut ecs_world_t,
-            ecs_entity_t,
-        ) -> (),
+        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_entity_t) -> (),
     >,
-    pub assign_id: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_id_t) -> (),
-    >,
+    pub assign_id:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_id_t) -> ()>,
     pub assign_null: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>,
     pub clear: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>,
-    pub ensure_element: Option<
-        unsafe extern "C" fn(
-            *mut ::core::ffi::c_void,
-            size_t,
-        ) -> *mut ::core::ffi::c_void,
-    >,
+    pub ensure_element:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t) -> *mut ::core::ffi::c_void>,
     pub ensure_member: Option<
         unsafe extern "C" fn(
             *mut ::core::ffi::c_void,
@@ -2100,10 +2018,7 @@ pub type ecs_meta_serialize_member_t = Option<
     ) -> ::core::ffi::c_int,
 >;
 pub type ecs_meta_serialize_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_serializer_t,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
+    unsafe extern "C" fn(*const ecs_serializer_t, *const ::core::ffi::c_void) -> ::core::ffi::c_int,
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -2189,9 +2104,7 @@ pub struct ecs_member_value_range_t {
     pub min: ::core::ffi::c_double,
     pub max: ::core::ffi::c_double,
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const flecs_signed_uint16_t__: ::core::ffi::c_int = false_0;
@@ -2242,11 +2155,11 @@ unsafe extern "C" fn EcsMetricMember_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsMetricMember = (_ptr as *mut EcsMetricMember)
-            .offset(i as isize) as *mut EcsMetricMember;
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")((*ptr).ctx as *mut ::core::ffi::c_void);
+        let mut ptr: *mut EcsMetricMember =
+            (_ptr as *mut EcsMetricMember).offset(i as isize) as *mut EcsMetricMember;
+        ecs_os_api.free_.expect("non-null function pointer")(
+            (*ptr).ctx as *mut ::core::ffi::c_void,
+        );
         i += 1;
     }
 }
@@ -2258,10 +2171,10 @@ unsafe extern "C" fn EcsMetricMember_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsMetricMember = (_dst_ptr as *mut EcsMetricMember)
-            .offset(i as isize) as *mut EcsMetricMember;
-        let mut src: *mut EcsMetricMember = (_src_ptr as *mut EcsMetricMember)
-            .offset(i as isize) as *mut EcsMetricMember;
+        let mut dst: *mut EcsMetricMember =
+            (_dst_ptr as *mut EcsMetricMember).offset(i as isize) as *mut EcsMetricMember;
+        let mut src: *mut EcsMetricMember =
+            (_src_ptr as *mut EcsMetricMember).offset(i as isize) as *mut EcsMetricMember;
         *dst = *src;
         (*src).ctx = ::core::ptr::null_mut::<ecs_member_metric_ctx_t>();
         i += 1;
@@ -2274,11 +2187,11 @@ unsafe extern "C" fn EcsMetricId_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsMetricId = (_ptr as *mut EcsMetricId).offset(i as isize)
-            as *mut EcsMetricId;
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")((*ptr).ctx as *mut ::core::ffi::c_void);
+        let mut ptr: *mut EcsMetricId =
+            (_ptr as *mut EcsMetricId).offset(i as isize) as *mut EcsMetricId;
+        ecs_os_api.free_.expect("non-null function pointer")(
+            (*ptr).ctx as *mut ::core::ffi::c_void,
+        );
         i += 1;
     }
 }
@@ -2290,10 +2203,10 @@ unsafe extern "C" fn EcsMetricId_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsMetricId = (_dst_ptr as *mut EcsMetricId).offset(i as isize)
-            as *mut EcsMetricId;
-        let mut src: *mut EcsMetricId = (_src_ptr as *mut EcsMetricId).offset(i as isize)
-            as *mut EcsMetricId;
+        let mut dst: *mut EcsMetricId =
+            (_dst_ptr as *mut EcsMetricId).offset(i as isize) as *mut EcsMetricId;
+        let mut src: *mut EcsMetricId =
+            (_src_ptr as *mut EcsMetricId).offset(i as isize) as *mut EcsMetricId;
         *dst = *src;
         (*src).ctx = ::core::ptr::null_mut::<ecs_id_metric_ctx_t>();
         i += 1;
@@ -2306,15 +2219,13 @@ unsafe extern "C" fn EcsMetricOneOf_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsMetricOneOf = (_ptr as *mut EcsMetricOneOf)
-            .offset(i as isize) as *mut EcsMetricOneOf;
+        let mut ptr: *mut EcsMetricOneOf =
+            (_ptr as *mut EcsMetricOneOf).offset(i as isize) as *mut EcsMetricOneOf;
         if !(*ptr).ctx.is_null() {
             ecs_map_fini(&raw mut (*(*ptr).ctx).target_offset);
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )((*ptr).ctx as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                (*ptr).ctx as *mut ::core::ffi::c_void,
+            );
         }
         i += 1;
     }
@@ -2327,10 +2238,10 @@ unsafe extern "C" fn EcsMetricOneOf_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsMetricOneOf = (_dst_ptr as *mut EcsMetricOneOf)
-            .offset(i as isize) as *mut EcsMetricOneOf;
-        let mut src: *mut EcsMetricOneOf = (_src_ptr as *mut EcsMetricOneOf)
-            .offset(i as isize) as *mut EcsMetricOneOf;
+        let mut dst: *mut EcsMetricOneOf =
+            (_dst_ptr as *mut EcsMetricOneOf).offset(i as isize) as *mut EcsMetricOneOf;
+        let mut src: *mut EcsMetricOneOf =
+            (_src_ptr as *mut EcsMetricOneOf).offset(i as isize) as *mut EcsMetricOneOf;
         *dst = *src;
         (*src).ctx = ::core::ptr::null_mut::<ecs_oneof_metric_ctx_t>();
         i += 1;
@@ -2343,15 +2254,13 @@ unsafe extern "C" fn EcsMetricCountTargets_dtor(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut ptr: *mut EcsMetricCountTargets = (_ptr as *mut EcsMetricCountTargets)
-            .offset(i as isize) as *mut EcsMetricCountTargets;
+        let mut ptr: *mut EcsMetricCountTargets =
+            (_ptr as *mut EcsMetricCountTargets).offset(i as isize) as *mut EcsMetricCountTargets;
         if !(*ptr).ctx.is_null() {
             ecs_map_fini(&raw mut (*(*ptr).ctx).targets);
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )((*ptr).ctx as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                (*ptr).ctx as *mut ::core::ffi::c_void,
+            );
         }
         i += 1;
     }
@@ -2364,12 +2273,12 @@ unsafe extern "C" fn EcsMetricCountTargets_move(
 ) {
     let mut i: int32_t = 0 as int32_t;
     while i < _count {
-        let mut dst: *mut EcsMetricCountTargets = (_dst_ptr
-            as *mut EcsMetricCountTargets)
-            .offset(i as isize) as *mut EcsMetricCountTargets;
-        let mut src: *mut EcsMetricCountTargets = (_src_ptr
-            as *mut EcsMetricCountTargets)
-            .offset(i as isize) as *mut EcsMetricCountTargets;
+        let mut dst: *mut EcsMetricCountTargets = (_dst_ptr as *mut EcsMetricCountTargets)
+            .offset(i as isize)
+            as *mut EcsMetricCountTargets;
+        let mut src: *mut EcsMetricCountTargets = (_src_ptr as *mut EcsMetricCountTargets)
+            .offset(i as isize)
+            as *mut EcsMetricCountTargets;
         *dst = *src;
         (*src).ctx = ::core::ptr::null_mut::<ecs_count_targets_metric_ctx_t>();
         i += 1;
@@ -2377,8 +2286,7 @@ unsafe extern "C" fn EcsMetricCountTargets_move(
 }
 unsafe extern "C" fn flecs_metrics_on_member_metric(mut it: *mut ecs_iter_t) {
     let mut world: *mut ecs_world_t = (*it).stage;
-    let mut ctx: *mut ecs_member_metric_ctx_t = (*it).ctx
-        as *mut ecs_member_metric_ctx_t;
+    let mut ctx: *mut ecs_member_metric_ctx_t = (*it).ctx as *mut ecs_member_metric_ctx_t;
     let mut id: ecs_id_t = ecs_field_id(it, 0 as int8_t);
     let mut i: int32_t = 0;
     let mut count: int32_t = (*it).count;
@@ -2593,23 +2501,16 @@ unsafe extern "C" fn UpdateMemberInstance(mut it: *mut ecs_iter_t, mut counter: 
         let mut ctx: *mut ecs_member_metric_ctx_t = (*mi.offset(i as isize)).ctx;
         let mut ref_0: *mut ecs_ref_t = &raw mut (*mi.offset(i as isize)).ref_0;
         if !((*ref_0).entity == 0) {
-            let mut ptr: *const ::core::ffi::c_void = ecs_ref_get_id(
-                (*it).world,
-                ref_0,
-                (*mi.offset(i as isize)).id,
-            );
+            let mut ptr: *const ::core::ffi::c_void =
+                ecs_ref_get_id((*it).world, ref_0, (*mi.offset(i as isize)).id);
             if !ptr.is_null() {
                 ptr = (ptr as uintptr_t).wrapping_add((*ctx).offset as uintptr_t)
                     as *mut ::core::ffi::c_void;
                 if !counter {
-                    (*m.offset(i as isize)).value = ecs_meta_ptr_to_float(
-                        (*ctx).type_kind,
-                        ptr,
-                    );
+                    (*m.offset(i as isize)).value = ecs_meta_ptr_to_float((*ctx).type_kind, ptr);
                 } else {
-                    (*m.offset(i as isize)).value
-                        += ecs_meta_ptr_to_float((*ctx).type_kind, ptr)
-                            * dt as ::core::ffi::c_double;
+                    (*m.offset(i as isize)).value +=
+                        ecs_meta_ptr_to_float((*ctx).type_kind, ptr) * dt as ::core::ffi::c_double;
                 }
             } else {
                 ecs_delete((*it).stage, *(*it).entities.offset(i as isize));
@@ -2661,8 +2562,7 @@ unsafe extern "C" fn UpdateIdInstance(mut it: *mut ecs_iter_t, mut counter: bool
                     if !counter {
                         (*m.offset(i as isize)).value = 1.0f64;
                     } else {
-                        (*m.offset(i as isize)).value
-                            += 1.0f64 * dt as ::core::ffi::c_double;
+                        (*m.offset(i as isize)).value += 1.0f64 * dt as ::core::ffi::c_double;
                     }
                 } else {
                     ecs_delete((*it).stage, *(*it).entities.offset(i as isize));
@@ -2699,9 +2599,9 @@ unsafe extern "C" fn UpdateOneOfInstance(mut it: *mut ecs_iter_t, mut counter: b
         let mut r: *mut ecs_record_t = (*mi.offset(i as isize)).r;
         if !r.is_null() {
             let mut mtable: *mut ecs_table_t = (*r).table;
-            let mut value: *mut ::core::ffi::c_double = (m as uintptr_t)
-                .wrapping_add(((*ctx).size * i as ecs_size_t) as uintptr_t)
-                as *mut ::core::ffi::c_void as *mut ::core::ffi::c_double;
+            let mut value: *mut ::core::ffi::c_double =
+                (m as uintptr_t).wrapping_add(((*ctx).size * i as ecs_size_t) as uintptr_t)
+                    as *mut ::core::ffi::c_void as *mut ::core::ffi::c_double;
             if !counter {
                 memset(
                     value as *mut ::core::ffi::c_void,
@@ -2714,28 +2614,26 @@ unsafe extern "C" fn UpdateOneOfInstance(mut it: *mut ecs_iter_t, mut counter: b
             } else {
                 let mut cr: *mut ecs_component_record_t = (*ctx).cr;
                 let mut id: ecs_id_t = 0;
-                if ecs_search((*it).world, mtable, (*cr).id, &raw mut id)
-                    == -(1 as int32_t)
-                {
+                if ecs_search((*it).world, mtable, (*cr).id, &raw mut id) == -(1 as int32_t) {
                     ecs_delete((*it).stage, *(*it).entities.offset(i as isize));
                 } else {
                     let mut tgt: ecs_entity_t = id as uint32_t as ecs_entity_t;
-                    let mut offset: *mut uint64_t = ecs_map_get(
-                        &raw mut (*ctx).target_offset,
-                        tgt as ecs_map_key_t,
-                    ) as *mut uint64_t;
+                    let mut offset: *mut uint64_t =
+                        ecs_map_get(&raw mut (*ctx).target_offset, tgt as ecs_map_key_t)
+                            as *mut uint64_t;
                     if offset.is_null() {
                         ecs_log_(
                             -(3 as int32_t),
-                            b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                            b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                                as *const ::core::ffi::c_char,
                             375 as int32_t,
                             b"unexpected relationship target for metric\0" as *const u8
                                 as *const ::core::ffi::c_char,
                         );
                     } else {
                         value = (value as uintptr_t).wrapping_add(*offset as uintptr_t)
-                            as *mut ::core::ffi::c_void as *mut ::core::ffi::c_double;
+                            as *mut ::core::ffi::c_void
+                            as *mut ::core::ffi::c_double;
                         if !counter {
                             *value = 1.0f64;
                         } else {
@@ -2773,10 +2671,8 @@ unsafe extern "C" fn UpdateCountTargets(mut it: *mut ecs_iter_t) {
                 break;
             }
             let mut id: ecs_id_t = (*cur).id;
-            let mut mi: *mut ecs_entity_t = ecs_map_ensure(
-                &raw mut (*ctx).targets,
-                id as ecs_map_key_t,
-            ) as *mut ecs_entity_t;
+            let mut mi: *mut ecs_entity_t =
+                ecs_map_ensure(&raw mut (*ctx).targets, id as ecs_map_key_t) as *mut ecs_entity_t;
             if *mi.offset(0 as ::core::ffi::c_int as isize) == 0 {
                 *mi.offset(0 as ::core::ffi::c_int as isize) = ecs_new_w_id(
                     world,
@@ -2784,17 +2680,11 @@ unsafe extern "C" fn UpdateCountTargets(mut it: *mut ecs_iter_t) {
                         | (EcsChildOf << 32 as ::core::ffi::c_int)
                             .wrapping_add((*ctx).metric.metric as uint32_t as ecs_id_t),
                 );
-                let mut tgt: ecs_entity_t = ecs_get_alive(
-                    world,
-                    (*cur).id as uint32_t as ecs_entity_t,
-                );
+                let mut tgt: ecs_entity_t =
+                    ecs_get_alive(world, (*cur).id as uint32_t as ecs_entity_t);
                 let mut name: *const ::core::ffi::c_char = ecs_get_name(world, tgt);
                 if !name.is_null() {
-                    ecs_set_name(
-                        world,
-                        *mi.offset(0 as ::core::ffi::c_int as isize),
-                        name,
-                    );
+                    ecs_set_name(world, *mi.offset(0 as ::core::ffi::c_int as isize), name);
                 }
                 let mut source: *mut EcsMetricSource = ecs_ensure_id(
                     world,
@@ -2810,9 +2700,8 @@ unsafe extern "C" fn UpdateCountTargets(mut it: *mut ecs_iter_t) {
                 FLECS_IDEcsMetricValueID_ as ecs_id_t,
                 ::core::mem::size_of::<EcsMetricValue>() as size_t,
             ) as *mut EcsMetricValue;
-            (*value).value
-                += ecs_count_id(world, (*cur).id) as ::core::ffi::c_double
-                    * (*it).delta_system_time as ::core::ffi::c_double;
+            (*value).value += ecs_count_id(world, (*cur).id) as ::core::ffi::c_double
+                * (*it).delta_system_time as ::core::ffi::c_double;
         }
         i += 1;
     }
@@ -2833,9 +2722,9 @@ unsafe extern "C" fn UpdateCountIds(mut it: *mut ecs_iter_t) {
     let mut count: int32_t = (*it).count;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
-        (*v.offset(i as isize)).value
-            += ecs_count_id(world, (*m.offset(i as isize)).id) as ::core::ffi::c_double
-                * (*it).delta_system_time as ::core::ffi::c_double;
+        (*v.offset(i as isize)).value += ecs_count_id(world, (*m.offset(i as isize)).id)
+            as ::core::ffi::c_double
+            * (*it).delta_system_time as ::core::ffi::c_double;
         i += 1;
     }
 }
@@ -2846,9 +2735,7 @@ unsafe extern "C" fn flecs_member_metric_init(
 ) -> ::core::ffi::c_int {
     let mut p: *const EcsPrimitive = ::core::ptr::null::<EcsPrimitive>();
     let mut mt: *const EcsType = ::core::ptr::null::<EcsType>();
-    let mut ctx: *mut ecs_member_metric_ctx_t = ::core::ptr::null_mut::<
-        ecs_member_metric_ctx_t,
-    >();
+    let mut ctx: *mut ecs_member_metric_ctx_t = ::core::ptr::null_mut::<ecs_member_metric_ctx_t>();
     let mut current_block: u64;
     let mut type_0: ecs_entity_t = 0 as ecs_entity_t;
     let mut member_type: ecs_entity_t = 0 as ecs_entity_t;
@@ -2874,11 +2761,9 @@ unsafe extern "C" fn flecs_member_metric_init(
                 metric_name,
                 (*desc).dotmember,
             );
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )(metric_name as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                metric_name as *mut ::core::ffi::c_void,
+            );
             current_block = 8334498156215750558;
         } else if (*desc).member != 0 {
             let mut metric_name_0: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
@@ -2897,11 +2782,9 @@ unsafe extern "C" fn flecs_member_metric_init(
                     as *const ::core::ffi::c_char,
                 metric_name_0,
             );
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )(metric_name_0 as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                metric_name_0 as *mut ::core::ffi::c_void,
+            );
             current_block = 8334498156215750558;
         } else {
             type_0 = ecs_get_typeid(world, (*desc).id);
@@ -2919,15 +2802,12 @@ unsafe extern "C" fn flecs_member_metric_init(
                     b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     471 as int32_t,
-                    b"invalid type for metric '%s'\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    b"invalid type for metric '%s'\0" as *const u8 as *const ::core::ffi::c_char,
                     metric_name_1,
                 );
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(metric_name_1 as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    metric_name_1 as *mut ::core::ffi::c_void,
+                );
                 current_block = 8334498156215750558;
             } else if ecs_meta_dotmember(&raw mut cur, (*desc).dotmember) != 0 {
                 let mut metric_name_2: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
@@ -2947,11 +2827,9 @@ unsafe extern "C" fn flecs_member_metric_init(
                     (*desc).dotmember,
                     metric_name_2,
                 );
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(metric_name_2 as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    metric_name_2 as *mut ::core::ffi::c_void,
+                );
                 current_block = 8334498156215750558;
             } else {
                 id = (*desc).id as ecs_entity_t;
@@ -2962,11 +2840,8 @@ unsafe extern "C" fn flecs_member_metric_init(
             }
         }
     } else {
-        let mut m: *const EcsMember = ecs_get_id(
-            world,
-            (*desc).member,
-            FLECS_IDEcsMemberID_ as ecs_id_t,
-        ) as *const EcsMember;
+        let mut m: *const EcsMember =
+            ecs_get_id(world, (*desc).member, FLECS_IDEcsMemberID_ as ecs_id_t) as *const EcsMember;
         if m.is_null() {
             let mut metric_name_3: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                 world,
@@ -2992,16 +2867,12 @@ unsafe extern "C" fn flecs_member_metric_init(
                 member_name,
                 metric_name_3,
             );
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )(member_name as *mut ::core::ffi::c_void);
-            ecs_os_api
-                .free_
-                .expect(
-                    "non-null function pointer",
-                )(metric_name_3 as *mut ::core::ffi::c_void);
+            ecs_os_api.free_.expect("non-null function pointer")(
+                member_name as *mut ::core::ffi::c_void,
+            );
+            ecs_os_api.free_.expect("non-null function pointer")(
+                metric_name_3 as *mut ::core::ffi::c_void,
+            );
             current_block = 8334498156215750558;
         } else {
             type_0 = ecs_get_parent(world, (*desc).member);
@@ -3025,21 +2896,17 @@ unsafe extern "C" fn flecs_member_metric_init(
                     b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     505 as int32_t,
-                    b"member '%s' provided for metric '%s' is not part of a type\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"member '%s' provided for metric '%s' is not part of a type\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     member_name_0,
                     metric_name_4,
                 );
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(member_name_0 as *mut ::core::ffi::c_void);
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(metric_name_4 as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    member_name_0 as *mut ::core::ffi::c_void,
+                );
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    metric_name_4 as *mut ::core::ffi::c_void,
+                );
                 current_block = 8334498156215750558;
             } else {
                 id = type_0;
@@ -3068,30 +2935,24 @@ unsafe extern "C" fn flecs_member_metric_init(
                         );
                         ecs_log_(
                             -(3 as int32_t),
-                            b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                            b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                                as *const ::core::ffi::c_char,
                             518 as int32_t,
-                            b"member '%s' for metric '%s' is not of type '%s'\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                            b"member '%s' for metric '%s' is not of type '%s'\0" as *const u8
+                                as *const ::core::ffi::c_char,
                             member_name_1,
                             metric_name_5,
                             id_name,
                         );
-                        ecs_os_api
-                            .free_
-                            .expect(
-                                "non-null function pointer",
-                            )(id_name as *mut ::core::ffi::c_void);
-                        ecs_os_api
-                            .free_
-                            .expect(
-                                "non-null function pointer",
-                            )(member_name_1 as *mut ::core::ffi::c_void);
-                        ecs_os_api
-                            .free_
-                            .expect(
-                                "non-null function pointer",
-                            )(metric_name_5 as *mut ::core::ffi::c_void);
+                        ecs_os_api.free_.expect("non-null function pointer")(
+                            id_name as *mut ::core::ffi::c_void,
+                        );
+                        ecs_os_api.free_.expect("non-null function pointer")(
+                            member_name_1 as *mut ::core::ffi::c_void,
+                        );
+                        ecs_os_api.free_.expect("non-null function pointer")(
+                            metric_name_5 as *mut ::core::ffi::c_void,
+                        );
                         current_block = 8334498156215750558;
                     } else {
                         id = (*desc).id as ecs_entity_t;
@@ -3111,7 +2972,8 @@ unsafe extern "C" fn flecs_member_metric_init(
                             (*m).offset < 0 as int32_t,
                             (*m).offset as uint64_t,
                             b"illegal conversion from value (m->offset) to type uintptr_t\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                         ) as uintptr_t;
                         current_block = 6450636197030046351;
                     }
@@ -3143,24 +3005,19 @@ unsafe extern "C" fn flecs_member_metric_init(
                     b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     538 as int32_t,
-                    b"member '%s' provided for metric '%s' must have primitive type\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"member '%s' provided for metric '%s' must have primitive type\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     member_name_2,
                     metric_name_6,
                 );
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(member_name_2 as *mut ::core::ffi::c_void);
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(metric_name_6 as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    member_name_2 as *mut ::core::ffi::c_void,
+                );
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    metric_name_6 as *mut ::core::ffi::c_void,
+                );
             } else {
-                mt = ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t)
-                    as *const EcsType;
+                mt = ecs_get_id(world, type_0, FLECS_IDEcsTypeID_ as ecs_id_t) as *const EcsType;
                 if mt.is_null() {
                     let mut metric_name_7: *mut ::core::ffi::c_char = ecs_get_path_w_sep(
                         world,
@@ -3178,24 +3035,20 @@ unsafe extern "C" fn flecs_member_metric_init(
                     );
                     ecs_log_(
                         -(3 as int32_t),
-                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         549 as int32_t,
-                        b"parent of member '%s' for metric '%s' is not a type\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"parent of member '%s' for metric '%s' is not a type\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         member_name_3,
                         metric_name_7,
                     );
-                    ecs_os_api
-                        .free_
-                        .expect(
-                            "non-null function pointer",
-                        )(member_name_3 as *mut ::core::ffi::c_void);
-                    ecs_os_api
-                        .free_
-                        .expect(
-                            "non-null function pointer",
-                        )(metric_name_7 as *mut ::core::ffi::c_void);
+                    ecs_os_api.free_.expect("non-null function pointer")(
+                        member_name_3 as *mut ::core::ffi::c_void,
+                    );
+                    ecs_os_api.free_.expect("non-null function pointer")(
+                        metric_name_7 as *mut ::core::ffi::c_void,
+                    );
                 } else if (*mt).kind as ::core::ffi::c_uint
                     != EcsStructType as ::core::ffi::c_int as ::core::ffi::c_uint
                 {
@@ -3215,30 +3068,22 @@ unsafe extern "C" fn flecs_member_metric_init(
                     );
                     ecs_log_(
                         -(3 as int32_t),
-                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         559 as int32_t,
-                        b"parent of member '%s' for metric '%s' is not a struct\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"parent of member '%s' for metric '%s' is not a struct\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         member_name_4,
                         metric_name_8,
                     );
-                    ecs_os_api
-                        .free_
-                        .expect(
-                            "non-null function pointer",
-                        )(member_name_4 as *mut ::core::ffi::c_void);
-                    ecs_os_api
-                        .free_
-                        .expect(
-                            "non-null function pointer",
-                        )(metric_name_8 as *mut ::core::ffi::c_void);
+                    ecs_os_api.free_.expect("non-null function pointer")(
+                        member_name_4 as *mut ::core::ffi::c_void,
+                    );
+                    ecs_os_api.free_.expect("non-null function pointer")(
+                        metric_name_8 as *mut ::core::ffi::c_void,
+                    );
                 } else {
-                    ctx = ecs_os_api
-                        .calloc_
-                        .expect(
-                            "non-null function pointer",
-                        )(
+                    ctx = ecs_os_api.calloc_.expect("non-null function pointer")(
                         ::core::mem::size_of::<ecs_member_metric_ctx_t>() as ecs_size_t,
                     ) as *mut ecs_member_metric_ctx_t;
                     (*ctx).metric.metric = metric;
@@ -3249,8 +3094,8 @@ unsafe extern "C" fn flecs_member_metric_init(
                         flecs_signed_uint16_t__ != 0,
                         false_0 != 0,
                         offset as uint64_t,
-                        b"illegal conversion from value (offset) to type uint16_t\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"illegal conversion from value (offset) to type uint16_t\0" as *const u8
+                            as *const ::core::ffi::c_char,
                     ) as uint16_t;
                     let mut fresh12: ecs_observer_desc_t = ecs_observer_desc_t {
                         _canary: 0,
@@ -3967,12 +3812,10 @@ unsafe extern "C" fn flecs_id_metric_init(
     mut metric: ecs_entity_t,
     mut desc: *const ecs_metric_desc_t,
 ) -> ::core::ffi::c_int {
-    let mut ctx: *mut ecs_id_metric_ctx_t = ecs_os_api
-        .calloc_
-        .expect(
-            "non-null function pointer",
-        )(::core::mem::size_of::<ecs_id_metric_ctx_t>() as ecs_size_t)
-        as *mut ecs_id_metric_ctx_t;
+    let mut ctx: *mut ecs_id_metric_ctx_t =
+        ecs_os_api.calloc_.expect("non-null function pointer")(::core::mem::size_of::<
+            ecs_id_metric_ctx_t,
+        >() as ecs_size_t) as *mut ecs_id_metric_ctx_t;
     (*ctx).metric.metric = metric;
     (*ctx).metric.kind = (*desc).kind;
     (*ctx).cr = flecs_components_ensure(world, (*desc).id);
@@ -3988,7 +3831,8 @@ unsafe extern "C" fn flecs_id_metric_init(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !(*ctx).cr.is_null() {} else {
+        if !(*ctx).cr.is_null() {
+        } else {
             __assert_fail(
                 b"ctx->cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -4667,9 +4511,7 @@ unsafe extern "C" fn flecs_id_metric_init(
         events: [EcsOnAdd, 0, 0, 0, 0, 0, 0, 0],
         yield_existing: 1 as ::core::ffi::c_int != 0,
         global_observer: false,
-        callback: Some(
-            flecs_metrics_on_id_metric as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-        ),
+        callback: Some(flecs_metrics_on_id_metric as unsafe extern "C" fn(*mut ecs_iter_t) -> ()),
         run: None,
         ctx: ctx as *mut ::core::ffi::c_void,
         ctx_free: None,
@@ -4706,12 +4548,10 @@ unsafe extern "C" fn flecs_oneof_metric_init(
     mut scope: ecs_entity_t,
     mut desc: *const ecs_metric_desc_t,
 ) -> ::core::ffi::c_int {
-    let mut ctx: *mut ecs_oneof_metric_ctx_t = ecs_os_api
-        .calloc_
-        .expect(
-            "non-null function pointer",
-        )(::core::mem::size_of::<ecs_oneof_metric_ctx_t>() as ecs_size_t)
-        as *mut ecs_oneof_metric_ctx_t;
+    let mut ctx: *mut ecs_oneof_metric_ctx_t =
+        ecs_os_api.calloc_.expect("non-null function pointer")(::core::mem::size_of::<
+            ecs_oneof_metric_ctx_t,
+        >() as ecs_size_t) as *mut ecs_oneof_metric_ctx_t;
     (*ctx).metric.metric = metric;
     (*ctx).metric.kind = (*desc).kind;
     (*ctx).cr = flecs_components_ensure(world, (*desc).id);
@@ -4727,7 +4567,8 @@ unsafe extern "C" fn flecs_oneof_metric_init(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !(*ctx).cr.is_null() {} else {
+        if !(*ctx).cr.is_null() {
+        } else {
             __assert_fail(
                 b"ctx->cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -4752,9 +4593,7 @@ unsafe extern "C" fn flecs_oneof_metric_init(
             let mut tgt: ecs_entity_t = *it.entities.offset(i as isize);
             let mut name: *const ::core::ffi::c_char = ecs_get_name(world, tgt);
             if !name.is_null() {
-                let mut to_snake_case: *mut ::core::ffi::c_char = flecs_to_snake_case(
-                    name,
-                );
+                let mut to_snake_case: *mut ::core::ffi::c_char = flecs_to_snake_case(name);
                 let mut fresh6: ecs_entity_desc_t = ecs_entity_desc_t {
                     _canary: 0,
                     id: 0,
@@ -4766,11 +4605,9 @@ unsafe extern "C" fn flecs_oneof_metric_init(
                     use_low_id: false,
                 };
                 let mut mbr: ecs_entity_t = ecs_entity_init(world, &raw mut fresh6);
-                ecs_os_api
-                    .free_
-                    .expect(
-                        "non-null function pointer",
-                    )(to_snake_case as *mut ::core::ffi::c_void);
+                ecs_os_api.free_.expect("non-null function pointer")(
+                    to_snake_case as *mut ::core::ffi::c_void,
+                );
                 let mut fresh7: EcsMember = EcsMember {
                     type_0: FLECS_IDecs_f64_tID_,
                     count: 0,
@@ -4786,15 +4623,13 @@ unsafe extern "C" fn flecs_oneof_metric_init(
                     &raw mut fresh7 as *const ::core::ffi::c_void,
                 );
                 *ecs_map_ensure(
-                        &raw mut (*ctx).target_offset,
-                        tgt as uint32_t as ecs_map_key_t,
-                    )
-                    .offset(0 as ::core::ffi::c_int as isize) = offset as ecs_map_val_t;
+                    &raw mut (*ctx).target_offset,
+                    tgt as uint32_t as ecs_map_key_t,
+                )
+                .offset(0 as ::core::ffi::c_int as isize) = offset as ecs_map_val_t;
                 offset = (offset as ::core::ffi::c_ulong)
-                    .wrapping_add(
-                        ::core::mem::size_of::<::core::ffi::c_double>() as usize
-                            as ::core::ffi::c_ulong,
-                    ) as uint64_t as uint64_t;
+                    .wrapping_add(::core::mem::size_of::<::core::ffi::c_double>() as usize
+                        as ::core::ffi::c_ulong) as uint64_t as uint64_t;
             }
             i += 1;
         }
@@ -5513,12 +5348,10 @@ unsafe extern "C" fn flecs_count_id_targets_metric_init(
     mut metric: ecs_entity_t,
     mut desc: *const ecs_metric_desc_t,
 ) -> ::core::ffi::c_int {
-    let mut ctx: *mut ecs_count_targets_metric_ctx_t = ecs_os_api
-        .calloc_
-        .expect(
-            "non-null function pointer",
-        )(::core::mem::size_of::<ecs_count_targets_metric_ctx_t>() as ecs_size_t)
-        as *mut ecs_count_targets_metric_ctx_t;
+    let mut ctx: *mut ecs_count_targets_metric_ctx_t =
+        ecs_os_api.calloc_.expect("non-null function pointer")(::core::mem::size_of::<
+            ecs_count_targets_metric_ctx_t,
+        >() as ecs_size_t) as *mut ecs_count_targets_metric_ctx_t;
     (*ctx).metric.metric = metric;
     (*ctx).metric.kind = (*desc).kind;
     (*ctx).cr = flecs_components_ensure(world, (*desc).id);
@@ -5534,7 +5367,8 @@ unsafe extern "C" fn flecs_count_id_targets_metric_init(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !(*ctx).cr.is_null() {} else {
+        if !(*ctx).cr.is_null() {
+        } else {
             __assert_fail(
                 b"ctx->cr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -5545,7 +5379,10 @@ unsafe extern "C" fn flecs_count_id_targets_metric_init(
             );
         }
     };
-    ecs_map_init(&raw mut (*ctx).targets, ::core::ptr::null_mut::<ecs_allocator_t>());
+    ecs_map_init(
+        &raw mut (*ctx).targets,
+        ::core::ptr::null_mut::<ecs_allocator_t>(),
+    );
     let mut fresh11: EcsMetricCountTargets = EcsMetricCountTargets { ctx: ctx };
     ecs_set_id(
         world,
@@ -5569,9 +5406,7 @@ unsafe extern "C" fn flecs_count_ids_metric_init(
     mut metric: ecs_entity_t,
     mut desc: *const ecs_metric_desc_t,
 ) -> ::core::ffi::c_int {
-    let mut fresh4: EcsMetricCountIds = EcsMetricCountIds {
-        id: (*desc).id,
-    };
+    let mut fresh4: EcsMetricCountIds = EcsMetricCountIds { id: (*desc).id };
     ecs_set_id(
         world,
         metric,
@@ -5609,7 +5444,8 @@ pub unsafe extern "C" fn ecs_metric_init(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !desc.is_null() {} else {
+        if !desc.is_null() {
+        } else {
             __assert_fail(
                 b"desc != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -5633,7 +5469,8 @@ pub unsafe extern "C" fn ecs_metric_init(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*desc)._canary == 0 as int32_t {} else {
+        if (*desc)._canary == 0 as int32_t {
+        } else {
             __assert_fail(
                 b"desc->_canary == 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -5656,7 +5493,8 @@ pub unsafe extern "C" fn ecs_metric_init(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -5672,8 +5510,7 @@ pub unsafe extern "C" fn ecs_metric_init(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             727 as int32_t,
@@ -5683,10 +5520,10 @@ pub unsafe extern "C" fn ecs_metric_init(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 727 as ::core::ffi::c_uint,
@@ -5708,7 +5545,9 @@ pub unsafe extern "C" fn ecs_metric_init(
             736 as int32_t,
             b"missing metric kind\0" as *const u8 as *const ::core::ffi::c_char,
         );
-    } else if kind != EcsGauge && kind != EcsCounter && kind != EcsCounterId
+    } else if kind != EcsGauge
+        && kind != EcsCounter
+        && kind != EcsCounterId
         && kind != EcsCounterIncrement
     {
         ecs_log_(
@@ -5725,20 +5564,16 @@ pub unsafe extern "C" fn ecs_metric_init(
                 ::core::ptr::null::<::core::ffi::c_char>(),
             ),
         );
-    } else if kind == EcsCounterIncrement && (*desc).member == 0
-        && (*desc).dotmember.is_null()
-    {
+    } else if kind == EcsCounterIncrement && (*desc).member == 0 && (*desc).dotmember.is_null() {
         ecs_log_(
             -(3 as int32_t),
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             750 as int32_t,
-            b"CounterIncrement can only be used in combination with member\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"CounterIncrement can only be used in combination with member\0" as *const u8
+                as *const ::core::ffi::c_char,
         );
-    } else if kind == EcsCounterId
-        && ((*desc).member != 0 || !(*desc).dotmember.is_null())
-    {
+    } else if kind == EcsCounterId && ((*desc).member != 0 || !(*desc).dotmember.is_null()) {
         ecs_log_(
             -(3 as int32_t),
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -5762,22 +5597,23 @@ pub unsafe extern "C" fn ecs_metric_init(
                 if !ecs_id_is_pair((*desc).id) {
                     ecs_log_(
                         -(3 as int32_t),
-                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         774 as int32_t,
-                        b"cannot specify targets for id that is not a pair\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"cannot specify targets for id that is not a pair\0" as *const u8
+                            as *const ::core::ffi::c_char,
                     );
                     current_block = 2787595484678332335;
                 } else if (((*desc).id as ::core::ffi::c_ulonglong
                     & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
-                    >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t
+                    >> 32 as ::core::ffi::c_int) as uint32_t
+                    as ecs_entity_t
                     == EcsWildcard
                 {
                     ecs_log_(
                         -(3 as int32_t),
-                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         780 as int32_t,
                         b"first element of pair cannot be wildcard with  targets enabled\0"
                             as *const u8 as *const ::core::ffi::c_char,
@@ -5786,8 +5622,8 @@ pub unsafe extern "C" fn ecs_metric_init(
                 } else if (*desc).id as uint32_t as ecs_entity_t != EcsWildcard {
                     ecs_log_(
                         -(3 as int32_t),
-                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         786 as int32_t,
                         b"second element of pair must be wildcard with  targets enabled\0"
                             as *const u8 as *const ::core::ffi::c_char,
@@ -5803,19 +5639,20 @@ pub unsafe extern "C" fn ecs_metric_init(
                     let mut first: ecs_entity_t = ecs_get_alive(
                         world,
                         (((*desc).id as ::core::ffi::c_ulonglong
-                            & !((0xff as ::core::ffi::c_ulonglong)
-                                << 60 as ::core::ffi::c_int)) >> 32 as ::core::ffi::c_int)
-                            as uint32_t as ecs_entity_t,
+                            & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
+                            >> 32 as ::core::ffi::c_int) as uint32_t
+                            as ecs_entity_t,
                     );
                     let mut scope: ecs_entity_t = flecs_get_oneof(world, first);
                     if scope == 0 {
                         ecs_log_(
                             -(3 as int32_t),
-                            b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                            b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
+                                as *const ::core::ffi::c_char,
                             799 as int32_t,
                             b"first element of pair must have OneOf with  targets enabled\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                         );
                         current_block = 2787595484678332335;
                     } else if flecs_oneof_metric_init(world, result, scope, desc) != 0 {
@@ -5841,8 +5678,7 @@ pub unsafe extern "C" fn ecs_metric_init(
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 819 as int32_t,
-                b"missing source specified for metric\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"missing source specified for metric\0" as *const u8 as *const ::core::ffi::c_char,
             );
             current_block = 2787595484678332335;
         }
@@ -5943,7 +5779,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if EcsMetric != 0 as ecs_entity_t {} else {
+        if EcsMetric != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"EcsMetric != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -5982,7 +5819,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if EcsCounter != 0 as ecs_entity_t {} else {
+        if EcsCounter != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"EcsCounter != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -6020,7 +5858,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if EcsCounterIncrement != 0 as ecs_entity_t {} else {
+        if EcsCounterIncrement != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"EcsCounterIncrement != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -6058,7 +5897,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if EcsCounterId != 0 as ecs_entity_t {} else {
+        if EcsCounterId != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"EcsCounterId != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -6096,7 +5936,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_3: {
-        if EcsGauge != 0 as ecs_entity_t {} else {
+        if EcsGauge != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"EcsGauge != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -6139,7 +5980,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_4: {
-        if EcsMetricInstance != 0 as ecs_entity_t {} else {
+        if EcsMetricInstance != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"EcsMetricInstance != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
@@ -6201,8 +6043,7 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc.symbol = b"EcsMetricValue\0" as *const u8 as *const ::core::ffi::c_char;
     desc_6.entity = ecs_entity_init(world, &raw mut edesc);
     desc_6.type_0.size = ::core::mem::size_of::<EcsMetricValue>() as ecs_size_t;
-    desc_6.type_0.alignment = ::core::mem::align_of::<EcsMetricValue>() as int64_t
-        as ecs_size_t;
+    desc_6.type_0.alignment = ::core::mem::align_of::<EcsMetricValue>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricValueID_ = ecs_component_init(world, &raw mut desc_6);
     if !(FLECS_IDEcsMetricValueID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -6211,17 +6052,16 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             849 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricValue\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_5: {
-        if FLECS_IDEcsMetricValueID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricValueID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsMetricValueID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsMetricValueID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 849 as ::core::ffi::c_uint,
@@ -6281,8 +6121,7 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_0.symbol = b"EcsMetricSource\0" as *const u8 as *const ::core::ffi::c_char;
     desc_7.entity = ecs_entity_init(world, &raw mut edesc_0);
     desc_7.type_0.size = ::core::mem::size_of::<EcsMetricSource>() as ecs_size_t;
-    desc_7.type_0.alignment = ::core::mem::align_of::<EcsMetricSource>() as int64_t
-        as ecs_size_t;
+    desc_7.type_0.alignment = ::core::mem::align_of::<EcsMetricSource>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricSourceID_ = ecs_component_init(world, &raw mut desc_7);
     if !(FLECS_IDEcsMetricSourceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -6291,17 +6130,16 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             850 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricSource\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_6: {
-        if FLECS_IDEcsMetricSourceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricSourceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsMetricSourceID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsMetricSourceID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 850 as ::core::ffi::c_uint,
@@ -6357,31 +6195,28 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     };
     edesc_1.id = FLECS_IDEcsMetricMemberInstanceID_;
     edesc_1.use_low_id = true_0 != 0;
-    edesc_1.name = b"EcsMetricMemberInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
-    edesc_1.symbol = b"EcsMetricMemberInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_1.name = b"EcsMetricMemberInstance\0" as *const u8 as *const ::core::ffi::c_char;
+    edesc_1.symbol = b"EcsMetricMemberInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_8.entity = ecs_entity_init(world, &raw mut edesc_1);
     desc_8.type_0.size = ::core::mem::size_of::<EcsMetricMemberInstance>() as ecs_size_t;
-    desc_8.type_0.alignment = ::core::mem::align_of::<EcsMetricMemberInstance>()
-        as int64_t as ecs_size_t;
+    desc_8.type_0.alignment =
+        ::core::mem::align_of::<EcsMetricMemberInstance>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricMemberInstanceID_ = ecs_component_init(world, &raw mut desc_8);
     if !(FLECS_IDEcsMetricMemberInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(EcsMetricMemberInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(EcsMetricMemberInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             851 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricMemberInstance\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_7: {
-        if FLECS_IDEcsMetricMemberInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricMemberInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDEcsMetricMemberInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -6444,28 +6279,26 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_2.symbol = b"EcsMetricIdInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_9.entity = ecs_entity_init(world, &raw mut edesc_2);
     desc_9.type_0.size = ::core::mem::size_of::<EcsMetricIdInstance>() as ecs_size_t;
-    desc_9.type_0.alignment = ::core::mem::align_of::<EcsMetricIdInstance>() as int64_t
-        as ecs_size_t;
+    desc_9.type_0.alignment =
+        ::core::mem::align_of::<EcsMetricIdInstance>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricIdInstanceID_ = ecs_component_init(world, &raw mut desc_9);
     if !(FLECS_IDEcsMetricIdInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(EcsMetricIdInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(EcsMetricIdInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             852 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricIdInstance\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_8: {
-        if FLECS_IDEcsMetricIdInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricIdInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsMetricIdInstanceID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsMetricIdInstanceID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 852 as ::core::ffi::c_uint,
@@ -6521,31 +6354,28 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     };
     edesc_3.id = FLECS_IDEcsMetricOneOfInstanceID_;
     edesc_3.use_low_id = true_0 != 0;
-    edesc_3.name = b"EcsMetricOneOfInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
-    edesc_3.symbol = b"EcsMetricOneOfInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_3.name = b"EcsMetricOneOfInstance\0" as *const u8 as *const ::core::ffi::c_char;
+    edesc_3.symbol = b"EcsMetricOneOfInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_10.entity = ecs_entity_init(world, &raw mut edesc_3);
     desc_10.type_0.size = ::core::mem::size_of::<EcsMetricOneOfInstance>() as ecs_size_t;
-    desc_10.type_0.alignment = ::core::mem::align_of::<EcsMetricOneOfInstance>()
-        as int64_t as ecs_size_t;
+    desc_10.type_0.alignment =
+        ::core::mem::align_of::<EcsMetricOneOfInstance>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricOneOfInstanceID_ = ecs_component_init(world, &raw mut desc_10);
     if !(FLECS_IDEcsMetricOneOfInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(EcsMetricOneOfInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(EcsMetricOneOfInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             853 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricOneOfInstance\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_9: {
-        if FLECS_IDEcsMetricOneOfInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricOneOfInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDEcsMetricOneOfInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -6608,8 +6438,7 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_4.symbol = b"EcsMetricMember\0" as *const u8 as *const ::core::ffi::c_char;
     desc_11.entity = ecs_entity_init(world, &raw mut edesc_4);
     desc_11.type_0.size = ::core::mem::size_of::<EcsMetricMember>() as ecs_size_t;
-    desc_11.type_0.alignment = ::core::mem::align_of::<EcsMetricMember>() as int64_t
-        as ecs_size_t;
+    desc_11.type_0.alignment = ::core::mem::align_of::<EcsMetricMember>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricMemberID_ = ecs_component_init(world, &raw mut desc_11);
     if !(FLECS_IDEcsMetricMemberID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -6618,17 +6447,16 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             854 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricMember\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_10: {
-        if FLECS_IDEcsMetricMemberID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricMemberID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsMetricMemberID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsMetricMemberID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 854 as ::core::ffi::c_uint,
@@ -6688,8 +6516,7 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_5.symbol = b"EcsMetricId\0" as *const u8 as *const ::core::ffi::c_char;
     desc_12.entity = ecs_entity_init(world, &raw mut edesc_5);
     desc_12.type_0.size = ::core::mem::size_of::<EcsMetricId>() as ecs_size_t;
-    desc_12.type_0.alignment = ::core::mem::align_of::<EcsMetricId>() as int64_t
-        as ecs_size_t;
+    desc_12.type_0.alignment = ::core::mem::align_of::<EcsMetricId>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricIdID_ = ecs_component_init(world, &raw mut desc_12);
     if !(FLECS_IDEcsMetricIdID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -6698,17 +6525,16 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             855 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricId\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_11: {
-        if FLECS_IDEcsMetricIdID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricIdID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsMetricIdID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsMetricIdID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 855 as ::core::ffi::c_uint,
@@ -6768,8 +6594,7 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_6.symbol = b"EcsMetricOneOf\0" as *const u8 as *const ::core::ffi::c_char;
     desc_13.entity = ecs_entity_init(world, &raw mut edesc_6);
     desc_13.type_0.size = ::core::mem::size_of::<EcsMetricOneOf>() as ecs_size_t;
-    desc_13.type_0.alignment = ::core::mem::align_of::<EcsMetricOneOf>() as int64_t
-        as ecs_size_t;
+    desc_13.type_0.alignment = ::core::mem::align_of::<EcsMetricOneOf>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricOneOfID_ = ecs_component_init(world, &raw mut desc_13);
     if !(FLECS_IDEcsMetricOneOfID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -6778,17 +6603,16 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             856 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricOneOf\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_12: {
-        if FLECS_IDEcsMetricOneOfID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricOneOfID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsMetricOneOfID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsMetricOneOfID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 856 as ::core::ffi::c_uint,
@@ -6848,28 +6672,26 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_7.symbol = b"EcsMetricCountIds\0" as *const u8 as *const ::core::ffi::c_char;
     desc_14.entity = ecs_entity_init(world, &raw mut edesc_7);
     desc_14.type_0.size = ::core::mem::size_of::<EcsMetricCountIds>() as ecs_size_t;
-    desc_14.type_0.alignment = ::core::mem::align_of::<EcsMetricCountIds>() as int64_t
-        as ecs_size_t;
+    desc_14.type_0.alignment =
+        ::core::mem::align_of::<EcsMetricCountIds>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricCountIdsID_ = ecs_component_init(world, &raw mut desc_14);
     if !(FLECS_IDEcsMetricCountIdsID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(EcsMetricCountIds) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(EcsMetricCountIds) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             857 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricCountIds\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_13: {
-        if FLECS_IDEcsMetricCountIdsID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricCountIdsID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsMetricCountIdsID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsMetricCountIdsID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 857 as ::core::ffi::c_uint,
@@ -6926,29 +6748,27 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_8.id = FLECS_IDEcsMetricCountTargetsID_;
     edesc_8.use_low_id = true_0 != 0;
     edesc_8.name = b"EcsMetricCountTargets\0" as *const u8 as *const ::core::ffi::c_char;
-    edesc_8.symbol = b"EcsMetricCountTargets\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_8.symbol = b"EcsMetricCountTargets\0" as *const u8 as *const ::core::ffi::c_char;
     desc_15.entity = ecs_entity_init(world, &raw mut edesc_8);
     desc_15.type_0.size = ::core::mem::size_of::<EcsMetricCountTargets>() as ecs_size_t;
-    desc_15.type_0.alignment = ::core::mem::align_of::<EcsMetricCountTargets>()
-        as int64_t as ecs_size_t;
+    desc_15.type_0.alignment =
+        ::core::mem::align_of::<EcsMetricCountTargets>() as int64_t as ecs_size_t;
     FLECS_IDEcsMetricCountTargetsID_ = ecs_component_init(world, &raw mut desc_15);
     if !(FLECS_IDEcsMetricCountTargetsID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(EcsMetricCountTargets) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(EcsMetricCountTargets) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             858 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsMetricCountTargets\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_14: {
-        if FLECS_IDEcsMetricCountTargetsID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsMetricCountTargetsID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDEcsMetricCountTargetsID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -6970,18 +6790,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6992,18 +6803,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7014,18 +6816,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7036,18 +6829,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7058,18 +6842,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7080,18 +6855,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7102,18 +6868,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7124,18 +6881,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7146,18 +6894,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7168,18 +6907,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7190,18 +6920,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7212,18 +6933,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7234,18 +6946,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7256,18 +6959,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7278,18 +6972,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7300,18 +6985,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7322,18 +6998,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7344,18 +7011,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7366,18 +7024,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7388,18 +7037,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7410,18 +7050,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7432,18 +7063,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7454,18 +7076,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7476,18 +7089,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7498,18 +7102,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7520,18 +7115,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7542,18 +7128,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7564,18 +7141,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7586,18 +7154,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7608,18 +7167,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7630,18 +7180,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7652,18 +7193,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7681,18 +7213,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7703,18 +7226,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7725,18 +7239,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7747,18 +7252,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7769,18 +7265,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7791,18 +7278,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7813,18 +7291,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7835,18 +7304,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7857,18 +7317,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7879,18 +7330,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7901,18 +7343,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7923,18 +7356,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7945,18 +7369,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7967,18 +7382,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7989,18 +7395,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8011,18 +7408,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8033,18 +7421,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8055,18 +7434,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8077,18 +7447,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8099,18 +7460,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8121,18 +7473,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8143,18 +7486,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8165,18 +7499,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8187,18 +7512,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8209,18 +7525,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8231,18 +7538,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8253,18 +7551,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8275,18 +7564,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8297,18 +7577,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8319,18 +7590,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8341,18 +7603,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8363,18 +7616,9 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8643,17 +7887,15 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_9.id = FLECS_IDSetMetricDocNameID_;
     edesc_9.name = b"SetMetricDocName\0" as *const u8 as *const ::core::ffi::c_char;
     desc_16.entity = ecs_entity_init(world, &raw mut edesc_9);
-    desc_16.callback = Some(
-        SetMetricDocName as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_16.callback =
+        Some(SetMetricDocName as unsafe extern "C" fn(*mut ecs_iter_t) -> ()) as ecs_iter_action_t;
     desc_16.query.expr = b"Source\0" as *const u8 as *const ::core::ffi::c_char;
     desc_16.events[0 as ::core::ffi::c_int as usize] = EcsOnSet;
     FLECS_IDSetMetricDocNameID_ = ecs_observer_init(world, &raw mut desc_16);
     if !(FLECS_IDSetMetricDocNameID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(SetMetricDocName) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(SetMetricDocName) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             904 as int32_t,
@@ -8663,10 +7905,10 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_15: {
-        if FLECS_IDSetMetricDocNameID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDSetMetricDocNameID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDSetMetricDocNameID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDSetMetricDocNameID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 904 as ::core::ffi::c_uint,
@@ -8750,15 +7992,13 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     desc_17.entity = ecs_entity_init(world, &raw mut edesc_10);
     desc_17.query.expr = b"[in] Source\0" as *const u8 as *const ::core::ffi::c_char;
     desc_17.phase = EcsPreStore;
-    desc_17.callback = Some(
-        ClearMetricInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_17.callback = Some(ClearMetricInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+        as ecs_iter_action_t;
     FLECS_IDClearMetricInstanceID_ = ecs_system_init(world, &raw mut desc_17);
     if !(FLECS_IDClearMetricInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(ClearMetricInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(ClearMetricInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             908 as int32_t,
@@ -8768,10 +8008,10 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_16: {
-        if FLECS_IDClearMetricInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDClearMetricInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDClearMetricInstanceID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDClearMetricInstanceID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 908 as ::core::ffi::c_uint,
@@ -8851,21 +8091,19 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         use_low_id: false,
     };
     edesc_11.id = FLECS_IDUpdateGaugeMemberInstanceID_;
-    edesc_11.name = b"UpdateGaugeMemberInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_11.name = b"UpdateGaugeMemberInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_18.entity = ecs_entity_init(world, &raw mut edesc_11);
     desc_18.query.expr = b"[out] Value, [in] MemberInstance, [none] (Metric, Metric.Gauge)\0"
         as *const u8 as *const ::core::ffi::c_char;
     desc_18.phase = EcsPreStore;
-    desc_18.callback = Some(
-        UpdateGaugeMemberInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_18.callback =
+        Some(UpdateGaugeMemberInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+            as ecs_iter_action_t;
     FLECS_IDUpdateGaugeMemberInstanceID_ = ecs_system_init(world, &raw mut desc_18);
     if !(FLECS_IDUpdateGaugeMemberInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(UpdateGaugeMemberInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(UpdateGaugeMemberInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             913 as int32_t,
@@ -8875,7 +8113,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_17: {
-        if FLECS_IDUpdateGaugeMemberInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateGaugeMemberInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDUpdateGaugeMemberInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -8958,15 +8197,14 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         use_low_id: false,
     };
     edesc_12.id = FLECS_IDUpdateCounterMemberInstanceID_;
-    edesc_12.name = b"UpdateCounterMemberInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_12.name = b"UpdateCounterMemberInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_19.entity = ecs_entity_init(world, &raw mut edesc_12);
     desc_19.query.expr = b"[out] Value, [in] MemberInstance, [none] (Metric, Metric.Counter)\0"
         as *const u8 as *const ::core::ffi::c_char;
     desc_19.phase = EcsPreStore;
-    desc_19.callback = Some(
-        UpdateCounterMemberInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_19.callback =
+        Some(UpdateCounterMemberInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+            as ecs_iter_action_t;
     FLECS_IDUpdateCounterMemberInstanceID_ = ecs_system_init(world, &raw mut desc_19);
     if !(FLECS_IDUpdateCounterMemberInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -8982,7 +8220,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_18: {
-        if FLECS_IDUpdateCounterMemberInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateCounterMemberInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDUpdateCounterMemberInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -8995,8 +8234,7 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         }
     };
     let mut UpdateCounterMemberInstance_0: ecs_entity_t = FLECS_IDUpdateCounterMemberInstanceID_;
-    let mut FLECS_IDUpdateCounterIncrementMemberInstanceID_: ecs_entity_t = 0
-        as ecs_entity_t;
+    let mut FLECS_IDUpdateCounterIncrementMemberInstanceID_: ecs_entity_t = 0 as ecs_entity_t;
     let mut desc_20: ecs_system_desc_t = ecs_system_desc_t {
         _canary: 0 as int32_t,
         entity: 0,
@@ -9066,20 +8304,17 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         use_low_id: false,
     };
     edesc_13.id = FLECS_IDUpdateCounterIncrementMemberInstanceID_;
-    edesc_13.name = b"UpdateCounterIncrementMemberInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_13.name =
+        b"UpdateCounterIncrementMemberInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_20.entity = ecs_entity_init(world, &raw mut edesc_13);
-    desc_20.query.expr = b"[out] Value, [in] MemberInstance, [none] (Metric, Metric.CounterIncrement)\0"
-        as *const u8 as *const ::core::ffi::c_char;
+    desc_20.query.expr =
+        b"[out] Value, [in] MemberInstance, [none] (Metric, Metric.CounterIncrement)\0" as *const u8
+            as *const ::core::ffi::c_char;
     desc_20.phase = EcsPreStore;
-    desc_20.callback = Some(
-        UpdateCounterIncrementMemberInstance
-            as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
-    FLECS_IDUpdateCounterIncrementMemberInstanceID_ = ecs_system_init(
-        world,
-        &raw mut desc_20,
-    );
+    desc_20.callback =
+        Some(UpdateCounterIncrementMemberInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+            as ecs_iter_action_t;
+    FLECS_IDUpdateCounterIncrementMemberInstanceID_ = ecs_system_init(world, &raw mut desc_20);
     if !(FLECS_IDUpdateCounterIncrementMemberInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
@@ -9089,13 +8324,13 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
                 as *const ::core::ffi::c_char,
             923 as int32_t,
             b"failed to create system %s\0" as *const u8 as *const ::core::ffi::c_char,
-            b"UpdateCounterIncrementMemberInstance\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"UpdateCounterIncrementMemberInstance\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_19: {
-        if FLECS_IDUpdateCounterIncrementMemberInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateCounterIncrementMemberInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDUpdateCounterIncrementMemberInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -9107,7 +8342,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
             );
         }
     };
-    let mut UpdateCounterIncrementMemberInstance_0: ecs_entity_t = FLECS_IDUpdateCounterIncrementMemberInstanceID_;
+    let mut UpdateCounterIncrementMemberInstance_0: ecs_entity_t =
+        FLECS_IDUpdateCounterIncrementMemberInstanceID_;
     let mut FLECS_IDUpdateGaugeIdInstanceID_: ecs_entity_t = 0 as ecs_entity_t;
     let mut desc_21: ecs_system_desc_t = ecs_system_desc_t {
         _canary: 0 as int32_t,
@@ -9178,21 +8414,18 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         use_low_id: false,
     };
     edesc_14.id = FLECS_IDUpdateGaugeIdInstanceID_;
-    edesc_14.name = b"UpdateGaugeIdInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_14.name = b"UpdateGaugeIdInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_21.entity = ecs_entity_init(world, &raw mut edesc_14);
     desc_21.query.expr = b"[out] Value, [in] IdInstance, [none] (Metric, Metric.Gauge)\0"
         as *const u8 as *const ::core::ffi::c_char;
     desc_21.phase = EcsPreStore;
-    desc_21.callback = Some(
-        UpdateGaugeIdInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_21.callback = Some(UpdateGaugeIdInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+        as ecs_iter_action_t;
     FLECS_IDUpdateGaugeIdInstanceID_ = ecs_system_init(world, &raw mut desc_21);
     if !(FLECS_IDUpdateGaugeIdInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(UpdateGaugeIdInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(UpdateGaugeIdInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             928 as int32_t,
@@ -9202,7 +8435,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_20: {
-        if FLECS_IDUpdateGaugeIdInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateGaugeIdInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDUpdateGaugeIdInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -9285,21 +8519,18 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         use_low_id: false,
     };
     edesc_15.id = FLECS_IDUpdateCounterIdInstanceID_;
-    edesc_15.name = b"UpdateCounterIdInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_15.name = b"UpdateCounterIdInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_22.entity = ecs_entity_init(world, &raw mut edesc_15);
     desc_22.query.expr = b"[inout] Value, [in] IdInstance, [none] (Metric, Metric.Counter)\0"
         as *const u8 as *const ::core::ffi::c_char;
     desc_22.phase = EcsPreStore;
-    desc_22.callback = Some(
-        UpdateCounterIdInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_22.callback = Some(UpdateCounterIdInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+        as ecs_iter_action_t;
     FLECS_IDUpdateCounterIdInstanceID_ = ecs_system_init(world, &raw mut desc_22);
     if !(FLECS_IDUpdateCounterIdInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(UpdateCounterIdInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(UpdateCounterIdInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             933 as int32_t,
@@ -9309,7 +8540,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_21: {
-        if FLECS_IDUpdateCounterIdInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateCounterIdInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDUpdateCounterIdInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -9392,21 +8624,18 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         use_low_id: false,
     };
     edesc_16.id = FLECS_IDUpdateGaugeOneOfInstanceID_;
-    edesc_16.name = b"UpdateGaugeOneOfInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_16.name = b"UpdateGaugeOneOfInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_23.entity = ecs_entity_init(world, &raw mut edesc_16);
     desc_23.query.expr = b"[none] (_, Value), [in] OneOfInstance, [none] (Metric, Metric.Gauge)\0"
         as *const u8 as *const ::core::ffi::c_char;
     desc_23.phase = EcsPreStore;
-    desc_23.callback = Some(
-        UpdateGaugeOneOfInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_23.callback = Some(UpdateGaugeOneOfInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+        as ecs_iter_action_t;
     FLECS_IDUpdateGaugeOneOfInstanceID_ = ecs_system_init(world, &raw mut desc_23);
     if !(FLECS_IDUpdateGaugeOneOfInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(UpdateGaugeOneOfInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(UpdateGaugeOneOfInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             938 as int32_t,
@@ -9416,7 +8645,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_22: {
-        if FLECS_IDUpdateGaugeOneOfInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateGaugeOneOfInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDUpdateGaugeOneOfInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -9499,21 +8729,19 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         use_low_id: false,
     };
     edesc_17.id = FLECS_IDUpdateCounterOneOfInstanceID_;
-    edesc_17.name = b"UpdateCounterOneOfInstance\0" as *const u8
-        as *const ::core::ffi::c_char;
+    edesc_17.name = b"UpdateCounterOneOfInstance\0" as *const u8 as *const ::core::ffi::c_char;
     desc_24.entity = ecs_entity_init(world, &raw mut edesc_17);
     desc_24.query.expr = b"[none] (_, Value), [in] OneOfInstance, [none] (Metric, Metric.Counter)\0"
         as *const u8 as *const ::core::ffi::c_char;
     desc_24.phase = EcsPreStore;
-    desc_24.callback = Some(
-        UpdateCounterOneOfInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_24.callback =
+        Some(UpdateCounterOneOfInstance as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+            as ecs_iter_action_t;
     FLECS_IDUpdateCounterOneOfInstanceID_ = ecs_system_init(world, &raw mut desc_24);
     if !(FLECS_IDUpdateCounterOneOfInstanceID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(UpdateCounterOneOfInstance) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(UpdateCounterOneOfInstance) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             943 as int32_t,
@@ -9523,7 +8751,8 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_23: {
-        if FLECS_IDUpdateCounterOneOfInstanceID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateCounterOneOfInstanceID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
                 b"FLECS_IDUpdateCounterOneOfInstanceID_ != 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -9608,12 +8837,10 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_18.id = FLECS_IDUpdateCountIdsID_;
     edesc_18.name = b"UpdateCountIds\0" as *const u8 as *const ::core::ffi::c_char;
     desc_25.entity = ecs_entity_init(world, &raw mut edesc_18);
-    desc_25.query.expr = b"[inout] CountIds, Value\0" as *const u8
-        as *const ::core::ffi::c_char;
+    desc_25.query.expr = b"[inout] CountIds, Value\0" as *const u8 as *const ::core::ffi::c_char;
     desc_25.phase = EcsPreStore;
-    desc_25.callback = Some(
-        UpdateCountIds as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_25.callback =
+        Some(UpdateCountIds as unsafe extern "C" fn(*mut ecs_iter_t) -> ()) as ecs_iter_action_t;
     FLECS_IDUpdateCountIdsID_ = ecs_system_init(world, &raw mut desc_25);
     if !(FLECS_IDUpdateCountIdsID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -9628,10 +8855,10 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_24: {
-        if FLECS_IDUpdateCountIdsID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateCountIdsID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDUpdateCountIdsID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDUpdateCountIdsID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 946 as ::core::ffi::c_uint,
@@ -9713,18 +8940,15 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
     edesc_19.id = FLECS_IDUpdateCountTargetsID_;
     edesc_19.name = b"UpdateCountTargets\0" as *const u8 as *const ::core::ffi::c_char;
     desc_26.entity = ecs_entity_init(world, &raw mut edesc_19);
-    desc_26.query.expr = b"[inout] CountTargets\0" as *const u8
-        as *const ::core::ffi::c_char;
+    desc_26.query.expr = b"[inout] CountTargets\0" as *const u8 as *const ::core::ffi::c_char;
     desc_26.phase = EcsPreStore;
-    desc_26.callback = Some(
-        UpdateCountTargets as unsafe extern "C" fn(*mut ecs_iter_t) -> (),
-    ) as ecs_iter_action_t;
+    desc_26.callback = Some(UpdateCountTargets as unsafe extern "C" fn(*mut ecs_iter_t) -> ())
+        as ecs_iter_action_t;
     FLECS_IDUpdateCountTargetsID_ = ecs_system_init(world, &raw mut desc_26);
     if !(FLECS_IDUpdateCountTargetsID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"ecs_id(UpdateCountTargets) != 0\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"ecs_id(UpdateCountTargets) != 0\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             949 as int32_t,
@@ -9734,10 +8958,10 @@ pub unsafe extern "C" fn FlecsMetricsImport(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_25: {
-        if FLECS_IDUpdateCountTargetsID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDUpdateCountTargetsID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDUpdateCountTargetsID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDUpdateCountTargetsID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/metrics.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 949 as ::core::ffi::c_uint,

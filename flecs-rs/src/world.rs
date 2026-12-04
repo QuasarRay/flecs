@@ -32,11 +32,7 @@ extern "C" {
         elem_count: int32_t,
         type_name: *const ::core::ffi::c_char,
     );
-    fn ecs_vec_fini(
-        allocator: *mut ecs_allocator_t,
-        vec: *mut ecs_vec_t,
-        size: ecs_size_t,
-    );
+    fn ecs_vec_fini(allocator: *mut ecs_allocator_t, vec: *mut ecs_vec_t, size: ecs_size_t);
     fn ecs_vec_append(
         allocator: *mut ecs_allocator_t,
         vec: *mut ecs_vec_t,
@@ -84,14 +80,9 @@ extern "C" {
     fn ecs_os_has_time() -> bool;
     fn flecs_commands_end(world: *mut ecs_world_t, stage: *mut ecs_stage_t) -> bool;
     fn flecs_hashmap_fini(map: *mut ecs_hashmap_t);
-    fn flecs_entities_get(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *mut ecs_record_t;
-    fn flecs_components_get(
-        world: *const ecs_world_t,
-        id: ecs_id_t,
-    ) -> *mut ecs_component_record_t;
+    fn flecs_entities_get(world: *const ecs_world_t, entity: ecs_entity_t) -> *mut ecs_record_t;
+    fn flecs_components_get(world: *const ecs_world_t, id: ecs_id_t)
+        -> *mut ecs_component_record_t;
     fn ecs_set_stage_count(world: *mut ecs_world_t, stages: int32_t);
     fn ecs_get_world(poly: *const ::core::ffi::c_void) -> *const ecs_world_t;
     fn flecs_poly_is_(object: *const ::core::ffi::c_void, type_0: int32_t) -> bool;
@@ -109,17 +100,12 @@ extern "C" {
         lookup_path: *const ecs_entity_t,
     ) -> *mut ecs_entity_t;
     fn ecs_id_is_wildcard(component: ecs_id_t) -> bool;
-    fn ecs_id_str(
-        world: *const ecs_world_t,
-        component: ecs_id_t,
-    ) -> *mut ::core::ffi::c_char;
+    fn ecs_id_str(world: *const ecs_world_t, component: ecs_id_t) -> *mut ::core::ffi::c_char;
     fn ecs_each_id(world: *const ecs_world_t, component: ecs_id_t) -> ecs_iter_t;
     fn ecs_each_next(it: *mut ecs_iter_t) -> bool;
     fn ecs_query_is_true(query: *const ecs_query_t) -> bool;
-    fn ecs_observer_get(
-        world: *const ecs_world_t,
-        observer: ecs_entity_t,
-    ) -> *const ecs_observer_t;
+    fn ecs_observer_get(world: *const ecs_world_t, observer: ecs_entity_t)
+        -> *const ecs_observer_t;
     fn ecs_field_w_size(
         it: *const ecs_iter_t,
         size: size_t,
@@ -167,10 +153,7 @@ extern "C" {
     ) -> ecs_entity_t;
     fn flecs_name_index_init(hm: *mut ecs_hashmap_t, allocator: *mut ecs_allocator_t);
     fn flecs_name_index_fini(map: *mut ecs_hashmap_t);
-    fn flecs_entity_index_init(
-        allocator: *mut ecs_allocator_t,
-        index: *mut ecs_entity_index_t,
-    );
+    fn flecs_entity_index_init(allocator: *mut ecs_allocator_t, index: *mut ecs_entity_index_t);
     fn flecs_entity_index_fini(index: *mut ecs_entity_index_t);
     fn flecs_entity_index_set_size(index: *mut ecs_entity_index_t, size: int32_t);
     fn flecs_entity_index_count(index: *const ecs_entity_index_t) -> int32_t;
@@ -182,14 +165,10 @@ extern "C" {
         out: *mut ecs_table_cache_iter_t,
         empty_flags: ecs_flags32_t,
     ) -> bool;
-    fn flecs_table_cache_next(
-        it: *mut ecs_table_cache_iter_t,
-    ) -> *const ecs_table_cache_elem_t;
+    fn flecs_table_cache_next(it: *mut ecs_table_cache_iter_t) -> *const ecs_table_cache_elem_t;
     fn flecs_components_fini(world: *mut ecs_world_t);
-    fn flecs_component_release(
-        world: *mut ecs_world_t,
-        cr: *mut ecs_component_record_t,
-    ) -> int32_t;
+    fn flecs_component_release(world: *mut ecs_world_t, cr: *mut ecs_component_record_t)
+        -> int32_t;
     fn flecs_component_shrink(cr: *mut ecs_component_record_t);
     fn flecs_table_hashmap_init(world: *mut ecs_world_t, hm: *mut ecs_hashmap_t);
     fn flecs_table_reset(world: *mut ecs_world_t, table: *mut ecs_table_t);
@@ -554,11 +533,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -691,9 +666,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -722,7 +696,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -840,13 +814,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1395,9 +1364,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1564,36 +1532,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1604,9 +1556,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1619,41 +1569,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1710,9 +1646,8 @@ pub struct ecs_os_api_t {
     pub log_out_: *mut ::core::ffi::c_void,
 }
 pub type ecs_module_action_t = Option<unsafe extern "C" fn(*mut ecs_world_t) -> ()>;
-pub type ecs_fini_action_t = Option<
-    unsafe extern "C" fn(*mut ecs_world_t, *mut ::core::ffi::c_void) -> (),
->;
+pub type ecs_fini_action_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, *mut ::core::ffi::c_void) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_build_info_t {
@@ -1837,43 +1772,37 @@ pub const FLECS_VERSION_MINOR: ::core::ffi::c_int = 2 as ::core::ffi::c_int;
 pub const FLECS_VERSION_PATCH: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const FLECS_HI_COMPONENT_ID: ::core::ffi::c_int = 256 as ::core::ffi::c_int;
 pub const FLECS_HI_ID_RECORD_ID: ::core::ffi::c_int = 1024 as ::core::ffi::c_int;
-pub const EcsWorldInit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 2 as ::core::ffi::c_int;
-pub const EcsWorldQuit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 3 as ::core::ffi::c_int;
-pub const EcsWorldFini: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 4 as ::core::ffi::c_int;
-pub const EcsEntityIsTarget: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 30 as ::core::ffi::c_int;
-pub const EcsEntityHasDontFragment: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 28 as ::core::ffi::c_int;
-pub const EcsIdDontFragment: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 22 as ::core::ffi::c_int;
-pub const EcsIdOrderedChildren: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 24 as ::core::ffi::c_int;
-pub const EcsQueryMatchOnlyThis: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 12 as ::core::ffi::c_uint;
-pub const EcsTableHasBuiltins: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 0 as ::core::ffi::c_uint;
-pub const EcsTableHasModule: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 8 as ::core::ffi::c_uint;
-pub const EcsTableNotEmpty: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 30 as ::core::ffi::c_uint;
-pub const EcsAperiodicEmptyQueries: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 4 as ::core::ffi::c_uint;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
-pub const UINT64_MAX: ::core::ffi::c_ulong = 18446744073709551615
-    as ::core::ffi::c_ulong;
+pub const EcsWorldInit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint) << 2 as ::core::ffi::c_int;
+pub const EcsWorldQuit: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint) << 3 as ::core::ffi::c_int;
+pub const EcsWorldFini: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint) << 4 as ::core::ffi::c_int;
+pub const EcsEntityIsTarget: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 30 as ::core::ffi::c_int;
+pub const EcsEntityHasDontFragment: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 28 as ::core::ffi::c_int;
+pub const EcsIdDontFragment: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 22 as ::core::ffi::c_int;
+pub const EcsIdOrderedChildren: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 24 as ::core::ffi::c_int;
+pub const EcsQueryMatchOnlyThis: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 12 as ::core::ffi::c_uint;
+pub const EcsTableHasBuiltins: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 0 as ::core::ffi::c_uint;
+pub const EcsTableHasModule: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 8 as ::core::ffi::c_uint;
+pub const EcsTableNotEmpty: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 30 as ::core::ffi::c_uint;
+pub const EcsAperiodicEmptyQueries: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 4 as ::core::ffi::c_uint;
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const UINT64_MAX: ::core::ffi::c_ulong = 18446744073709551615 as ::core::ffi::c_ulong;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
 pub const ecs_world_t_magic: ::core::ffi::c_int = 0x65637377 as ::core::ffi::c_int;
 pub const ecs_stage_t_magic: ::core::ffi::c_int = 0x65637373 as ::core::ffi::c_int;
 pub const ECS_ROW_MASK: ::core::ffi::c_uint = 0x7ffffff as ::core::ffi::c_uint;
 pub const ECS_ROW_FLAGS_MASK: ::core::ffi::c_uint = !ECS_ROW_MASK;
-pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong = (0xff
-    as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
+pub const ECS_ID_FLAGS_MASK: ::core::ffi::c_ulonglong =
+    (0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
 #[inline]
 unsafe extern "C" fn flecs_commands_begin(
     mut world: *mut ecs_world_t,
@@ -1885,21 +1814,20 @@ unsafe extern "C" fn flecs_commands_begin(
     (*stage).cmd = (*(*stage).cmd).next as *mut ecs_commands_t;
     return true_0 != 0;
 }
-pub const ECS_TABLE_VERSION_ARRAY_BITMASK: ::core::ffi::c_int = 0xff
-    as ::core::ffi::c_int;
+pub const ECS_TABLE_VERSION_ARRAY_BITMASK: ::core::ffi::c_int = 0xff as ::core::ffi::c_int;
 #[no_mangle]
-pub static mut ECS_PAIR: ecs_id_t = ((1 as ::core::ffi::c_ulonglong)
-    << 63 as ::core::ffi::c_int) as ecs_id_t;
+pub static mut ECS_PAIR: ecs_id_t =
+    ((1 as ::core::ffi::c_ulonglong) << 63 as ::core::ffi::c_int) as ecs_id_t;
 #[no_mangle]
-pub static mut ECS_AUTO_OVERRIDE: ecs_id_t = ((1 as ::core::ffi::c_ulonglong)
-    << 62 as ::core::ffi::c_int) as ecs_id_t;
+pub static mut ECS_AUTO_OVERRIDE: ecs_id_t =
+    ((1 as ::core::ffi::c_ulonglong) << 62 as ::core::ffi::c_int) as ecs_id_t;
 #[no_mangle]
-pub static mut ECS_TOGGLE: ecs_id_t = ((1 as ::core::ffi::c_ulonglong)
-    << 61 as ::core::ffi::c_int) as ecs_id_t;
+pub static mut ECS_TOGGLE: ecs_id_t =
+    ((1 as ::core::ffi::c_ulonglong) << 61 as ::core::ffi::c_int) as ecs_id_t;
 #[no_mangle]
-pub static mut ECS_VALUE_PAIR: ecs_id_t = ((1 as ::core::ffi::c_ulonglong)
-    << 60 as ::core::ffi::c_int
-    | (1 as ::core::ffi::c_ulonglong) << 63 as ::core::ffi::c_int) as ecs_id_t;
+pub static mut ECS_VALUE_PAIR: ecs_id_t =
+    ((1 as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int
+        | (1 as ::core::ffi::c_ulonglong) << 63 as ::core::ffi::c_int) as ecs_id_t;
 #[no_mangle]
 pub static mut FLECS_IDEcsComponentID_: ecs_entity_t = 1 as ecs_entity_t;
 #[no_mangle]
@@ -1913,365 +1841,365 @@ pub static mut FLECS_IDEcsTreeSpawnerID_: ecs_entity_t = 5 as ecs_entity_t;
 #[no_mangle]
 pub static mut EcsParentDepth: ecs_entity_t = 6 as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsQuery: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 0 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsQuery: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 0 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsObserver: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 1 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsObserver: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 1 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsSystem: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 2 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsSystem: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 2 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsWorld: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 3 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsWorld: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 3 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsFlecs: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 4 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsFlecs: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 4 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsFlecsCore: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 5 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsFlecsCore: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 5 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsModule: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 7 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsModule: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 7 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPrefab: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 9 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPrefab: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 9 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDisabled: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 10 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDisabled: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 10 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsNotQueryable: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 11 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsNotQueryable: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 11 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsFlag: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 13 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsFlag: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 13 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsWildcard: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 14 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsWildcard: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 14 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsAny: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 15 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsAny: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 15 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsThis: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 16 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsThis: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 16 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsVariable: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 17 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsVariable: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 17 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsTransitive: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 18 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsTransitive: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 18 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsReflexive: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 19 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsReflexive: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 19 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsInheritable: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 20 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsInheritable: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 20 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnInstantiate: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 21 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnInstantiate: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 21 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsCopy: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 22 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsCopy: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 22 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsInherit: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 23 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsInherit: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 23 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDontInherit: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 24 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDontInherit: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 24 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPairIsTag: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 25 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPairIsTag: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 25 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsExclusive: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 26 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsExclusive: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 26 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsTraversable: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 27 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsTraversable: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 27 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsWith: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 28 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsWith: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 28 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsCanToggle: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 29 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsCanToggle: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 29 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsChildOf: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 30 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsChildOf: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 30 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsIsA: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 31 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsIsA: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 31 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDependsOn: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 32 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDependsOn: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 32 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsName: ecs_entity_t = (FLECS_HI_COMPONENT_ID + 33 as ::core::ffi::c_int)
-    as ecs_entity_t;
+pub static mut EcsName: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 33 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsSymbol: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 34 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsSymbol: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 34 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsAlias: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 35 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsAlias: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 35 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnAdd: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 36 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnAdd: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 36 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnRemove: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 37 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnRemove: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 37 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnSet: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 38 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnSet: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 38 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnDelete: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 39 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnDelete: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 39 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnDeleteTarget: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 40 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnDeleteTarget: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 40 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnTableCreate: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 41 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnTableCreate: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 41 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnTableDelete: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 42 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnTableDelete: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 42 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsAcyclic: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 43 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsAcyclic: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 43 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsFinal: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 44 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsFinal: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 44 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOneOf: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 45 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOneOf: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 45 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsRelationship: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 46 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsRelationship: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 46 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsTarget: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 47 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsTarget: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 47 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsTrait: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 48 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsTrait: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 48 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsSingleton: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 49 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsSingleton: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 49 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsSymmetric: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 50 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsSymmetric: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 50 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsTickSourceID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 51 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsTickSourceID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 51 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsTimerID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 52 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsTimerID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 52 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsRateFilterID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 53 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsRateFilterID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 53 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsRemove: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 54 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsRemove: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 54 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDelete: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 55 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDelete: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 55 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPanic: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 56 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPanic: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 56 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsSparse: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 57 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsSparse: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 57 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDontFragment: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 58 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDontFragment: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 58 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOrderedChildren: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 60 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOrderedChildren: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 60 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPredEq: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 61 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPredEq: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 61 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPredMatch: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 62 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPredMatch: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 62 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPredLookup: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 63 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPredLookup: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 63 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsScopeOpen: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 64 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsScopeOpen: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 64 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsScopeClose: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 65 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsScopeClose: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 65 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsMonitor: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 66 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsMonitor: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 66 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsEmpty: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 67 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsEmpty: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 67 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsPipelineID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 68 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsPipelineID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 68 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnStart: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 69 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnStart: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 69 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPreFrame: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 70 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPreFrame: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 70 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnLoad: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 71 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnLoad: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 71 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPostLoad: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 72 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPostLoad: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 72 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPreUpdate: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 73 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPreUpdate: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 73 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnUpdate: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 74 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnUpdate: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 74 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnValidate: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 75 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnValidate: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 75 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPostUpdate: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 76 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPostUpdate: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 76 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPreStore: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 77 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPreStore: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 77 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsOnStore: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 78 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsOnStore: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 78 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPostFrame: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 79 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPostFrame: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 79 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsPhase: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 80 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsPhase: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 80 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_bool_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 81 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_bool_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 81 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_char_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 82 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_char_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 82 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_byte_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 83 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_byte_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 83 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_u8_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 84 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_u8_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 84 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_u16_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 85 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_u16_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 85 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_u32_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 86 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_u32_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 86 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_u64_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 87 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_u64_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 87 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_uptr_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 88 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_uptr_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 88 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_i8_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 89 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_i8_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 89 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_i16_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 90 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_i16_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 90 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_i32_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 91 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_i32_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 91 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_i64_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 92 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_i64_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 92 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_iptr_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 93 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_iptr_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 93 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_f32_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 94 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_f32_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 94 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_f64_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 95 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_f64_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 95 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_string_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 96 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_string_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 96 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_entity_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 97 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_entity_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 97 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_id_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 98 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_id_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 98 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsPrimitiveID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 99 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsPrimitiveID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 99 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsEnumID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 100 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsEnumID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 100 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsBitmaskID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 101 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsBitmaskID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 101 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsConstantsID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 102 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsConstantsID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 102 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsMemberID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 103 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsMemberID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 103 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsMemberRangesID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 104 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsMemberRangesID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 104 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsStructID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 105 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsStructID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 105 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsArrayID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 106 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsArrayID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 106 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsVectorID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 107 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsVectorID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 107 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsOpaqueID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 108 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsOpaqueID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 108 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsTypeSerializerID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 109 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsTypeSerializerID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 109 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsTypeID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 110 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsTypeID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 110 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsUnitID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 111 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsUnitID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 111 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsUnitPrefixID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 112 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsUnitPrefixID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 112 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsQuantity: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 113 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsQuantity: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 113 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsMapID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 122 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsMapID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 122 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDecs_value_tID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 123 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDecs_value_tID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 123 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsConstant: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 114 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsConstant: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 114 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsDocDescriptionID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 115 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsDocDescriptionID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 115 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDocBrief: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 116 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDocBrief: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 116 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDocDetail: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 117 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDocDetail: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 117 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDocLink: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 118 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDocLink: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 118 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDocColor: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 119 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDocColor: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 119 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut EcsDocUuid: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 120 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut EcsDocUuid: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 120 as ::core::ffi::c_int) as ecs_entity_t;
 #[no_mangle]
-pub static mut FLECS_IDEcsRestID_: ecs_entity_t = (FLECS_HI_COMPONENT_ID
-    + 121 as ::core::ffi::c_int) as ecs_entity_t;
+pub static mut FLECS_IDEcsRestID_: ecs_entity_t =
+    (FLECS_HI_COMPONENT_ID + 121 as ::core::ffi::c_int) as ecs_entity_t;
 static mut ecs_default_lookup_path: [ecs_entity_t; 2] = [
     0 as ::core::ffi::c_int as ecs_entity_t,
     0 as ::core::ffi::c_int as ecs_entity_t,
@@ -2531,14 +2459,16 @@ pub unsafe extern "C" fn flecs_stage_from_readonly_world(
     mut world: *const ecs_world_t,
 ) -> *mut ecs_stage_t {
     if !(flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637377 as int32_t)
-        as ::core::ffi::c_int != 0
+        as ::core::ffi::c_int
+        != 0
         || flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637373 as int32_t)
-            as ::core::ffi::c_int != 0)
+            as ::core::ffi::c_int
+            != 0)
     {
         ecs_assert_log_(
             7 as int32_t,
-            b"flecs_poly_is(world, ecs_world_t) || flecs_poly_is(world, ecs_stage_t)\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"flecs_poly_is(world, ecs_world_t) || flecs_poly_is(world, ecs_stage_t)\0" as *const u8
+                as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             360 as int32_t,
@@ -2548,18 +2478,21 @@ pub unsafe extern "C" fn flecs_stage_from_readonly_world(
     }
     '_c2rust_label: {
         if flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637377 as int32_t)
-            as ::core::ffi::c_int != 0
+            as ::core::ffi::c_int
+            != 0
             || flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637373 as int32_t)
-                as ::core::ffi::c_int != 0
-        {} else {
+                as ::core::ffi::c_int
+                != 0
+        {
+        } else {
             __assert_fail(
                 b"flecs_poly_is_(world, (0x65637377)) || flecs_poly_is_(world, (0x65637373))\0"
                     as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 360 as ::core::ffi::c_uint,
-                b"ecs_stage_t *flecs_stage_from_readonly_world(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"ecs_stage_t *flecs_stage_from_readonly_world(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -2568,12 +2501,12 @@ pub unsafe extern "C" fn flecs_stage_from_readonly_world(
         ecs_world_t_magic as int32_t,
     ) {
         return *(*world).stages.offset(0 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ecs_stage_t
+            as *mut ecs_stage_t;
     } else if flecs_poly_is_(
         world as *const ::core::ffi::c_void,
         ecs_stage_t_magic as int32_t,
     ) {
-        return world as uintptr_t as *mut ecs_stage_t
+        return world as uintptr_t as *mut ecs_stage_t;
     }
     return ::core::ptr::null_mut::<ecs_stage_t>();
 }
@@ -2583,14 +2516,16 @@ pub unsafe extern "C" fn flecs_stage_from_world(
 ) -> *mut ecs_stage_t {
     let mut world: *mut ecs_world_t = *world_ptr;
     if !(flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637377 as int32_t)
-        as ::core::ffi::c_int != 0
+        as ::core::ffi::c_int
+        != 0
         || flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637373 as int32_t)
-            as ::core::ffi::c_int != 0)
+            as ::core::ffi::c_int
+            != 0)
     {
         ecs_assert_log_(
             7 as int32_t,
-            b"flecs_poly_is(world, ecs_world_t) || flecs_poly_is(world, ecs_stage_t)\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"flecs_poly_is(world, ecs_world_t) || flecs_poly_is(world, ecs_stage_t)\0" as *const u8
+                as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             379 as int32_t,
@@ -2600,10 +2535,13 @@ pub unsafe extern "C" fn flecs_stage_from_world(
     }
     '_c2rust_label: {
         if flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637377 as int32_t)
-            as ::core::ffi::c_int != 0
+            as ::core::ffi::c_int
+            != 0
             || flecs_poly_is_(world as *const ::core::ffi::c_void, 0x65637373 as int32_t)
-                as ::core::ffi::c_int != 0
-        {} else {
+                as ::core::ffi::c_int
+                != 0
+        {
+        } else {
             __assert_fail(
                 b"flecs_poly_is_(world, (0x65637377)) || flecs_poly_is_(world, (0x65637373))\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2696,9 +2634,7 @@ unsafe extern "C" fn flecs_fini_root_tables(
     mut cr: *mut ecs_component_record_t,
     mut fini_targets: bool,
 ) {
-    let mut stage0: *mut ecs_stage_t = *(*world)
-        .stages
-        .offset(0 as ::core::ffi::c_int as isize);
+    let mut stage0: *mut ecs_stage_t = *(*world).stages.offset(0 as ::core::ffi::c_int as isize);
     let mut finished: bool = false_0 != 0;
     let MAX_DEFERRED_DELETE_QUEUE_SIZE: ecs_size_t = 4096 as ecs_size_t;
     let MAX_DEFERRED_DELETE_ENTRIES: int32_t = 1024 as int32_t * 1024 as int32_t;
@@ -2728,7 +2664,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label: {
-            if has_roots as ::core::ffi::c_int == 1 as ::core::ffi::c_int {} else {
+            if has_roots as ::core::ffi::c_int == 1 as ::core::ffi::c_int {
+            } else {
                 __assert_fail(
                     b"has_roots == 1\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -2739,9 +2676,7 @@ unsafe extern "C" fn flecs_fini_root_tables(
                 );
             }
         };
-        let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<
-            ecs_table_cache_elem_t,
-        >();
+        let mut elem: *const ecs_table_cache_elem_t = ::core::ptr::null::<ecs_table_cache_elem_t>();
         loop {
             elem = flecs_table_cache_next(&raw mut it);
             if elem.is_null() {
@@ -2749,8 +2684,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
             }
             let mut table: *mut ecs_table_t = (*elem).table;
             if (*table).flags
-                & (EcsTableHasBuiltins as ecs_flags32_t
-                    | EcsTableHasModule as ecs_flags32_t) != 0
+                & (EcsTableHasBuiltins as ecs_flags32_t | EcsTableHasModule as ecs_flags32_t)
+                != 0
             {
                 continue;
             }
@@ -2760,10 +2695,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
             if fini_targets {
                 i = count - 1 as int32_t;
                 while i >= 0 as int32_t {
-                    let mut r: *mut ecs_record_t = flecs_entities_get(
-                        world,
-                        *entities.offset(i as isize),
-                    );
+                    let mut r: *mut ecs_record_t =
+                        flecs_entities_get(world, *entities.offset(i as isize));
                     if r.is_null() {
                         ecs_assert_log_(
                             7 as int32_t,
@@ -2776,7 +2709,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_0: {
-                        if !r.is_null() {} else {
+                        if !r.is_null() {
+                        } else {
                             __assert_fail(
                                 b"r != ((void*)0)\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -2791,8 +2725,7 @@ unsafe extern "C" fn flecs_fini_root_tables(
                     if !((*r).table == table) {
                         ecs_assert_log_(
                             7 as int32_t,
-                            b"r->table == table\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"r->table == table\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             469 as int32_t,
@@ -2801,7 +2734,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_1: {
-                        if (*r).table == table {} else {
+                        if (*r).table == table {
+                        } else {
                             __assert_fail(
                                 b"r->table == table\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -2813,13 +2747,10 @@ unsafe extern "C" fn flecs_fini_root_tables(
                             );
                         }
                     };
-                    if (*r).row & ECS_ROW_FLAGS_MASK as uint32_t
-                        & EcsEntityIsTarget as uint32_t != 0
+                    if (*r).row & ECS_ROW_FLAGS_MASK as uint32_t & EcsEntityIsTarget as uint32_t
+                        != 0
                     {
-                        ecs_delete(
-                            stage0 as *mut ecs_world_t,
-                            *entities.offset(i as isize),
-                        );
+                        ecs_delete(stage0 as *mut ecs_world_t, *entities.offset(i as isize));
                         queue_size += 1;
                         if queue_size >= MAX_DEFERRED_DELETE_QUEUE_SIZE {
                             finished = false_0 != 0;
@@ -2831,10 +2762,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
             } else {
                 i = count - 1 as int32_t;
                 while i >= 0 as int32_t {
-                    let mut r_0: *mut ecs_record_t = flecs_entities_get(
-                        world,
-                        *entities.offset(i as isize),
-                    );
+                    let mut r_0: *mut ecs_record_t =
+                        flecs_entities_get(world, *entities.offset(i as isize));
                     if r_0.is_null() {
                         ecs_assert_log_(
                             7 as int32_t,
@@ -2847,7 +2776,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_2: {
-                        if !r_0.is_null() {} else {
+                        if !r_0.is_null() {
+                        } else {
                             __assert_fail(
                                 b"r != ((void*)0)\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -2862,8 +2792,7 @@ unsafe extern "C" fn flecs_fini_root_tables(
                     if !((*r_0).table == table) {
                         ecs_assert_log_(
                             7 as int32_t,
-                            b"r->table == table\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"r->table == table\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             487 as int32_t,
@@ -2872,7 +2801,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_3: {
-                        if (*r_0).table == table {} else {
+                        if (*r_0).table == table {
+                        } else {
                             __assert_fail(
                                 b"r->table == table\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -2884,13 +2814,12 @@ unsafe extern "C" fn flecs_fini_root_tables(
                             );
                         }
                     };
-                    if (*r_0).row & ECS_ROW_FLAGS_MASK as uint32_t
-                        & !(EcsEntityHasDontFragment as uint32_t) == 0
+                    if (*r_0).row
+                        & ECS_ROW_FLAGS_MASK as uint32_t
+                        & !(EcsEntityHasDontFragment as uint32_t)
+                        == 0
                     {
-                        ecs_delete(
-                            stage0 as *mut ecs_world_t,
-                            *entities.offset(i as isize),
-                        );
+                        ecs_delete(stage0 as *mut ecs_world_t, *entities.offset(i as isize));
                         queue_size += 1;
                         if queue_size >= MAX_DEFERRED_DELETE_QUEUE_SIZE {
                             finished = false_0 != 0;
@@ -2905,8 +2834,7 @@ unsafe extern "C" fn flecs_fini_root_tables(
             }
             flecs_commands_end(world, stage0);
             flecs_commands_begin(world, stage0);
-            if flecs_sparse_count(&raw mut (*(*stage0).cmd).entries)
-                >= MAX_DEFERRED_DELETE_ENTRIES
+            if flecs_sparse_count(&raw mut (*(*stage0).cmd).entries) >= MAX_DEFERRED_DELETE_ENTRIES
             {
                 flecs_commands_reset_entries(stage0, (*stage0).cmd);
             }
@@ -2914,12 +2842,8 @@ unsafe extern "C" fn flecs_fini_root_tables(
         }
     }
 }
-unsafe extern "C" fn flecs_fini_non_this_on_remove_observers(
-    mut world: *mut ecs_world_t,
-) {
-    let mut stage: *mut ecs_stage_t = *(*world)
-        .stages
-        .offset(0 as ::core::ffi::c_int as isize);
+unsafe extern "C" fn flecs_fini_non_this_on_remove_observers(mut world: *mut ecs_world_t) {
+    let mut stage: *mut ecs_stage_t = *(*world).stages.offset(0 as ::core::ffi::c_int as isize);
     flecs_commands_begin(world, stage);
     let mut it: ecs_iter_t = ecs_each_id(world, EcsObserver as ecs_id_t);
     while ecs_each_next(&raw mut it) {
@@ -2932,10 +2856,7 @@ unsafe extern "C" fn flecs_fini_non_this_on_remove_observers(
                 let mut q: *const ecs_query_t = (*o).query;
                 if !q.is_null() {
                     if !((*q).flags & EcsQueryMatchOnlyThis as ecs_flags32_t != 0) {
-                        ecs_delete(
-                            stage as *mut ecs_world_t,
-                            *it.entities.offset(i as isize),
-                        );
+                        ecs_delete(stage as *mut ecs_world_t, *it.entities.offset(i as isize));
                     }
                 }
             }
@@ -2956,13 +2877,19 @@ unsafe extern "C" fn flecs_fini_roots(mut world: *mut ecs_world_t) {
         *(*world).stages.offset(0 as ::core::ffi::c_int as isize),
     );
     flecs_fini_root_tables(world, cr, true_0 != 0);
-    flecs_commands_end(world, *(*world).stages.offset(0 as ::core::ffi::c_int as isize));
+    flecs_commands_end(
+        world,
+        *(*world).stages.offset(0 as ::core::ffi::c_int as isize),
+    );
     flecs_commands_begin(
         world,
         *(*world).stages.offset(0 as ::core::ffi::c_int as isize),
     );
     flecs_fini_root_tables(world, cr, false_0 != 0);
-    flecs_commands_end(world, *(*world).stages.offset(0 as ::core::ffi::c_int as isize));
+    flecs_commands_end(
+        world,
+        *(*world).stages.offset(0 as ::core::ffi::c_int as isize),
+    );
 }
 unsafe extern "C" fn flecs_fini_store(mut world: *mut ecs_world_t) {
     flecs_clean_tables(world);
@@ -2983,7 +2910,8 @@ unsafe extern "C" fn flecs_fini_store(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if ecs_vec_count(&raw mut (*world).store.marked_ids) == 0 as int32_t {} else {
+        if ecs_vec_count(&raw mut (*world).store.marked_ids) == 0 as int32_t {
+        } else {
             __assert_fail(
                 b"ecs_vec_count(&world->store.marked_ids) == 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -3008,8 +2936,8 @@ unsafe extern "C" fn flecs_fini_store(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if ecs_vec_count(&raw mut (*world).store.deleted_components) == 0 as int32_t
-        {} else {
+        if ecs_vec_count(&raw mut (*world).store.deleted_components) == 0 as int32_t {
+        } else {
             __assert_fail(
                 b"ecs_vec_count(&world->store.deleted_components) == 0\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -3075,10 +3003,7 @@ unsafe extern "C" fn flecs_world_allocators_fini(mut world: *mut ecs_world_t) {
     flecs_allocator_fini(&raw mut (*world).allocator);
 }
 static mut flecs_compiler_info: [::core::ffi::c_char; 24] = unsafe {
-    ::core::mem::transmute::<
-        [u8; 24],
-        [::core::ffi::c_char; 24],
-    >(*b"clang 18.1.3 (1ubuntu1)\0")
+    ::core::mem::transmute::<[u8; 24], [::core::ffi::c_char; 24]>(*b"clang 18.1.3 (1ubuntu1)\0")
 };
 static mut flecs_addons_info: [*const ::core::ffi::c_char; 29] = [
     b"FLECS_CPP\0" as *const u8 as *const ::core::ffi::c_char,
@@ -3158,29 +3083,27 @@ unsafe extern "C" fn flecs_log_build_info() {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !bi.is_null() {} else {
+        if !bi.is_null() {
+        } else {
             __assert_fail(
                 b"bi != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 836 as ::core::ffi::c_uint,
-                b"void flecs_log_build_info(void)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"void flecs_log_build_info(void)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         838 as int32_t,
         b"flecs version %s\0" as *const u8 as *const ::core::ffi::c_char,
         (*bi).version,
     );
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         840 as int32_t,
         b"addons included in build:\0" as *const u8 as *const ::core::ffi::c_char,
     );
@@ -3227,8 +3150,7 @@ unsafe extern "C" fn flecs_log_build_info() {
     }
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         860 as int32_t,
         b"compiled with %s\0" as *const u8 as *const ::core::ffi::c_char,
         (*bi).compiler,
@@ -3266,7 +3188,8 @@ pub unsafe extern "C" fn ecs_mini() -> *mut ecs_world_t {
     '_c2rust_label: {
         if ::core::mem::align_of::<ecs_query_triv_cache_match_t>() as int64_t
             == ::core::mem::align_of::<ecs_query_cache_match_t>() as int64_t
-        {} else {
+        {
+        } else {
             __assert_fail(
                 b"(int64_t)__alignof__(ecs_query_triv_cache_match_t) == (int64_t)__alignof__(ecs_query_cache_match_t)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -3290,29 +3213,27 @@ pub unsafe extern "C" fn ecs_mini() -> *mut ecs_world_t {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (EcsQueryNothing as ::core::ffi::c_int) < 256 as ::core::ffi::c_int {} else {
+        if (EcsQueryNothing as ::core::ffi::c_int) < 256 as ::core::ffi::c_int {
+        } else {
             __assert_fail(
                 b"EcsQueryNothing < 256\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 887 as ::core::ffi::c_uint,
-                b"ecs_world_t *ecs_mini(void)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"ecs_world_t *ecs_mini(void)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         890 as int32_t,
         b"#[bold]bootstrapping world\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_log_push_(0 as int32_t);
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         893 as int32_t,
         b"tracing enabled, call ecs_log_set_level(-1) to disable\0" as *const u8
             as *const ::core::ffi::c_char,
@@ -3334,8 +3255,8 @@ pub unsafe extern "C" fn ecs_mini() -> *mut ecs_world_t {
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             900 as int32_t,
-            b"threading unavailable, to use threads set OS API first (see examples)\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"threading unavailable, to use threads set OS API first (see examples)\0" as *const u8
+                as *const ::core::ffi::c_char,
         );
     }
     if !ecs_os_has_time() {
@@ -3348,11 +3269,9 @@ pub unsafe extern "C" fn ecs_mini() -> *mut ecs_world_t {
         );
     }
     flecs_log_build_info();
-    let mut world: *mut ecs_world_t = ecs_os_api
-        .calloc_
-        .expect(
-            "non-null function pointer",
-        )(::core::mem::size_of::<ecs_world_t>() as ecs_size_t) as *mut ecs_world_t;
+    let mut world: *mut ecs_world_t = ecs_os_api.calloc_.expect("non-null function pointer")(
+        ::core::mem::size_of::<ecs_world_t>() as ecs_size_t,
+    ) as *mut ecs_world_t;
     if world.is_null() {
         ecs_assert_log_(
             4 as int32_t,
@@ -3365,14 +3284,14 @@ pub unsafe extern "C" fn ecs_mini() -> *mut ecs_world_t {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 910 as ::core::ffi::c_uint,
-                b"ecs_world_t *ecs_mini(void)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"ecs_world_t *ecs_mini(void)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3387,21 +3306,18 @@ pub unsafe extern "C" fn ecs_mini() -> *mut ecs_world_t {
         ecs_os_api.get_time_.expect("non-null function pointer")(&raw mut now);
         (*world).info.creation_time = now.sec;
     }
-    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldInit)
-        as ecs_flags32_t;
+    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldInit) as ecs_flags32_t;
     flecs_world_allocators_init(world);
     let mut a: *mut ecs_allocator_t = &raw mut (*world).allocator;
     ecs_map_init(&raw mut (*world).type_info, a as *mut ecs_allocator_t);
-    ecs_map_init(&raw mut (*world).locked_components, a as *mut ecs_allocator_t);
+    ecs_map_init(
+        &raw mut (*world).locked_components,
+        a as *mut ecs_allocator_t,
+    );
     ecs_map_init(&raw mut (*world).locked_entities, a as *mut ecs_allocator_t);
     ecs_map_init(&raw mut (*world).id_index_hi, &raw mut (*world).allocator);
-    (*world).id_index_lo = ecs_os_api
-        .calloc_
-        .expect(
-            "non-null function pointer",
-        )(
-        ::core::mem::size_of::<*mut ecs_component_record_t>() as ecs_size_t
-            * 1024 as ecs_size_t,
+    (*world).id_index_lo = ecs_os_api.calloc_.expect("non-null function pointer")(
+        ::core::mem::size_of::<*mut ecs_component_record_t>() as ecs_size_t * 1024 as ecs_size_t,
     ) as *mut *mut ecs_component_record_t;
     flecs_observable_init(&raw mut (*world).observable);
     flecs_name_index_init(&raw mut (*world).aliases, a);
@@ -3416,22 +3332,23 @@ pub unsafe extern "C" fn ecs_mini() -> *mut ecs_world_t {
     flecs_multi_world_init(world);
     (*world).info.time_scale = 1 as ::core::ffi::c_int as ::core::ffi::c_float;
     if ecs_os_has_time() {
-        ecs_os_api
-            .get_time_
-            .expect("non-null function pointer")(&raw mut (*world).world_start_time);
+        ecs_os_api.get_time_.expect("non-null function pointer")(
+            &raw mut (*world).world_start_time,
+        );
     }
-    ecs_map_init(&raw mut (*world).prefab_child_indices, a as *mut ecs_allocator_t);
+    ecs_map_init(
+        &raw mut (*world).prefab_child_indices,
+        a as *mut ecs_allocator_t,
+    );
     ecs_set_stage_count(world, 1 as int32_t);
     ecs_default_lookup_path[0 as ::core::ffi::c_int as usize] = EcsFlecsCore;
     ecs_set_lookup_path(world, &raw mut ecs_default_lookup_path as *mut ecs_entity_t);
     flecs_init_store(world);
     flecs_bootstrap(world);
-    (*world).flags = ((*world).flags as ::core::ffi::c_uint & !EcsWorldInit)
-        as ecs_flags32_t;
+    (*world).flags = ((*world).flags as ::core::ffi::c_uint & !EcsWorldInit) as ecs_flags32_t;
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         959 as int32_t,
         b"world ready!\0" as *const u8 as *const ::core::ffi::c_char,
     );
@@ -3443,16 +3360,14 @@ pub unsafe extern "C" fn ecs_init() -> *mut ecs_world_t {
     let mut world: *mut ecs_world_t = ecs_mini();
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         969 as int32_t,
         b"#[bold]import addons\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_log_push_(0 as int32_t);
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         971 as int32_t,
         b"use ecs_mini to create world without importing addons\0" as *const u8
             as *const ::core::ffi::c_char,
@@ -3494,16 +3409,14 @@ pub unsafe extern "C" fn ecs_init() -> *mut ecs_world_t {
     );
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         994 as int32_t,
-        b"#[green]module#[reset] flecs.units is not automatically imported\0"
-            as *const u8 as *const ::core::ffi::c_char,
+        b"#[green]module#[reset] flecs.units is not automatically imported\0" as *const u8
+            as *const ::core::ffi::c_char,
     );
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         996 as int32_t,
         b"addons imported!\0" as *const u8 as *const ::core::ffi::c_char,
     );
@@ -3517,8 +3430,7 @@ pub unsafe extern "C" fn ecs_init_w_args(
 ) -> *mut ecs_world_t {
     let mut world: *mut ecs_world_t = ecs_init();
     if argc != 0 {
-        let mut app: *mut ::core::ffi::c_char = *argv
-            .offset(0 as ::core::ffi::c_int as isize);
+        let mut app: *mut ::core::ffi::c_char = *argv.offset(0 as ::core::ffi::c_int as isize);
         let mut last_elem: *mut ::core::ffi::c_char = strrchr(app, '/' as i32);
         if last_elem.is_null() {
             last_elem = strrchr(app, '\\' as i32);
@@ -3557,14 +3469,15 @@ pub unsafe extern "C" fn ecs_atfini(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1038 as ::core::ffi::c_uint,
-                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3573,8 +3486,7 @@ pub unsafe extern "C" fn ecs_atfini(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1038 as int32_t,
@@ -3584,15 +3496,15 @@ pub unsafe extern "C" fn ecs_atfini(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1038 as ::core::ffi::c_uint,
-                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3608,14 +3520,15 @@ pub unsafe extern "C" fn ecs_atfini(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if action.is_some() {} else {
+        if action.is_some() {
+        } else {
             __assert_fail(
                 b"action != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1039 as ::core::ffi::c_uint,
-                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3636,14 +3549,15 @@ pub unsafe extern "C" fn ecs_atfini(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if !elem.is_null() {} else {
+        if !elem.is_null() {
+        } else {
             __assert_fail(
                 b"elem != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1043 as ::core::ffi::c_uint,
-                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_atfini(ecs_world_t *, ecs_fini_action_t, void *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3668,8 +3582,8 @@ unsafe extern "C" fn flecs_fini_unset_tables(mut world: *mut ecs_world_t) {
 unsafe extern "C" fn flecs_fini_actions(mut world: *mut ecs_world_t) {
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw mut (*world).fini_actions);
-    let mut elems: *mut ecs_action_elem_t = ecs_vec_first(&raw mut (*world).fini_actions)
-        as *mut ecs_action_elem_t;
+    let mut elems: *mut ecs_action_elem_t =
+        ecs_vec_first(&raw mut (*world).fini_actions) as *mut ecs_action_elem_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         (*elems.offset(i as isize))
@@ -3697,14 +3611,14 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1081 as ::core::ffi::c_uint,
-                b"int ecs_fini(ecs_world_t *)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"int ecs_fini(ecs_world_t *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3713,8 +3627,7 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1081 as int32_t,
@@ -3724,23 +3637,21 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1081 as ::core::ffi::c_uint,
-                b"int ecs_fini(ecs_world_t *)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"int ecs_fini(ecs_world_t *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
     if (*world).flags & (1 as ecs_flags32_t) << 1 as ::core::ffi::c_int != 0 {
         ecs_assert_log_(
             1 as int32_t,
-            b"!(world->flags & EcsWorldReadonly)\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"!(world->flags & EcsWorldReadonly)\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1083 as int32_t,
@@ -3750,24 +3661,21 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*world).flags & (1 as ecs_flags32_t) << 1 as ::core::ffi::c_int == 0
-        {} else {
+        if (*world).flags & (1 as ecs_flags32_t) << 1 as ::core::ffi::c_int == 0 {
+        } else {
             __assert_fail(
-                b"!(world->flags & (1u << 1))\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"!(world->flags & (1u << 1))\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1083 as ::core::ffi::c_uint,
-                b"int ecs_fini(ecs_world_t *)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"int ecs_fini(ecs_world_t *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
     if (*world).flags & (1 as ecs_flags32_t) << 4 as ::core::ffi::c_int != 0 {
         ecs_assert_log_(
             1 as int32_t,
-            b"!(world->flags & EcsWorldFini)\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"!(world->flags & EcsWorldFini)\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1085 as int32_t,
@@ -3777,29 +3685,25 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if (*world).flags & (1 as ecs_flags32_t) << 4 as ::core::ffi::c_int == 0
-        {} else {
+        if (*world).flags & (1 as ecs_flags32_t) << 4 as ::core::ffi::c_int == 0 {
+        } else {
             __assert_fail(
-                b"!(world->flags & (1u << 4))\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"!(world->flags & (1u << 4))\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1085 as ::core::ffi::c_uint,
-                b"int ecs_fini(ecs_world_t *)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"int ecs_fini(ecs_world_t *)\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
     };
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         1087 as int32_t,
         b"#[bold]shutting down world\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_log_push_(0 as int32_t);
-    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldQuit)
-        as ecs_flags32_t;
+    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldQuit) as ecs_flags32_t;
     let mut i: int32_t = 0;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < (*world).stage_count {
@@ -3810,20 +3714,17 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
     flecs_fini_non_this_on_remove_observers(world);
     ecs_log_(
         1 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         1111 as int32_t,
         b"#[bold]cleanup root entities\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_log_push_(1 as int32_t);
     flecs_fini_roots(world);
     ecs_log_pop_(1 as int32_t);
-    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldFini)
-        as ecs_flags32_t;
+    (*world).flags = ((*world).flags as ::core::ffi::c_uint | EcsWorldFini) as ecs_flags32_t;
     ecs_log_(
         1 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         1120 as int32_t,
         b"#[bold]run fini actions\0" as *const u8 as *const ::core::ffi::c_char,
     );
@@ -3832,8 +3733,7 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
     ecs_log_pop_(1 as int32_t);
     ecs_log_(
         1 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         1125 as int32_t,
         b"#[bold]cleanup remaining entities\0" as *const u8 as *const ::core::ffi::c_char,
     );
@@ -3844,7 +3744,10 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
     );
     flecs_fini_unset_tables(world);
     flecs_fini_store(world);
-    flecs_defer_purge(world, *(*world).stages.offset(0 as ::core::ffi::c_int as isize));
+    flecs_defer_purge(
+        world,
+        *(*world).stages.offset(0 as ::core::ffi::c_int as isize),
+    );
     ecs_log_pop_(1 as int32_t);
     if (*world).ctx_free.is_some() {
         (*world).ctx_free.expect("non-null function pointer")((*world).ctx);
@@ -3856,11 +3759,9 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
     }
     ecs_log_(
         1 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         1155 as int32_t,
-        b"#[bold]cleanup world data structures\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"#[bold]cleanup world data structures\0" as *const u8 as *const ::core::ffi::c_char,
     );
     ecs_log_push_(1 as int32_t);
     flecs_observable_fini(&raw mut (*world).observable);
@@ -3876,15 +3777,15 @@ pub unsafe extern "C" fn ecs_fini(mut world: *mut ecs_world_t) -> ::core::ffi::c
     flecs_multi_world_fini(world);
     ecs_log_pop_(1 as int32_t);
     flecs_world_allocators_fini(world);
-    flecs_poly_fini_(world as *mut ::core::ffi::c_void, ecs_world_t_magic as int32_t);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(world as *mut ::core::ffi::c_void);
+    flecs_poly_fini_(
+        world as *mut ::core::ffi::c_void,
+        ecs_world_t_magic as int32_t,
+    );
+    ecs_os_api.free_.expect("non-null function pointer")(world as *mut ::core::ffi::c_void);
     ecs_os_fini();
     ecs_log_(
         0 as int32_t,
-        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
-            as *const ::core::ffi::c_char,
+        b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8 as *const ::core::ffi::c_char,
         1178 as int32_t,
         b"world destroyed, bye!\0" as *const u8 as *const ::core::ffi::c_char,
     );
@@ -3905,7 +3806,8 @@ pub unsafe extern "C" fn ecs_is_fini(mut world: *const ecs_world_t) -> bool {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -3920,10 +3822,7 @@ pub unsafe extern "C" fn ecs_is_fini(mut world: *const ecs_world_t) -> bool {
     return (*world).flags & (1 as ecs_flags32_t) << 4 as ::core::ffi::c_int != 0;
 }
 #[no_mangle]
-pub unsafe extern "C" fn ecs_dim(
-    mut world: *mut ecs_world_t,
-    mut entity_count: int32_t,
-) {
+pub unsafe extern "C" fn ecs_dim(mut world: *mut ecs_world_t, mut entity_count: int32_t) {
     if world.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -3936,7 +3835,8 @@ pub unsafe extern "C" fn ecs_dim(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -3952,8 +3852,7 @@ pub unsafe extern "C" fn ecs_dim(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1196 as int32_t,
@@ -3963,10 +3862,10 @@ pub unsafe extern "C" fn ecs_dim(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1196 as ::core::ffi::c_uint,
@@ -3981,9 +3880,7 @@ pub unsafe extern "C" fn ecs_dim(
     );
 }
 #[no_mangle]
-pub unsafe extern "C" fn ecs_get_ctx(
-    mut world: *const ecs_world_t,
-) -> *mut ::core::ffi::c_void {
+pub unsafe extern "C" fn ecs_get_ctx(mut world: *const ecs_world_t) -> *mut ::core::ffi::c_void {
     if world.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -3996,7 +3893,8 @@ pub unsafe extern "C" fn ecs_get_ctx(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4026,7 +3924,8 @@ pub unsafe extern "C" fn ecs_get_binding_ctx(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4058,7 +3957,8 @@ pub unsafe extern "C" fn ecs_set_ctx(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4074,8 +3974,7 @@ pub unsafe extern "C" fn ecs_set_ctx(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1225 as int32_t,
@@ -4085,10 +3984,10 @@ pub unsafe extern "C" fn ecs_set_ctx(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1225 as ::core::ffi::c_uint,
@@ -4118,14 +4017,15 @@ pub unsafe extern "C" fn ecs_set_binding_ctx(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1235 as ::core::ffi::c_uint,
-                b"void ecs_set_binding_ctx(ecs_world_t *, void *, ecs_ctx_free_t)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_set_binding_ctx(ecs_world_t *, void *, ecs_ctx_free_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4134,8 +4034,7 @@ pub unsafe extern "C" fn ecs_set_binding_ctx(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1235 as int32_t,
@@ -4145,15 +4044,15 @@ pub unsafe extern "C" fn ecs_set_binding_ctx(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1235 as ::core::ffi::c_uint,
-                b"void ecs_set_binding_ctx(ecs_world_t *, void *, ecs_ctx_free_t)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_set_binding_ctx(ecs_world_t *, void *, ecs_ctx_free_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4174,7 +4073,8 @@ pub unsafe extern "C" fn ecs_get_max_id(mut world: *const ecs_world_t) -> ecs_en
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4205,14 +4105,15 @@ pub unsafe extern "C" fn flecs_increment_table_version(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1254 as ::core::ffi::c_uint,
-                b"void flecs_increment_table_version(ecs_world_t *, ecs_table_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_increment_table_version(ecs_world_t *, ecs_table_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4221,8 +4122,7 @@ pub unsafe extern "C" fn flecs_increment_table_version(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1254 as int32_t,
@@ -4232,15 +4132,15 @@ pub unsafe extern "C" fn flecs_increment_table_version(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1254 as ::core::ffi::c_uint,
-                b"void flecs_increment_table_version(ecs_world_t *, ecs_table_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_increment_table_version(ecs_world_t *, ecs_table_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4256,23 +4156,22 @@ pub unsafe extern "C" fn flecs_increment_table_version(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !table.is_null() {} else {
+        if !table.is_null() {
+        } else {
             __assert_fail(
                 b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1255 as ::core::ffi::c_uint,
-                b"void flecs_increment_table_version(ecs_world_t *, ecs_table_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_increment_table_version(ecs_world_t *, ecs_table_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
-    (*world)
-        .table_version[((*table).id & ECS_TABLE_VERSION_ARRAY_BITMASK as uint64_t)
-        as usize] = (*world)
-        .table_version[((*table).id & ECS_TABLE_VERSION_ARRAY_BITMASK as uint64_t)
-            as usize]
-        .wrapping_add(1);
+    (*world).table_version[((*table).id & ECS_TABLE_VERSION_ARRAY_BITMASK as uint64_t) as usize] =
+        (*world).table_version
+            [((*table).id & ECS_TABLE_VERSION_ARRAY_BITMASK as uint64_t) as usize]
+            .wrapping_add(1);
     (*table).version = (*table).version.wrapping_add(1);
 }
 #[no_mangle]
@@ -4292,7 +4191,8 @@ pub unsafe extern "C" fn flecs_get_table_version_fast(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4308,8 +4208,7 @@ pub unsafe extern "C" fn flecs_get_table_version_fast(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1265 as int32_t,
@@ -4319,10 +4218,10 @@ pub unsafe extern "C" fn flecs_get_table_version_fast(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1265 as ::core::ffi::c_uint,
@@ -4331,14 +4230,11 @@ pub unsafe extern "C" fn flecs_get_table_version_fast(
             );
         }
     };
-    return (*world)
-        .table_version[(table_id & ECS_TABLE_VERSION_ARRAY_BITMASK as uint64_t)
-        as usize];
+    return (*world).table_version
+        [(table_id & ECS_TABLE_VERSION_ARRAY_BITMASK as uint64_t) as usize];
 }
 #[no_mangle]
-pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(
-    mut world: *const ecs_world_t,
-) {
+pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(mut world: *const ecs_world_t) {
     if world.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -4351,14 +4247,15 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1274 as ::core::ffi::c_uint,
-                b"void flecs_check_exclusive_world_access_write(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_check_exclusive_world_access_write(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4367,8 +4264,7 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1274 as int32_t,
@@ -4378,24 +4274,23 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1274 as ::core::ffi::c_uint,
-                b"void flecs_check_exclusive_world_access_write(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_check_exclusive_world_access_write(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
     if (*world).exclusive_access == 0 {
         return;
     }
-    let mut thr_self: ecs_os_thread_id_t = ecs_os_api
-        .thread_self_
-        .expect("non-null function pointer")();
+    let mut thr_self: ecs_os_thread_id_t =
+        ecs_os_api.thread_self_.expect("non-null function pointer")();
     if (*world).exclusive_access == UINT64_MAX as ecs_os_thread_id_t {
         ecs_abort_(
             40 as int32_t,
@@ -4429,10 +4324,11 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(
         '_c2rust_label_1: {
             if (*world).exclusive_access
                 == ecs_os_api.thread_self_.expect("non-null function pointer")()
-            {} else {
+            {
+            } else {
                 __assert_fail(
-                    b"world->exclusive_access == ecs_os_api.thread_self_()\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"world->exclusive_access == ecs_os_api.thread_self_()\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     1294 as ::core::ffi::c_uint,
@@ -4462,10 +4358,11 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(
         '_c2rust_label_2: {
             if (*world).exclusive_access
                 == ecs_os_api.thread_self_.expect("non-null function pointer")()
-            {} else {
+            {
+            } else {
                 __assert_fail(
-                    b"world->exclusive_access == ecs_os_api.thread_self_()\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"world->exclusive_access == ecs_os_api.thread_self_()\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     1300 as ::core::ffi::c_uint,
@@ -4477,9 +4374,7 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_write(
     };
 }
 #[no_mangle]
-pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(
-    mut world: *const ecs_world_t,
-) {
+pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(mut world: *const ecs_world_t) {
     if world.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -4492,14 +4387,15 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1307 as ::core::ffi::c_uint,
-                b"void flecs_check_exclusive_world_access_read(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_check_exclusive_world_access_read(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4508,8 +4404,7 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1307 as int32_t,
@@ -4519,15 +4414,15 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1307 as ::core::ffi::c_uint,
-                b"void flecs_check_exclusive_world_access_read(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_check_exclusive_world_access_read(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4537,9 +4432,8 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(
     if (*world).exclusive_access == UINT64_MAX as ecs_os_thread_id_t {
         return;
     }
-    let mut thr_self: ecs_os_thread_id_t = ecs_os_api
-        .thread_self_
-        .expect("non-null function pointer")();
+    let mut thr_self: ecs_os_thread_id_t =
+        ecs_os_api.thread_self_.expect("non-null function pointer")();
     if !(*world).exclusive_thread_name.is_null() {
         if !((*world).exclusive_access
             == ecs_os_api.thread_self_.expect("non-null function pointer")())
@@ -4562,10 +4456,11 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(
         '_c2rust_label_1: {
             if (*world).exclusive_access
                 == ecs_os_api.thread_self_.expect("non-null function pointer")()
-            {} else {
+            {
+            } else {
                 __assert_fail(
-                    b"world->exclusive_access == ecs_os_api.thread_self_()\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"world->exclusive_access == ecs_os_api.thread_self_()\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     1326 as ::core::ffi::c_uint,
@@ -4595,10 +4490,11 @@ pub unsafe extern "C" fn flecs_check_exclusive_world_access_read(
         '_c2rust_label_2: {
             if (*world).exclusive_access
                 == ecs_os_api.thread_self_.expect("non-null function pointer")()
-            {} else {
+            {
+            } else {
                 __assert_fail(
-                    b"world->exclusive_access == ecs_os_api.thread_self_()\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"world->exclusive_access == ecs_os_api.thread_self_()\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     1332 as ::core::ffi::c_uint,
@@ -4622,7 +4518,8 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4638,8 +4535,7 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1341 as int32_t,
@@ -4649,10 +4545,10 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1341 as ::core::ffi::c_uint,
@@ -4679,8 +4575,8 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
         ) as *mut EcsPoly;
         let mut _i: int32_t = 0 as int32_t;
         while _i < _it.count {
-            let mut query: *mut ecs_query_t = (*queries.offset(_i as isize)).poly
-                as *mut ecs_query_t;
+            let mut query: *mut ecs_query_t =
+                (*queries.offset(_i as isize)).poly as *mut ecs_query_t;
             if !query.is_null() {
                 if query.is_null() {
                     ecs_assert_log_(
@@ -4694,21 +4590,20 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_1: {
-                    if !query.is_null() {} else {
+                    if !query.is_null() {
+                    } else {
                         __assert_fail(
-                            b"query != ((void*)0)\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"query != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             1351 as ::core::ffi::c_uint,
-                            b"void flecs_process_empty_queries(ecs_world_t *)\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                            b"void flecs_process_empty_queries(ecs_world_t *)\0" as *const u8
+                                as *const ::core::ffi::c_char,
                         );
                     }
                 };
                 let mut hdr_0: *const ecs_header_t = query as *const ecs_header_t;
-                let mut type_name_0: *const ::core::ffi::c_char = (*(*hdr_0).mixins)
-                    .type_name;
+                let mut type_name_0: *const ::core::ffi::c_char = (*(*hdr_0).mixins).type_name;
                 if !((*hdr_0).type_0 == 0x65637375 as int32_t) {
                     ecs_assert_log_(
                         2 as int32_t,
@@ -4723,23 +4618,23 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_2: {
-                    if (*hdr_0).type_0 == 0x65637375 as int32_t {} else {
+                    if (*hdr_0).type_0 == 0x65637375 as int32_t {
+                    } else {
                         __assert_fail(
                             b"hdr->type == (0x65637375)\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             1351 as ::core::ffi::c_uint,
-                            b"void flecs_process_empty_queries(ecs_world_t *)\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                            b"void flecs_process_empty_queries(ecs_world_t *)\0" as *const u8
+                                as *const ::core::ffi::c_char,
                         );
                     }
                 };
                 if !((*query).entity != 0 as ecs_entity_t) {
                     ecs_assert_log_(
                         7 as int32_t,
-                        b"query->entity != 0\0" as *const u8
-                            as *const ::core::ffi::c_char,
+                        b"query->entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
                         b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                             as *const ::core::ffi::c_char,
                         1351 as int32_t,
@@ -4748,15 +4643,15 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_3: {
-                    if (*query).entity != 0 as ecs_entity_t {} else {
+                    if (*query).entity != 0 as ecs_entity_t {
+                    } else {
                         __assert_fail(
-                            b"query->entity != 0\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"query->entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             1351 as ::core::ffi::c_uint,
-                            b"void flecs_process_empty_queries(ecs_world_t *)\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                            b"void flecs_process_empty_queries(ecs_world_t *)\0" as *const u8
+                                as *const ::core::ffi::c_char,
                         );
                     }
                 };
@@ -4767,13 +4662,13 @@ unsafe extern "C" fn flecs_process_empty_queries(mut world: *mut ecs_world_t) {
             _i += 1;
         }
     }
-    flecs_commands_end(world, *(*world).stages.offset(0 as ::core::ffi::c_int as isize));
+    flecs_commands_end(
+        world,
+        *(*world).stages.offset(0 as ::core::ffi::c_int as isize),
+    );
 }
 #[no_mangle]
-pub unsafe extern "C" fn ecs_run_aperiodic(
-    mut world: *mut ecs_world_t,
-    mut flags: ecs_flags32_t,
-) {
+pub unsafe extern "C" fn ecs_run_aperiodic(mut world: *mut ecs_world_t, mut flags: ecs_flags32_t) {
     if world.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -4786,7 +4681,8 @@ pub unsafe extern "C" fn ecs_run_aperiodic(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4802,8 +4698,7 @@ pub unsafe extern "C" fn ecs_run_aperiodic(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1360 as int32_t,
@@ -4813,10 +4708,10 @@ pub unsafe extern "C" fn ecs_run_aperiodic(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1360 as ::core::ffi::c_uint,
@@ -4848,7 +4743,8 @@ pub unsafe extern "C" fn ecs_delete_empty_tables(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -4864,8 +4760,7 @@ pub unsafe extern "C" fn ecs_delete_empty_tables(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1371 as int32_t,
@@ -4875,7 +4770,8 @@ pub unsafe extern "C" fn ecs_delete_empty_tables(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
                 b"hdr->type == (0x65637377)\0" as *const u8
                     as *const ::core::ffi::c_char,
@@ -4964,19 +4860,17 @@ pub unsafe extern "C" fn ecs_delete_empty_tables(
                     i += 1;
                     remaining -= 1;
                 } else {
-                    (*(*table)._).generation = (*(*table)._).generation.wrapping_add(1);
-                    let mut gen: uint16_t = (*(*table)._).generation;
+                    (*(*table).__0).generation = (*(*table).__0).generation.wrapping_add(1);
+                    let mut gen: uint16_t = (*(*table).__0).generation;
                     if delete_generation as ::core::ffi::c_int != 0
-                        && gen as ::core::ffi::c_int
-                            > delete_generation as ::core::ffi::c_int
+                        && gen as ::core::ffi::c_int > delete_generation as ::core::ffi::c_int
                     {
                         flecs_table_fini(world, table);
                         measure_budget_after = 1 as ::core::ffi::c_int as int32_t;
                         remaining -= 1;
                     } else {
                         if clear_generation as ::core::ffi::c_int != 0
-                            && gen as ::core::ffi::c_int
-                                > clear_generation as ::core::ffi::c_int
+                            && gen as ::core::ffi::c_int > clear_generation as ::core::ffi::c_int
                         {
                             flecs_table_shrink(world, table);
                             measure_budget_after = 1 as ::core::ffi::c_int as int32_t;
@@ -4991,31 +4885,25 @@ pub unsafe extern "C" fn ecs_delete_empty_tables(
     return result;
 }
 #[no_mangle]
-pub unsafe extern "C" fn ecs_get_entities(
-    mut world: *const ecs_world_t,
-) -> ecs_entities_t {
+pub unsafe extern "C" fn ecs_get_entities(mut world: *const ecs_world_t) -> ecs_entities_t {
     let mut result: ecs_entities_t = ecs_entities_t {
         ids: ::core::ptr::null::<ecs_entity_t>(),
         count: 0,
         alive_count: 0,
     };
-    result.ids = flecs_entity_index_ids(&raw const (*world).store.entity_index)
-        as *const ecs_entity_t;
+    result.ids =
+        flecs_entity_index_ids(&raw const (*world).store.entity_index) as *const ecs_entity_t;
     result.count = flecs_entity_index_size(&raw const (*world).store.entity_index);
-    result.alive_count = flecs_entity_index_count(
-        &raw const (*world).store.entity_index,
-    );
+    result.alive_count = flecs_entity_index_count(&raw const (*world).store.entity_index);
     return result;
 }
 #[no_mangle]
-pub unsafe extern "C" fn ecs_world_get_flags(
-    mut world: *const ecs_world_t,
-) -> ecs_flags32_t {
+pub unsafe extern "C" fn ecs_world_get_flags(mut world: *const ecs_world_t) -> ecs_flags32_t {
     if flecs_poly_is_(
         world as *const ::core::ffi::c_void,
         ecs_world_t_magic as int32_t,
     ) {
-        return (*world).flags
+        return (*world).flags;
     } else {
         if world.is_null() {
             ecs_assert_log_(
@@ -5029,14 +4917,15 @@ pub unsafe extern "C" fn ecs_world_get_flags(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label: {
-            if !world.is_null() {} else {
+            if !world.is_null() {
+            } else {
                 __assert_fail(
                     b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     1484 as ::core::ffi::c_uint,
-                    b"ecs_flags32_t ecs_world_get_flags(const ecs_world_t *)\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"ecs_flags32_t ecs_world_get_flags(const ecs_world_t *)\0" as *const u8
+                        as *const ::core::ffi::c_char,
                 );
             }
         };
@@ -5045,8 +4934,7 @@ pub unsafe extern "C" fn ecs_world_get_flags(
         if !((*hdr).type_0 == 0x65637373 as int32_t) {
             ecs_assert_log_(
                 2 as int32_t,
-                b"hdr->type == ecs_stage_t_magic\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == ecs_stage_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1484 as int32_t,
@@ -5056,15 +4944,15 @@ pub unsafe extern "C" fn ecs_world_get_flags(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label_0: {
-            if (*hdr).type_0 == 0x65637373 as int32_t {} else {
+            if (*hdr).type_0 == 0x65637373 as int32_t {
+            } else {
                 __assert_fail(
-                    b"hdr->type == (0x65637373)\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    b"hdr->type == (0x65637373)\0" as *const u8 as *const ::core::ffi::c_char,
                     b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                         as *const ::core::ffi::c_char,
                     1484 as ::core::ffi::c_uint,
-                    b"ecs_flags32_t ecs_world_get_flags(const ecs_world_t *)\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"ecs_flags32_t ecs_world_get_flags(const ecs_world_t *)\0" as *const u8
+                        as *const ::core::ffi::c_char,
                 );
             }
         };
@@ -5072,15 +4960,13 @@ pub unsafe extern "C" fn ecs_world_get_flags(
         return (*(*stage).world).flags;
     };
 }
-unsafe extern "C" fn flecs_component_record_in_use(
-    mut cr: *const ecs_component_record_t,
-) -> bool {
+unsafe extern "C" fn flecs_component_record_in_use(mut cr: *const ecs_component_record_t) -> bool {
     if (*cr).flags & EcsIdDontFragment as ecs_flags32_t != 0 {
-        return flecs_sparse_count((*cr).sparse as *const ecs_sparse_t) != 0 as int32_t
+        return flecs_sparse_count((*cr).sparse as *const ecs_sparse_t) != 0 as int32_t;
     } else if (*cr).flags & EcsIdOrderedChildren as ecs_flags32_t != 0 {
-        return ecs_vec_count(&raw mut (*(*cr).pair).ordered_children) != 0 as int32_t
+        return ecs_vec_count(&raw mut (*(*cr).pair).ordered_children) != 0 as int32_t;
     } else {
-        return ecs_vec_count(&raw const (*cr).cache.records) != 0 as int32_t
+        return ecs_vec_count(&raw const (*cr).cache.records) != 0 as int32_t;
     };
 }
 #[no_mangle]
@@ -5119,9 +5005,7 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
     );
     let mut _i: int32_t = 0 as int32_t;
     while _i < FLECS_HI_ID_RECORD_ID as int32_t {
-        let mut cr: *mut ecs_component_record_t = *(*world)
-            .id_index_lo
-            .offset(_i as isize);
+        let mut cr: *mut ecs_component_record_t = *(*world).id_index_lo.offset(_i as isize);
         if !cr.is_null() {
             if flecs_component_record_in_use(cr) {
                 flecs_component_shrink(cr);
@@ -5139,10 +5023,9 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
     }
     let mut _it: ecs_map_iter_t = ecs_map_iter(&raw mut (*world).id_index_hi);
     while ecs_map_next(&raw mut _it) {
-        let mut cr_0: *mut ecs_component_record_t = *_it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
+        let mut cr_0: *mut ecs_component_record_t =
+            *_it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
         if flecs_component_record_in_use(cr_0) {
             flecs_component_shrink(cr_0);
         } else if !ecs_id_is_wildcard((*cr_0).id) {
@@ -5162,7 +5045,8 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
             &raw mut cr_to_release,
             ::core::mem::size_of::<*mut ecs_component_record_t>() as ecs_size_t,
             i,
-        ) as *mut *mut ecs_component_record_t)
+        )
+            as *mut *mut ecs_component_record_t)
             .offset(0 as ::core::ffi::c_int as isize);
         flecs_component_release(world, cr_1);
         i += 1;
@@ -5186,8 +5070,8 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
         ) as *mut EcsPoly;
         let mut _i_0: int32_t = 0 as int32_t;
         while _i_0 < _it_0.count {
-            let mut query: *mut ecs_query_t = (*queries.offset(_i_0 as isize)).poly
-                as *mut ecs_query_t;
+            let mut query: *mut ecs_query_t =
+                (*queries.offset(_i_0 as isize)).poly as *mut ecs_query_t;
             if !query.is_null() {
                 if query.is_null() {
                     ecs_assert_log_(
@@ -5201,10 +5085,10 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label: {
-                    if !query.is_null() {} else {
+                    if !query.is_null() {
+                    } else {
                         __assert_fail(
-                            b"query != ((void*)0)\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"query != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             1556 as ::core::ffi::c_uint,
@@ -5214,8 +5098,7 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
                     }
                 };
                 let mut hdr: *const ecs_header_t = query as *const ecs_header_t;
-                let mut type_name: *const ::core::ffi::c_char = (*(*hdr).mixins)
-                    .type_name;
+                let mut type_name: *const ::core::ffi::c_char = (*(*hdr).mixins).type_name;
                 if !((*hdr).type_0 == 0x65637375 as int32_t) {
                     ecs_assert_log_(
                         2 as int32_t,
@@ -5230,7 +5113,8 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_0: {
-                    if (*hdr).type_0 == 0x65637375 as int32_t {} else {
+                    if (*hdr).type_0 == 0x65637375 as int32_t {
+                    } else {
                         __assert_fail(
                             b"hdr->type == (0x65637375)\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -5245,8 +5129,7 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
                 if !((*query).entity != 0 as ecs_entity_t) {
                     ecs_assert_log_(
                         7 as int32_t,
-                        b"query->entity != 0\0" as *const u8
-                            as *const ::core::ffi::c_char,
+                        b"query->entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
                         b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                             as *const ::core::ffi::c_char,
                         1556 as int32_t,
@@ -5255,10 +5138,10 @@ pub unsafe extern "C" fn ecs_shrink(mut world: *mut ecs_world_t) {
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_1: {
-                    if (*query).entity != 0 as ecs_entity_t {} else {
+                    if (*query).entity != 0 as ecs_entity_t {
+                    } else {
                         __assert_fail(
-                            b"query->entity != 0\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"query->entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             1556 as ::core::ffi::c_uint,
@@ -5297,14 +5180,15 @@ pub unsafe extern "C" fn ecs_exclusive_access_begin(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1572 as ::core::ffi::c_uint,
-                b"void ecs_exclusive_access_begin(ecs_world_t *, const char *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_exclusive_access_begin(ecs_world_t *, const char *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -5313,8 +5197,7 @@ pub unsafe extern "C" fn ecs_exclusive_access_begin(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1572 as int32_t,
@@ -5324,15 +5207,15 @@ pub unsafe extern "C" fn ecs_exclusive_access_begin(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1572 as ::core::ffi::c_uint,
-                b"void ecs_exclusive_access_begin(ecs_world_t *, const char *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_exclusive_access_begin(ecs_world_t *, const char *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -5358,20 +5241,19 @@ pub unsafe extern "C" fn ecs_exclusive_access_begin(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*world).exclusive_access == 0 {} else {
+        if (*world).exclusive_access == 0 {
+        } else {
             __assert_fail(
                 b"!world->exclusive_access\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1585 as ::core::ffi::c_uint,
-                b"void ecs_exclusive_access_begin(ecs_world_t *, const char *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void ecs_exclusive_access_begin(ecs_world_t *, const char *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
-    (*world).exclusive_access = ecs_os_api
-        .thread_self_
-        .expect("non-null function pointer")();
+    (*world).exclusive_access = ecs_os_api.thread_self_.expect("non-null function pointer")();
     (*world).exclusive_thread_name = thread_name;
 }
 #[no_mangle]
@@ -5391,7 +5273,8 @@ pub unsafe extern "C" fn ecs_exclusive_access_end(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -5407,8 +5290,7 @@ pub unsafe extern "C" fn ecs_exclusive_access_end(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1595 as int32_t,
@@ -5418,10 +5300,10 @@ pub unsafe extern "C" fn ecs_exclusive_access_end(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1595 as ::core::ffi::c_uint,
@@ -5447,10 +5329,10 @@ pub unsafe extern "C" fn ecs_exclusive_access_end(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if (*world).exclusive_access != 0 as ecs_os_thread_id_t {} else {
+        if (*world).exclusive_access != 0 as ecs_os_thread_id_t {
+        } else {
             __assert_fail(
-                b"world->exclusive_access != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"world->exclusive_access != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1605 as ::core::ffi::c_uint,
@@ -5459,14 +5341,12 @@ pub unsafe extern "C" fn ecs_exclusive_access_end(
             );
         }
     };
-    let mut thr_self: ecs_os_thread_id_t = ecs_os_api
-        .thread_self_
-        .expect("non-null function pointer")();
+    let mut thr_self: ecs_os_thread_id_t =
+        ecs_os_api.thread_self_.expect("non-null function pointer")();
     if !((*world).exclusive_access == thr_self) {
         ecs_assert_log_(
             1 as int32_t,
-            b"world->exclusive_access == thr_self\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"world->exclusive_access == thr_self\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1611 as int32_t,
@@ -5476,10 +5356,10 @@ pub unsafe extern "C" fn ecs_exclusive_access_end(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if (*world).exclusive_access == thr_self {} else {
+        if (*world).exclusive_access == thr_self {
+        } else {
             __assert_fail(
-                b"world->exclusive_access == thr_self\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"world->exclusive_access == thr_self\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1611 as ::core::ffi::c_uint,
@@ -5492,8 +5372,8 @@ pub unsafe extern "C" fn ecs_exclusive_access_end(
         (*world).exclusive_access = 0 as ecs_os_thread_id_t;
     } else {
         (*world).exclusive_access = UINT64_MAX as ecs_os_thread_id_t;
-        (*world).exclusive_thread_name = b"locked world\0" as *const u8
-            as *const ::core::ffi::c_char;
+        (*world).exclusive_thread_name =
+            b"locked world\0" as *const u8 as *const ::core::ffi::c_char;
     };
 }
 unsafe extern "C" fn flecs_component_lock_inc(
@@ -5503,8 +5383,8 @@ unsafe extern "C" fn flecs_component_lock_inc(
     if component == 0 {
         return;
     }
-    let mut rc: *mut int32_t = ecs_map_ensure(locked_map, component as ecs_map_key_t)
-        as *mut int32_t;
+    let mut rc: *mut int32_t =
+        ecs_map_ensure(locked_map, component as ecs_map_key_t) as *mut int32_t;
     if ecs_os_has_threading() {
         ecs_os_api.ainc_.expect("non-null function pointer")(rc);
     } else {
@@ -5520,8 +5400,7 @@ unsafe extern "C" fn flecs_component_lock_dec(
     if component == 0 {
         return;
     }
-    let mut rc: *mut int32_t = ecs_map_get(locked_map, component as ecs_map_key_t)
-        as *mut int32_t;
+    let mut rc: *mut int32_t = ecs_map_get(locked_map, component as ecs_map_key_t) as *mut int32_t;
     if rc.is_null() {
         ecs_assert_log_(
             7 as int32_t,
@@ -5536,7 +5415,8 @@ unsafe extern "C" fn flecs_component_lock_dec(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !rc.is_null() {} else {
+        if !rc.is_null() {
+        } else {
             __assert_fail(
                 b"rc != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -5567,7 +5447,8 @@ unsafe extern "C" fn flecs_component_lock_dec(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if *rc.offset(0 as ::core::ffi::c_int as isize) >= 0 as int32_t {} else {
+        if *rc.offset(0 as ::core::ffi::c_int as isize) >= 0 as int32_t {
+        } else {
             __assert_fail(
                 b"rc[0] >= 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/world.c\0" as *const u8
@@ -5635,16 +5516,25 @@ pub unsafe extern "C" fn flecs_component_is_trait_locked(
     mut world: *mut ecs_world_t,
     mut component: ecs_id_t,
 ) -> bool {
-    return !ecs_map_get(&raw mut (*world).locked_components, component as ecs_map_key_t)
-        .is_null();
+    return !ecs_map_get(
+        &raw mut (*world).locked_components,
+        component as ecs_map_key_t,
+    )
+    .is_null();
 }
 #[no_mangle]
 pub unsafe extern "C" fn flecs_component_is_delete_locked(
     mut world: *mut ecs_world_t,
     mut component: ecs_id_t,
 ) -> bool {
-    return !ecs_map_get(&raw mut (*world).locked_components, component as ecs_map_key_t)
-        .is_null()
-        || !ecs_map_get(&raw mut (*world).locked_entities, component as ecs_map_key_t)
-            .is_null();
+    return !ecs_map_get(
+        &raw mut (*world).locked_components,
+        component as ecs_map_key_t,
+    )
+    .is_null()
+        || !ecs_map_get(
+            &raw mut (*world).locked_entities,
+            component as ecs_map_key_t,
+        )
+        .is_null();
 }

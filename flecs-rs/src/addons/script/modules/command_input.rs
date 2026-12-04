@@ -26,10 +26,8 @@ extern "C" {
         __s2: *const ::core::ffi::c_char,
         __n: size_t,
     ) -> ::core::ffi::c_int;
-    fn strchr(
-        __s: *const ::core::ffi::c_char,
-        __c: ::core::ffi::c_int,
-    ) -> *mut ::core::ffi::c_char;
+    fn strchr(__s: *const ::core::ffi::c_char, __c: ::core::ffi::c_int)
+        -> *mut ::core::ffi::c_char;
     fn ecs_vec_append(
         allocator: *mut ecs_allocator_t,
         vec: *mut ecs_vec_t,
@@ -55,10 +53,7 @@ extern "C" {
         world: *mut ecs_world_t,
         evt: *const EcsScriptKeyboardEvent,
     ) -> ecs_script_event_result_t;
-    fn ecs_script_set_focus(
-        world: *mut ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> ecs_entity_t;
+    fn ecs_script_set_focus(world: *mut ecs_world_t, entity: ecs_entity_t) -> ecs_entity_t;
     fn ecs_script_get_focus(world: *const ecs_world_t) -> ecs_entity_t;
     fn ecs_script_get_mouse_state(
         world: *const ecs_world_t,
@@ -89,10 +84,7 @@ extern "C" {
         screen_x: *mut ::core::ffi::c_float,
         screen_y: *mut ::core::ffi::c_float,
     );
-    fn flecs_script_vector_type(
-        world: *mut ecs_world_t,
-        elem_type: ecs_entity_t,
-    ) -> ecs_entity_t;
+    fn flecs_script_vector_type(world: *mut ecs_world_t, elem_type: ecs_entity_t) -> ecs_entity_t;
     static mut FLECS_IDecs_shell_pointer_state_tID_: ecs_entity_t;
     static mut FLECS_IDecs_script_event_result_tID_: ecs_entity_t;
     fn flecs_command_register(
@@ -102,10 +94,7 @@ extern "C" {
         count: int32_t,
     );
     fn flecs_command_fail(ctx: *const ecs_function_ctx_t);
-    fn flecs_command_check_alive(
-        ctx: *const ecs_function_ctx_t,
-        entity: ecs_entity_t,
-    ) -> bool;
+    fn flecs_command_check_alive(ctx: *const ecs_function_ctx_t, entity: ecs_entity_t) -> bool;
 }
 pub type size_t = usize;
 pub type __int8_t = i8;
@@ -406,11 +395,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -545,13 +530,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -711,9 +691,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -752,7 +731,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1329,9 +1308,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_value_t {
@@ -1478,36 +1456,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1518,9 +1480,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1533,41 +1493,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1701,9 +1647,7 @@ pub struct flecs_command_desc_t {
 }
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const flecs_signed_ecs_size_t__: ::core::ffi::c_int = true_0;
 unsafe extern "C" fn flecs_command_parse_modifiers(
     mut str: *const ::core::ffi::c_char,
@@ -1712,9 +1656,7 @@ unsafe extern "C" fn flecs_command_parse_modifiers(
     let mut ptr: *const ::core::ffi::c_char = str;
     loop {
         let mut plus: *const ::core::ffi::c_char = strchr(ptr, '+' as i32);
-        if plus.is_null() || plus == ptr
-            || *plus.offset(1 as ::core::ffi::c_int as isize) == 0
-        {
+        if plus.is_null() || plus == ptr || *plus.offset(1 as ::core::ffi::c_int as isize) == 0 {
             break;
         }
         let mut len: ecs_size_t = flecs_ito_(
@@ -1722,8 +1664,8 @@ unsafe extern "C" fn flecs_command_parse_modifiers(
             flecs_signed_ecs_size_t__ != 0,
             (plus.offset_from(ptr) as ::core::ffi::c_long) < 0 as ::core::ffi::c_long,
             plus.offset_from(ptr) as ::core::ffi::c_long as uint64_t,
-            b"illegal conversion from value (plus - ptr) to type ecs_size_t\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            b"illegal conversion from value (plus - ptr) to type ecs_size_t\0" as *const u8
+                as *const ::core::ffi::c_char,
         ) as ecs_size_t;
         if len == 4 as ecs_size_t
             && strncmp(
@@ -1763,8 +1705,8 @@ unsafe extern "C" fn flecs_command_parse_modifiers(
                 b"/home/runner/work/flecs/flecs/src/addons/script/modules/command_input.c\0"
                     as *const u8 as *const ::core::ffi::c_char,
                 34 as int32_t,
-                b"invalid modifier '%.*s' in '%s', expected ctrl, shift, alt or meta\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"invalid modifier '%.*s' in '%s', expected ctrl, shift, alt or meta\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 len,
                 ptr,
                 str,
@@ -1856,8 +1798,8 @@ unsafe extern "C" fn flecs_command_button_event(
     mut evt: *mut EcsScriptMouseEvent,
     mut held: *mut uint32_t,
 ) -> ::core::ffi::c_int {
-    let mut e: ecs_entity_t = *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr
-        as *mut ecs_entity_t);
+    let mut e: ecs_entity_t =
+        *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut ecs_entity_t);
     if !flecs_command_check_alive(ctx, e) {
         return -(1 as ::core::ffi::c_int);
     }
@@ -1873,24 +1815,19 @@ unsafe extern "C" fn flecs_command_button_event(
         id: 0,
     };
     if argc > button_arg {
-        let mut str: *const ::core::ffi::c_char = *((*argv.offset(button_arg as isize))
-            .ptr as *mut *mut ::core::ffi::c_char);
-        let mut name: *const ::core::ffi::c_char = flecs_command_parse_modifiers(
-            str,
-            &raw mut mods,
-        );
+        let mut str: *const ::core::ffi::c_char =
+            *((*argv.offset(button_arg as isize)).ptr as *mut *mut ::core::ffi::c_char);
+        let mut name: *const ::core::ffi::c_char =
+            flecs_command_parse_modifiers(str, &raw mut mods);
         if name.is_null() {
             flecs_command_fail(ctx);
             return -(1 as ::core::ffi::c_int);
         }
         if strcmp(name, b"middle\0" as *const u8 as *const ::core::ffi::c_char) == 0 {
             button = 1 as ::core::ffi::c_int as int32_t;
-        } else if strcmp(name, b"right\0" as *const u8 as *const ::core::ffi::c_char)
-            == 0
-        {
+        } else if strcmp(name, b"right\0" as *const u8 as *const ::core::ffi::c_char) == 0 {
             button = 2 as ::core::ffi::c_int as int32_t;
-        } else if strcmp(name, b"left\0" as *const u8 as *const ::core::ffi::c_char) != 0
-        {
+        } else if strcmp(name, b"left\0" as *const u8 as *const ::core::ffi::c_char) != 0 {
             ecs_log_(
                 -(3 as int32_t),
                 b"/home/runner/work/flecs/flecs/src/addons/script/modules/command_input.c\0"
@@ -1928,8 +1865,8 @@ unsafe extern "C" fn flecs_command_mouse_emit(
 ) {
     let mut r: ecs_script_event_result_t = ecs_script_mouse_event(world, evt);
     (*result).resolved += r.resolved;
-    (*result).stopped = ((*result).stopped as ::core::ffi::c_int
-        | r.stopped as ::core::ffi::c_int) as bool;
+    (*result).stopped =
+        (*result).stopped as ::core::ffi::c_int | r.stopped as ::core::ffi::c_int != 0;
 }
 unsafe extern "C" fn flecs_command_key_emit(
     mut world: *mut ecs_world_t,
@@ -1942,8 +1879,8 @@ unsafe extern "C" fn flecs_command_key_emit(
     (*evt).down = down;
     let mut r: ecs_script_event_result_t = ecs_script_keyboard_event(world, evt);
     (*result).resolved += r.resolved;
-    (*result).stopped = ((*result).stopped as ::core::ffi::c_int
-        | r.stopped as ::core::ffi::c_int) as bool;
+    (*result).stopped =
+        (*result).stopped as ::core::ffi::c_int | r.stopped as ::core::ffi::c_int != 0;
 }
 unsafe extern "C" fn flecs_command_focus(
     mut ctx: *const ecs_function_ctx_t,
@@ -1953,8 +1890,8 @@ unsafe extern "C" fn flecs_command_focus(
 ) {
     let mut world: *mut ecs_world_t = (*ctx).world;
     if argc != 0 {
-        let mut e: ecs_entity_t = *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr
-            as *mut ecs_entity_t);
+        let mut e: ecs_entity_t =
+            *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut ecs_entity_t);
         if e != 0 && !flecs_command_check_alive(ctx, e) {
             return;
         }
@@ -1977,8 +1914,7 @@ unsafe extern "C" fn flecs_command_pointer(
     mut argv: *const ecs_value_t,
     mut result: *mut ecs_value_t,
 ) {
-    let mut state: *mut ecs_shell_pointer_state_t = (*result).ptr
-        as *mut ecs_shell_pointer_state_t;
+    let mut state: *mut ecs_shell_pointer_state_t = (*result).ptr as *mut ecs_shell_pointer_state_t;
     ecs_script_get_mouse_state(
         (*ctx).world,
         &raw mut (*state).event,
@@ -1991,8 +1927,8 @@ unsafe extern "C" fn flecs_command_move(
     mut argv: *const ecs_value_t,
     mut result: *mut ecs_value_t,
 ) {
-    let mut e: ecs_entity_t = *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr
-        as *mut ecs_entity_t);
+    let mut e: ecs_entity_t =
+        *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut ecs_entity_t);
     if !flecs_command_check_alive(ctx, e) {
         return;
     }
@@ -2028,14 +1964,12 @@ unsafe extern "C" fn flecs_command_move(
         e,
         argc == 3 as int32_t,
         if argc == 3 as int32_t {
-            *((*argv.offset(1 as ::core::ffi::c_int as isize)).ptr
-                as *mut ::core::ffi::c_float)
+            *((*argv.offset(1 as ::core::ffi::c_int as isize)).ptr as *mut ::core::ffi::c_float)
         } else {
             0 as ::core::ffi::c_int as ::core::ffi::c_float
         },
         if argc == 3 as int32_t {
-            *((*argv.offset(2 as ::core::ffi::c_int as isize)).ptr
-                as *mut ::core::ffi::c_float)
+            *((*argv.offset(2 as ::core::ffi::c_int as isize)).ptr as *mut ::core::ffi::c_float)
         } else {
             0 as ::core::ffi::c_int as ::core::ffi::c_float
         },
@@ -2053,10 +1987,10 @@ unsafe extern "C" fn flecs_command_move_by(
     mut argv: *const ecs_value_t,
     mut result: *mut ecs_value_t,
 ) {
-    let mut dx: ::core::ffi::c_float = *((*argv.offset(0 as ::core::ffi::c_int as isize))
-        .ptr as *mut ::core::ffi::c_float);
-    let mut dy: ::core::ffi::c_float = *((*argv.offset(1 as ::core::ffi::c_int as isize))
-        .ptr as *mut ::core::ffi::c_float);
+    let mut dx: ::core::ffi::c_float =
+        *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut ::core::ffi::c_float);
+    let mut dy: ::core::ffi::c_float =
+        *((*argv.offset(1 as ::core::ffi::c_int as isize)).ptr as *mut ::core::ffi::c_float);
     let mut evt: EcsScriptMouseEvent = EcsScriptMouseEvent {
         target: 0,
         screen_x: 0.,
@@ -2117,15 +2051,7 @@ unsafe extern "C" fn flecs_command_press(
         id: 0,
     };
     let mut held: uint32_t = 0;
-    if flecs_command_button_event(
-        ctx,
-        argc,
-        argv,
-        1 as int32_t,
-        &raw mut evt,
-        &raw mut held,
-    ) == 0
-    {
+    if flecs_command_button_event(ctx, argc, argv, 1 as int32_t, &raw mut evt, &raw mut held) == 0 {
         flecs_command_mouse_emit(
             (*ctx).world,
             &raw mut evt,
@@ -2238,15 +2164,7 @@ unsafe extern "C" fn flecs_command_click(
         id: 0,
     };
     let mut held: uint32_t = 0;
-    if flecs_command_button_event(
-        ctx,
-        argc,
-        argv,
-        1 as int32_t,
-        &raw mut evt,
-        &raw mut held,
-    ) != 0
-    {
+    if flecs_command_button_event(ctx, argc, argv, 1 as int32_t, &raw mut evt, &raw mut held) != 0 {
         return;
     }
     flecs_command_mouse_emit(
@@ -2270,10 +2188,10 @@ unsafe extern "C" fn flecs_command_drag(
     mut result: *mut ecs_value_t,
 ) {
     let mut world: *mut ecs_world_t = (*ctx).world;
-    let mut dx: ::core::ffi::c_float = *((*argv.offset(1 as ::core::ffi::c_int as isize))
-        .ptr as *mut ::core::ffi::c_float);
-    let mut dy: ::core::ffi::c_float = *((*argv.offset(2 as ::core::ffi::c_int as isize))
-        .ptr as *mut ::core::ffi::c_float);
+    let mut dx: ::core::ffi::c_float =
+        *((*argv.offset(1 as ::core::ffi::c_int as isize)).ptr as *mut ::core::ffi::c_float);
+    let mut dy: ::core::ffi::c_float =
+        *((*argv.offset(2 as ::core::ffi::c_int as isize)).ptr as *mut ::core::ffi::c_float);
     let mut evt: EcsScriptMouseEvent = EcsScriptMouseEvent {
         target: 0,
         screen_x: 0.,
@@ -2291,15 +2209,7 @@ unsafe extern "C" fn flecs_command_drag(
         id: 0,
     };
     let mut held: uint32_t = 0;
-    if flecs_command_button_event(
-        ctx,
-        argc,
-        argv,
-        3 as int32_t,
-        &raw mut evt,
-        &raw mut held,
-    ) != 0
-    {
+    if flecs_command_button_event(ctx, argc, argv, 3 as int32_t, &raw mut evt, &raw mut held) != 0 {
         return;
     }
     flecs_command_mouse_emit(
@@ -2340,9 +2250,8 @@ unsafe extern "C" fn flecs_command_key(
     mut result: *mut ecs_value_t,
 ) {
     let mut mode: uintptr_t = (*ctx).ctx as uintptr_t;
-    let mut str: *const ::core::ffi::c_char = *((*argv
-        .offset(0 as ::core::ffi::c_int as isize))
-        .ptr as *mut *mut ::core::ffi::c_char);
+    let mut str: *const ::core::ffi::c_char =
+        *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut *mut ::core::ffi::c_char);
     let mut mods: EcsScriptKeyboardEvent = EcsScriptKeyboardEvent {
         key: ::core::ptr::null_mut::<::core::ffi::c_char>(),
         down: false,
@@ -2390,9 +2299,8 @@ unsafe extern "C" fn flecs_command_type(
     mut argv: *const ecs_value_t,
     mut result: *mut ecs_value_t,
 ) {
-    let mut ptr: *const ::core::ffi::c_char = *((*argv
-        .offset(0 as ::core::ffi::c_int as isize))
-        .ptr as *mut *mut ::core::ffi::c_char);
+    let mut ptr: *const ::core::ffi::c_char =
+        *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut *mut ::core::ffi::c_char);
     let mut mods: EcsScriptKeyboardEvent = EcsScriptKeyboardEvent {
         key: ::core::ptr::null_mut::<::core::ffi::c_char>(),
         down: false,
@@ -2404,12 +2312,11 @@ unsafe extern "C" fn flecs_command_type(
         id: 0,
     };
     let mut key: [::core::ffi::c_char; 8] = [0; 8];
-    while !ptr.is_null()
-        && *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != 0
+    while !ptr.is_null() && *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int != 0
     {
         let mut len: int32_t = 1 as int32_t;
-        let mut ch: ::core::ffi::c_uchar = *ptr.offset(0 as ::core::ffi::c_int as isize)
-            as ::core::ffi::c_uchar;
+        let mut ch: ::core::ffi::c_uchar =
+            *ptr.offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_uchar;
         if ch as ::core::ffi::c_int >= 0xf0 as ::core::ffi::c_int {
             len = 4 as ::core::ffi::c_int as int32_t;
         } else if ch as ::core::ffi::c_int >= 0xe0 as ::core::ffi::c_int {
@@ -2468,9 +2375,8 @@ unsafe extern "C" fn flecs_command_mouse_event(
     mut argv: *const ecs_value_t,
     mut result: *mut ecs_value_t,
 ) {
-    let mut evt: *const EcsScriptMouseEvent = (*argv
-        .offset(0 as ::core::ffi::c_int as isize))
-        .ptr as *const EcsScriptMouseEvent;
+    let mut evt: *const EcsScriptMouseEvent =
+        (*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *const EcsScriptMouseEvent;
     if (*evt).target != 0 && !flecs_command_check_alive(ctx, (*evt).target) {
         return;
     }
@@ -2486,15 +2392,11 @@ unsafe extern "C" fn flecs_command_keyboard_event(
     mut argv: *const ecs_value_t,
     mut result: *mut ecs_value_t,
 ) {
-    let mut evt: *mut EcsScriptKeyboardEvent = (*argv
-        .offset(0 as ::core::ffi::c_int as isize))
-        .ptr as *mut EcsScriptKeyboardEvent;
-    let mut r: *mut ecs_script_event_result_t = (*result).ptr
-        as *mut ecs_script_event_result_t;
+    let mut evt: *mut EcsScriptKeyboardEvent =
+        (*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut EcsScriptKeyboardEvent;
+    let mut r: *mut ecs_script_event_result_t = (*result).ptr as *mut ecs_script_event_result_t;
     *r = ecs_script_keyboard_event((*ctx).world, evt);
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")((*evt).key as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")((*evt).key as *mut ::core::ffi::c_void);
     (*evt).key = ::core::ptr::null_mut::<::core::ffi::c_char>();
 }
 unsafe extern "C" fn flecs_command_listeners(
@@ -2503,14 +2405,13 @@ unsafe extern "C" fn flecs_command_listeners(
     mut argv: *const ecs_value_t,
     mut result: *mut ecs_value_t,
 ) {
-    let mut e: ecs_entity_t = *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr
-        as *mut ecs_entity_t);
+    let mut e: ecs_entity_t =
+        *((*argv.offset(0 as ::core::ffi::c_int as isize)).ptr as *mut ecs_entity_t);
     if !flecs_command_check_alive(ctx, e) {
         return;
     }
-    let mut kinds: [*const ::core::ffi::c_char; 32] = [::core::ptr::null::<
-        ::core::ffi::c_char,
-    >(); 32];
+    let mut kinds: [*const ::core::ffi::c_char; 32] =
+        [::core::ptr::null::<::core::ffi::c_char>(); 32];
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_script_event_listeners(
         (*ctx).world,
@@ -2544,8 +2445,9 @@ pub unsafe extern "C" fn flecs_command_input_import(
     let mut event_result: ecs_entity_t = FLECS_IDecs_script_event_result_tID_;
     let mut button_brief: *const ::core::ffi::c_char = b"Button: [mod+]*(left|middle|right), where mod is ctrl, shift, alt or meta (default: left)\0"
         as *const u8 as *const ::core::ffi::c_char;
-    let mut key_brief: *const ::core::ffi::c_char = b"Key: [mod+]*<KeyboardEvent.key>, where mod is ctrl, shift, alt or meta\0"
-        as *const u8 as *const ::core::ffi::c_char;
+    let mut key_brief: *const ::core::ffi::c_char =
+        b"Key: [mod+]*<KeyboardEvent.key>, where mod is ctrl, shift, alt or meta\0" as *const u8
+            as *const ::core::ffi::c_char;
     let mut string_vec: ecs_entity_t = flecs_script_vector_type(world, string_t);
     let mut commands: [flecs_command_desc_t; 16] = [
         flecs_command_desc_t {
@@ -2645,15 +2547,14 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     ) -> (),
             ),
             return_type: event_result,
-            brief: b"Move the pointer to an entity, keeps held buttons held\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            brief: b"Move the pointer to an entity, keeps held buttons held\0" as *const u8
+                as *const ::core::ffi::c_char,
             params: [
                 ecs_script_parameter_t {
                     name: b"entity\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: entity_t,
                     optional: false_0 != 0,
-                    brief: b"Entity under the pointer\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    brief: b"Entity under the pointer\0" as *const u8 as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: b"x\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2690,22 +2591,20 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     ) -> (),
             ),
             return_type: event_result,
-            brief: b"Move the pointer, becomes a drag when buttons are held\0"
-                as *const u8 as *const ::core::ffi::c_char,
+            brief: b"Move the pointer, becomes a drag when buttons are held\0" as *const u8
+                as *const ::core::ffi::c_char,
             params: [
                 ecs_script_parameter_t {
                     name: b"dx\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: f32_t,
                     optional: false_0 != 0,
-                    brief: b"Horizontal movement\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    brief: b"Horizontal movement\0" as *const u8 as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: b"dy\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: f32_t,
                     optional: false_0 != 0,
-                    brief: b"Vertical movement\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    brief: b"Vertical movement\0" as *const u8 as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -2740,8 +2639,7 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     name: b"entity\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: entity_t,
                     optional: false_0 != 0,
-                    brief: b"Entity to press\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    brief: b"Entity to press\0" as *const u8 as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: b"button\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2776,15 +2674,14 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     ) -> (),
             ),
             return_type: event_result,
-            brief: b"Release the held mouse buttons\0" as *const u8
-                as *const ::core::ffi::c_char,
+            brief: b"Release the held mouse buttons\0" as *const u8 as *const ::core::ffi::c_char,
             params: [
                 ecs_script_parameter_t {
                     name: b"entity\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: entity_t,
                     optional: true_0 != 0,
-                    brief: b"Entity under the pointer (default: current target)\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    brief: b"Entity under the pointer (default: current target)\0" as *const u8
+                        as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: ::core::ptr::null::<::core::ffi::c_char>(),
@@ -2825,8 +2722,7 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     name: b"entity\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: entity_t,
                     optional: false_0 != 0,
-                    brief: b"Entity to click\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    brief: b"Entity to click\0" as *const u8 as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: b"button\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2861,8 +2757,7 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     ) -> (),
             ),
             return_type: event_result,
-            brief: b"Press, move and release\0" as *const u8
-                as *const ::core::ffi::c_char,
+            brief: b"Press, move and release\0" as *const u8 as *const ::core::ffi::c_char,
             params: [
                 ecs_script_parameter_t {
                     name: b"entity\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2874,15 +2769,13 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     name: b"dx\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: f32_t,
                     optional: false_0 != 0,
-                    brief: b"Horizontal movement\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    brief: b"Horizontal movement\0" as *const u8 as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: b"dy\0" as *const u8 as *const ::core::ffi::c_char,
                     type_0: f32_t,
                     optional: false_0 != 0,
-                    brief: b"Vertical movement\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    brief: b"Vertical movement\0" as *const u8 as *const ::core::ffi::c_char,
                 },
                 ecs_script_parameter_t {
                     name: b"button\0" as *const u8 as *const ::core::ffi::c_char,
@@ -2905,8 +2798,7 @@ pub unsafe extern "C" fn flecs_command_input_import(
                     ) -> (),
             ),
             return_type: event_result,
-            brief: b"Press and release a key\0" as *const u8
-                as *const ::core::ffi::c_char,
+            brief: b"Press and release a key\0" as *const u8 as *const ::core::ffi::c_char,
             params: [
                 ecs_script_parameter_t {
                     name: b"key\0" as *const u8 as *const ::core::ffi::c_char,

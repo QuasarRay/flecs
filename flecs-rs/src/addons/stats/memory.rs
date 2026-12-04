@@ -60,10 +60,7 @@ extern "C" {
     static EcsAlias: ecs_entity_t;
     static FLECS_IDEcsPipelineID_: ecs_entity_t;
     fn ecs_get_world(poly: *const ::core::ffi::c_void) -> *const ecs_world_t;
-    fn ecs_entity_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_entity_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_get_id(
         world: *const ecs_world_t,
         entity: ecs_entity_t,
@@ -126,14 +123,8 @@ extern "C" {
     static FLECS_IDEcsStructID_: ecs_entity_t;
     static FLECS_IDecs_i32_tID_: ecs_entity_t;
     static FLECS_IDecs_f64_tID_: ecs_entity_t;
-    fn ecs_struct_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_struct_desc_t,
-    ) -> ecs_entity_t;
-    fn ecs_opaque_init(
-        world: *mut ecs_world_t,
-        desc: *const ecs_opaque_desc_t,
-    ) -> ecs_entity_t;
+    fn ecs_struct_init(world: *mut ecs_world_t, desc: *const ecs_struct_desc_t) -> ecs_entity_t;
+    fn ecs_opaque_init(world: *mut ecs_world_t, desc: *const ecs_opaque_desc_t) -> ecs_entity_t;
     fn flecs_name_index_is_init(hm: *const ecs_hashmap_t) -> bool;
     static flecs_table_empty_component_map: [int16_t; 0];
     static mut flecs_this_array: ecs_query_var_t;
@@ -440,11 +431,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -577,9 +564,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -608,7 +594,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -726,13 +712,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1281,9 +1262,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1507,36 +1487,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1547,9 +1511,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1562,41 +1524,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1695,12 +1643,9 @@ pub type ecs_group_delete_action_t = Option<
         *mut ::core::ffi::c_void,
     ) -> (),
 >;
-pub type ecs_fini_action_t = Option<
-    unsafe extern "C" fn(*mut ecs_world_t, *mut ::core::ffi::c_void) -> (),
->;
-pub type flecs_poly_dtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
+pub type ecs_fini_action_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, *mut ::core::ffi::c_void) -> ()>;
+pub type flecs_poly_dtor_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_hm_bucket_t {
@@ -2387,10 +2332,7 @@ pub union C2RustUnnamed_16 {
     pub opaque: ecs_meta_serialize_t,
 }
 pub type ecs_meta_serialize_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_serializer_t,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
+    unsafe extern "C" fn(*const ecs_serializer_t, *const ::core::ffi::c_void) -> ::core::ffi::c_int,
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -2573,39 +2515,23 @@ pub struct EcsOpaque {
     pub serialize_member: ecs_meta_serialize_member_t,
     pub serialize_element: ecs_meta_serialize_element_t,
     pub assign_bool: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, bool) -> ()>,
-    pub assign_char: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_char) -> (),
-    >,
-    pub assign_int: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, int64_t) -> (),
-    >,
-    pub assign_uint: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, uint64_t) -> (),
-    >,
-    pub assign_float: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_double) -> (),
-    >,
-    pub assign_string: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *const ::core::ffi::c_char) -> (),
-    >,
+    pub assign_char:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_char) -> ()>,
+    pub assign_int: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int64_t) -> ()>,
+    pub assign_uint: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, uint64_t) -> ()>,
+    pub assign_float:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ::core::ffi::c_double) -> ()>,
+    pub assign_string:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *const ::core::ffi::c_char) -> ()>,
     pub assign_entity: Option<
-        unsafe extern "C" fn(
-            *mut ::core::ffi::c_void,
-            *mut ecs_world_t,
-            ecs_entity_t,
-        ) -> (),
+        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_entity_t) -> (),
     >,
-    pub assign_id: Option<
-        unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_id_t) -> (),
-    >,
+    pub assign_id:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, *mut ecs_world_t, ecs_id_t) -> ()>,
     pub assign_null: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>,
     pub clear: Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>,
-    pub ensure_element: Option<
-        unsafe extern "C" fn(
-            *mut ::core::ffi::c_void,
-            size_t,
-        ) -> *mut ::core::ffi::c_void,
-    >,
+    pub ensure_element:
+        Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t) -> *mut ::core::ffi::c_void>,
     pub ensure_member: Option<
         unsafe extern "C" fn(
             *mut ::core::ffi::c_void,
@@ -2632,38 +2558,31 @@ pub const FLECS_HI_COMPONENT_ID: ::core::ffi::c_int = 256 as ::core::ffi::c_int;
 pub const FLECS_HI_ID_RECORD_ID: ::core::ffi::c_int = 1024 as ::core::ffi::c_int;
 pub const FLECS_SPARSE_PAGE_BITS: ::core::ffi::c_int = 6 as ::core::ffi::c_int;
 pub const FLECS_TERM_COUNT_MAX: ::core::ffi::c_int = 32 as ::core::ffi::c_int;
-pub const FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE: ::core::ffi::c_int = 6
-    as ::core::ffi::c_int;
-pub const EcsIdExclusive: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 9 as ::core::ffi::c_int;
-pub const EcsObserverIsMulti: ::core::ffi::c_uint = (1 as ::core::ffi::c_uint)
-    << 3 as ::core::ffi::c_uint;
-pub const UINT64_MAX: ::core::ffi::c_ulong = 18446744073709551615
-    as ::core::ffi::c_ulong;
+pub const FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE: ::core::ffi::c_int = 6 as ::core::ffi::c_int;
+pub const EcsIdExclusive: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 9 as ::core::ffi::c_int;
+pub const EcsObserverIsMulti: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 3 as ::core::ffi::c_uint;
+pub const UINT64_MAX: ::core::ffi::c_ulong = 18446744073709551615 as ::core::ffi::c_ulong;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const FLECS_SPARSE_PAGE_SIZE: ::core::ffi::c_int = (1 as ::core::ffi::c_int)
-    << FLECS_SPARSE_PAGE_BITS;
-pub const FLECS_STACK_PAGE_OFFSET: ecs_size_t = (::core::mem::size_of::<
-    ecs_stack_page_t,
->() as ecs_size_t as size_t)
-    .wrapping_sub(1 as size_t)
-    .wrapping_div(16 as ::core::ffi::c_int as size_t)
-    .wrapping_add(1 as size_t)
-    .wrapping_mul(16 as ::core::ffi::c_int as size_t) as ecs_size_t;
-pub const FLECS_STACK_PAGE_SIZE: ecs_size_t = 1024 as ecs_size_t
-    - FLECS_STACK_PAGE_OFFSET;
-pub const ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT: ::core::ffi::c_int = 14
-    as ::core::ffi::c_int;
-pub const ECS_TABLE_MEMORY_HISTOGRAM_MAX_COUNT: ::core::ffi::c_int = (1
-    as ::core::ffi::c_int) << ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT;
+pub const FLECS_SPARSE_PAGE_SIZE: ::core::ffi::c_int =
+    (1 as ::core::ffi::c_int) << FLECS_SPARSE_PAGE_BITS;
+pub const FLECS_STACK_PAGE_OFFSET: ecs_size_t =
+    (::core::mem::size_of::<ecs_stack_page_t>() as ecs_size_t as size_t)
+        .wrapping_sub(1 as size_t)
+        .wrapping_div(16 as ::core::ffi::c_int as size_t)
+        .wrapping_add(1 as size_t)
+        .wrapping_mul(16 as ::core::ffi::c_int as size_t) as ecs_size_t;
+pub const FLECS_STACK_PAGE_SIZE: ecs_size_t = 1024 as ecs_size_t - FLECS_STACK_PAGE_OFFSET;
+pub const ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT: ::core::ffi::c_int = 14 as ::core::ffi::c_int;
+pub const ECS_TABLE_MEMORY_HISTOGRAM_MAX_COUNT: ::core::ffi::c_int =
+    (1 as ::core::ffi::c_int) << ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT;
 #[inline]
 unsafe extern "C" fn flecs_flatmap_mask(mut shift: uint32_t) -> uint32_t {
     return (UINT64_MAX >> shift) as uint32_t;
 }
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 #[no_mangle]
 pub static mut FLECS_IDecs_entities_memory_tID_: ecs_entity_t = 0;
 #[no_mangle]
@@ -2699,8 +2618,7 @@ unsafe extern "C" fn flecs_map_memory_get(
 ) -> ecs_size_t {
     let mut result: ecs_size_t = 0 as ecs_size_t;
     if !map.is_null() && (*map).bucket_count > 0 as int32_t {
-        result
-            += (*map).bucket_count * ::core::mem::size_of::<ecs_bucket_t>() as int32_t;
+        result += (*map).bucket_count * ::core::mem::size_of::<ecs_bucket_t>() as int32_t;
         result = (result as ::core::ffi::c_int
             + ((if !map.is_null() {
                 (*map).count() as ecs_size_t
@@ -2717,17 +2635,14 @@ unsafe extern "C" fn flecs_map_memory_get(
     }
     return result;
 }
-unsafe extern "C" fn flecs_hashmap_memory_get(
-    mut name_index: *const ecs_hashmap_t,
-) -> ecs_size_t {
+unsafe extern "C" fn flecs_hashmap_memory_get(mut name_index: *const ecs_hashmap_t) -> ecs_size_t {
     let mut map: *const ecs_map_t = &raw const (*name_index).impl_0;
     let mut result: ecs_size_t = flecs_map_memory_get(map, 0 as ecs_size_t);
     let mut it: ecs_map_iter_t = ecs_map_iter(map);
     while ecs_map_next(&raw mut it) {
-        let mut bucket: *mut ecs_hm_bucket_t = *it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_hm_bucket_t;
+        let mut bucket: *mut ecs_hm_bucket_t = *it.res.offset(1 as ::core::ffi::c_int as isize)
+            as uintptr_t as *mut ::core::ffi::c_void
+            as *mut ecs_hm_bucket_t;
         while !bucket.is_null() {
             result += (*name_index).bucket_size;
             bucket = (*bucket).next as *mut ecs_hm_bucket_t;
@@ -2743,28 +2658,26 @@ unsafe extern "C" fn flecs_sparse_memory_get(
         return 0 as ecs_size_t;
     }
     let mut result: ecs_size_t = 0 as ecs_size_t;
-    result
-        += ecs_vec_size(&raw const (*sparse).dense)
-            * ::core::mem::size_of::<uint64_t>() as int32_t;
-    result
-        += ecs_vec_size(&raw const (*sparse).pages)
-            * ::core::mem::size_of::<ecs_sparse_page_t>() as int32_t;
+    result +=
+        ecs_vec_size(&raw const (*sparse).dense) * ::core::mem::size_of::<uint64_t>() as int32_t;
+    result += ecs_vec_size(&raw const (*sparse).pages)
+        * ::core::mem::size_of::<ecs_sparse_page_t>() as int32_t;
     let mut i: int32_t = 0;
     let mut pages_count: int32_t = ecs_vec_count(&raw const (*sparse).pages);
-    let mut pages: *mut ecs_sparse_page_t = ecs_vec_first(&raw const (*sparse).pages)
-        as *mut ecs_sparse_page_t;
+    let mut pages: *mut ecs_sparse_page_t =
+        ecs_vec_first(&raw const (*sparse).pages) as *mut ecs_sparse_page_t;
     let mut page_count: int32_t = 0 as int32_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < pages_count {
-        let mut page: *mut ecs_sparse_page_t = pages.offset(i as isize)
-            as *mut ecs_sparse_page_t;
+        let mut page: *mut ecs_sparse_page_t = pages.offset(i as isize) as *mut ecs_sparse_page_t;
         if !(*page).sparse.is_null() {
             page_count += 1;
         }
         i += 1;
     }
     result = (result as ::core::ffi::c_int
-        + (page_count * ::core::mem::size_of::<int32_t>() as int32_t
+        + (page_count
+            * ::core::mem::size_of::<int32_t>() as int32_t
             * FLECS_SPARSE_PAGE_SIZE as int32_t) as ::core::ffi::c_int) as ecs_size_t;
     result = (result as ::core::ffi::c_int
         + (page_count * element_size as int32_t * FLECS_SPARSE_PAGE_SIZE as int32_t)
@@ -2788,16 +2701,13 @@ unsafe extern "C" fn flecs_allocator_memory_get(
         i += 1;
     }
     result += flecs_ballocator_memory_get(&raw const (*allocator).chunks);
-    result
-        += flecs_sparse_memory_get(
-            &raw const (*allocator).sizes,
-            ::core::mem::size_of::<ecs_block_allocator_t>() as ecs_size_t,
-        );
+    result += flecs_sparse_memory_get(
+        &raw const (*allocator).sizes,
+        ::core::mem::size_of::<ecs_block_allocator_t>() as ecs_size_t,
+    );
     return result;
 }
-unsafe extern "C" fn flecs_stack_memory_get(
-    mut stack: *const ecs_stack_t,
-) -> ecs_size_t {
+unsafe extern "C" fn flecs_stack_memory_get(mut stack: *const ecs_stack_t) -> ecs_size_t {
     let mut result: ecs_size_t = 0 as ecs_size_t;
     let mut page: *mut ecs_stack_page_t = (*stack).first;
     while !page.is_null() {
@@ -2831,8 +2741,8 @@ unsafe extern "C" fn flecs_identifier_memory_get(
         while i < count {
             if !(*ptr.offset(i as isize)).value.is_null() {
                 result = (result as ::core::ffi::c_int
-                    + (strlen((*ptr.offset(i as isize)).value) as ecs_size_t
-                        + 1 as ecs_size_t) as ::core::ffi::c_int) as ecs_size_t;
+                    + (strlen((*ptr.offset(i as isize)).value) as ecs_size_t + 1 as ecs_size_t)
+                        as ::core::ffi::c_int) as ecs_size_t;
             }
             i += 1;
         }
@@ -2862,8 +2772,8 @@ unsafe extern "C" fn flecs_doc_string_memory_get(
         while i < count {
             if !(*ptr.offset(i as isize)).value.is_null() {
                 result = (result as ::core::ffi::c_int
-                    + (strlen((*ptr.offset(i as isize)).value) as ecs_size_t
-                        + 1 as ecs_size_t) as ::core::ffi::c_int) as ecs_size_t;
+                    + (strlen((*ptr.offset(i as isize)).value) as ecs_size_t + 1 as ecs_size_t)
+                        as ::core::ffi::c_int) as ecs_size_t;
             }
             i += 1;
         }
@@ -2886,14 +2796,15 @@ pub unsafe extern "C" fn ecs_entity_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 184 as ::core::ffi::c_uint,
-                b"ecs_entities_memory_t ecs_entity_memory_get(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"ecs_entities_memory_t ecs_entity_memory_get(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -2906,16 +2817,14 @@ pub unsafe extern "C" fn ecs_entity_memory_get(
         bytes_doc_strings: 0,
     };
     result.alive_count = (*index).alive_count - 1 as int32_t;
-    result.not_alive_count = ecs_vec_count(&raw const (*index).dense)
-        - (*index).alive_count;
+    result.not_alive_count = ecs_vec_count(&raw const (*index).dense) - (*index).alive_count;
     result.bytes_entity_index = (ecs_vec_size(&raw const (*index).dense)
-        * ::core::mem::size_of::<uint64_t>() as int32_t) as ecs_size_t;
-    result.bytes_entity_index
-        += ecs_vec_size(&raw const (*index).pages)
-            * ::core::mem::size_of::<*mut ecs_entity_index_page_t>() as int32_t;
-    let mut pages: *mut *mut ecs_entity_index_page_t = ecs_vec_first(
-        &raw const (*index).pages,
-    ) as *mut *mut ecs_entity_index_page_t;
+        * ::core::mem::size_of::<uint64_t>() as int32_t)
+        as ecs_size_t;
+    result.bytes_entity_index += ecs_vec_size(&raw const (*index).pages)
+        * ::core::mem::size_of::<*mut ecs_entity_index_page_t>() as int32_t;
+    let mut pages: *mut *mut ecs_entity_index_page_t =
+        ecs_vec_first(&raw const (*index).pages) as *mut *mut ecs_entity_index_page_t;
     let mut i: int32_t = 0;
     let mut page_count: int32_t = 0 as int32_t;
     let mut pages_count: int32_t = ecs_vec_count(&raw const (*index).pages);
@@ -2926,22 +2835,18 @@ pub unsafe extern "C" fn ecs_entity_memory_get(
         }
         i += 1;
     }
-    result.bytes_entity_index
-        += page_count * ::core::mem::size_of::<ecs_entity_index_page_t>() as int32_t;
-    result.bytes_entity_index
-        += ecs_vec_size(&raw const (*index).ranges)
-            * ::core::mem::size_of::<*mut ecs_entity_range_t>() as int32_t;
-    let mut ranges: *mut *mut ecs_entity_range_t = ecs_vec_first(
-        &raw const (*index).ranges,
-    ) as *mut *mut ecs_entity_range_t;
+    result.bytes_entity_index +=
+        page_count * ::core::mem::size_of::<ecs_entity_index_page_t>() as int32_t;
+    result.bytes_entity_index += ecs_vec_size(&raw const (*index).ranges)
+        * ::core::mem::size_of::<*mut ecs_entity_range_t>() as int32_t;
+    let mut ranges: *mut *mut ecs_entity_range_t =
+        ecs_vec_first(&raw const (*index).ranges) as *mut *mut ecs_entity_range_t;
     let mut range_count: int32_t = ecs_vec_count(&raw const (*index).ranges);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < range_count {
-        result.bytes_entity_index
-            += ::core::mem::size_of::<ecs_entity_range_t>() as ecs_size_t;
-        result.bytes_entity_index
-            += ecs_vec_size(&raw mut (**ranges.offset(i as isize)).recycled)
-                * ::core::mem::size_of::<uint64_t>() as int32_t;
+        result.bytes_entity_index += ::core::mem::size_of::<ecs_entity_range_t>() as ecs_size_t;
+        result.bytes_entity_index += ecs_vec_size(&raw mut (**ranges.offset(i as isize)).recycled)
+            * ::core::mem::size_of::<uint64_t>() as int32_t;
         i += 1;
     }
     result.bytes_names += flecs_identifier_memory_get(world, EcsName);
@@ -2963,43 +2868,35 @@ pub unsafe extern "C" fn ecs_component_record_memory_get(
     mut result: *mut ecs_component_index_memory_t,
 ) {
     (*result).count += 1;
-    (*result).bytes_component_record
-        += ::core::mem::size_of::<ecs_component_record_t>() as ecs_size_t;
+    (*result).bytes_component_record +=
+        ::core::mem::size_of::<ecs_component_record_t>() as ecs_size_t;
     let mut cache: *const ecs_table_cache_t = &raw const (*cr).cache;
-    (*result).bytes_table_cache
-        += flecs_map_memory_get(&raw const (*cache).index, 0 as ecs_size_t);
-    (*result).bytes_table_cache
-        += ecs_vec_size(&raw const (*cache).records)
-            * ::core::mem::size_of::<ecs_table_cache_elem_t>() as int32_t;
+    (*result).bytes_table_cache += flecs_map_memory_get(&raw const (*cache).index, 0 as ecs_size_t);
+    (*result).bytes_table_cache += ecs_vec_size(&raw const (*cache).records)
+        * ::core::mem::size_of::<ecs_table_cache_elem_t>() as int32_t;
     if !(*cr).str_0.is_null() {
-        (*result).bytes_component_record = ((*result).bytes_component_record
-            as ::core::ffi::c_int
-            + (strlen((*cr).str_0) as ecs_size_t + 1 as ecs_size_t)
-                as ::core::ffi::c_int) as ecs_size_t;
+        (*result).bytes_component_record = ((*result).bytes_component_record as ::core::ffi::c_int
+            + (strlen((*cr).str_0) as ecs_size_t + 1 as ecs_size_t) as ::core::ffi::c_int)
+            as ecs_size_t;
     }
-    (*result).bytes_component_record
-        += (*cr).dont_fragment_with.count
-            * ::core::mem::size_of::<ecs_id_t>() as int32_t;
+    (*result).bytes_component_record +=
+        (*cr).dont_fragment_with.count * ::core::mem::size_of::<ecs_id_t>() as int32_t;
     if !(*cr).sparse.is_null() {
-        (*result).bytes_component_record
-            += ::core::mem::size_of::<ecs_sparse_t>() as ecs_size_t;
+        (*result).bytes_component_record += ::core::mem::size_of::<ecs_sparse_t>() as ecs_size_t;
     }
     if !(*cr).pair.is_null() {
         let mut pair: *mut ecs_pair_record_t = (*cr).pair;
-        (*result).bytes_component_record
-            += ::core::mem::size_of::<ecs_pair_record_t>() as ecs_size_t;
+        (*result).bytes_component_record +=
+            ::core::mem::size_of::<ecs_pair_record_t>() as ecs_size_t;
         if !(*pair).name_index.is_null() {
-            (*result).bytes_name_index
-                += ::core::mem::size_of::<ecs_hashmap_t>() as ecs_size_t;
+            (*result).bytes_name_index += ::core::mem::size_of::<ecs_hashmap_t>() as ecs_size_t;
             (*result).bytes_name_index += flecs_hashmap_memory_get((*pair).name_index);
         }
-        (*result).bytes_ordered_children
-            += ecs_vec_size(&raw mut (*pair).ordered_children)
-                * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
+        (*result).bytes_ordered_children += ecs_vec_size(&raw mut (*pair).ordered_children)
+            * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
         let mut reachable: *const ecs_reachable_cache_t = &raw mut (*pair).reachable;
-        (*result).bytes_reachable_cache
-            += ecs_vec_size(&raw const (*reachable).ids)
-                * ::core::mem::size_of::<ecs_reachable_elem_t>() as int32_t;
+        (*result).bytes_reachable_cache += ecs_vec_size(&raw const (*reachable).ids)
+            * ::core::mem::size_of::<ecs_reachable_elem_t>() as int32_t;
     }
 }
 #[no_mangle]
@@ -3018,7 +2915,8 @@ pub unsafe extern "C" fn ecs_component_index_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
@@ -3039,9 +2937,7 @@ pub unsafe extern "C" fn ecs_component_index_memory_get(
     };
     let mut _i: int32_t = 0 as int32_t;
     while _i < FLECS_HI_ID_RECORD_ID as int32_t {
-        let mut cr: *mut ecs_component_record_t = *(*world)
-            .id_index_lo
-            .offset(_i as isize);
+        let mut cr: *mut ecs_component_record_t = *(*world).id_index_lo.offset(_i as isize);
         if !cr.is_null() {
             ecs_component_record_memory_get(cr, &raw mut result);
         }
@@ -3049,10 +2945,9 @@ pub unsafe extern "C" fn ecs_component_index_memory_get(
     }
     let mut _it: ecs_map_iter_t = ecs_map_iter(&raw const (*world).id_index_hi);
     while ecs_map_next(&raw mut _it) {
-        let mut cr_0: *mut ecs_component_record_t = *_it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
+        let mut cr_0: *mut ecs_component_record_t =
+            *_it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
         ecs_component_record_memory_get(cr_0, &raw mut result);
     }
     return result;
@@ -3071,9 +2966,7 @@ unsafe extern "C" fn flecs_query_cache_match_memory_get(
         return result;
     }
     if !(*match_0)._trs.is_null() {
-        result
-            += field_count
-                * ::core::mem::size_of::<*mut ecs_table_record_t>() as int32_t;
+        result += field_count * ::core::mem::size_of::<*mut ecs_table_record_t>() as int32_t;
     }
     if !(*match_0)._ids.is_null() && (*match_0)._ids != (*query).ids {
         result += field_count * ::core::mem::size_of::<ecs_id_t>() as int32_t;
@@ -3083,9 +2976,8 @@ unsafe extern "C" fn flecs_query_cache_match_memory_get(
     }
     if !(*match_0)._monitor.is_null() {
         result = (result as ::core::ffi::c_int
-            + ((1 as int32_t + field_count)
-                * ::core::mem::size_of::<int32_t>() as int32_t) as ::core::ffi::c_int)
-            as ecs_size_t;
+            + ((1 as int32_t + field_count) * ::core::mem::size_of::<int32_t>() as int32_t)
+                as ::core::ffi::c_int) as ecs_size_t;
     }
     return result;
 }
@@ -3094,114 +2986,90 @@ pub unsafe extern "C" fn ecs_query_memory_get(
     mut query: *const ecs_query_t,
     mut result: *mut ecs_query_memory_t,
 ) {
-    let mut impl_0: *const ecs_query_impl_t = query as uintptr_t
-        as *mut ecs_query_impl_t;
+    let mut impl_0: *const ecs_query_impl_t = query as uintptr_t as *mut ecs_query_impl_t;
     let mut term_count: int32_t = (*query).term_count as int32_t;
     let mut field_count: int32_t = (*query).field_count as int32_t;
     (*result).count += 1;
     (*result).bytes_query += ::core::mem::size_of::<ecs_query_impl_t>() as ecs_size_t;
-    (*result).bytes_terms
-        += term_count * ::core::mem::size_of::<ecs_term_t>() as int32_t;
-    (*result).bytes_terms
-        += term_count * ::core::mem::size_of::<ecs_size_t>() as int32_t;
+    (*result).bytes_terms += term_count * ::core::mem::size_of::<ecs_term_t>() as int32_t;
+    (*result).bytes_terms += term_count * ::core::mem::size_of::<ecs_size_t>() as int32_t;
     (*result).bytes_terms += term_count * ::core::mem::size_of::<ecs_id_t>() as int32_t;
     if !(*impl_0).cr_cache.is_null() {
-        (*result).bytes_misc
-            += field_count
-                * ::core::mem::size_of::<*mut ecs_component_record_t>() as int32_t;
+        (*result).bytes_misc +=
+            field_count * ::core::mem::size_of::<*mut ecs_component_record_t>() as int32_t;
     }
     if !(*impl_0).ops.is_null() {
-        (*result).bytes_plan
-            += (*impl_0).op_count * ::core::mem::size_of::<ecs_query_op_t>() as int32_t;
+        (*result).bytes_plan +=
+            (*impl_0).op_count * ::core::mem::size_of::<ecs_query_op_t>() as int32_t;
     }
     if !(*impl_0).vars.is_null() && (*impl_0).vars != &raw mut flecs_this_array {
-        (*result).bytes_misc
-            += (*impl_0).var_size
-                * (::core::mem::size_of::<ecs_query_var_t>() as int32_t
-                    + ::core::mem::size_of::<*mut ::core::ffi::c_char>() as int32_t);
+        (*result).bytes_misc += (*impl_0).var_size
+            * (::core::mem::size_of::<ecs_query_var_t>() as int32_t
+                + ::core::mem::size_of::<*mut ::core::ffi::c_char>() as int32_t);
     }
     if flecs_name_index_is_init(&raw const (*impl_0).tvar_index) {
-        (*result).bytes_misc
-            += flecs_hashmap_memory_get(&raw const (*impl_0).tvar_index);
+        (*result).bytes_misc += flecs_hashmap_memory_get(&raw const (*impl_0).tvar_index);
     }
     if flecs_name_index_is_init(&raw const (*impl_0).evar_index) {
-        (*result).bytes_misc
-            += flecs_hashmap_memory_get(&raw const (*impl_0).evar_index);
+        (*result).bytes_misc += flecs_hashmap_memory_get(&raw const (*impl_0).evar_index);
     }
     if !(*impl_0).src_vars.is_null() {
-        (*result).bytes_misc
-            += field_count * ::core::mem::size_of::<ecs_var_id_t>() as int32_t;
+        (*result).bytes_misc += field_count * ::core::mem::size_of::<ecs_var_id_t>() as int32_t;
     }
     if !(*impl_0).tokens.is_null() {
         (*result).bytes_misc += (*impl_0).tokens_len;
     }
     if !(*impl_0).monitor.is_null() {
-        (*result).bytes_misc
-            += field_count * ::core::mem::size_of::<int32_t>() as int32_t;
+        (*result).bytes_misc += field_count * ::core::mem::size_of::<int32_t>() as int32_t;
     }
     if !(*impl_0).cache.is_null() {
-        let mut cache: *mut ecs_query_cache_t = (*impl_0).cache
-            as *mut ecs_query_cache_t;
+        let mut cache: *mut ecs_query_cache_t = (*impl_0).cache as *mut ecs_query_cache_t;
         (*result).cached_count += 1;
-        (*result).bytes_cache
-            += ::core::mem::size_of::<ecs_query_cache_t>() as ecs_size_t;
-        (*result).bytes_cache
-            += flecs_map_memory_get(
-                &raw mut (*cache).tables,
-                ::core::mem::size_of::<ecs_query_cache_table_t>() as ecs_size_t,
-            );
-        (*result).bytes_group_by
-            += flecs_map_memory_get(&raw mut (*cache).groups, 0 as ecs_size_t);
+        (*result).bytes_cache += ::core::mem::size_of::<ecs_query_cache_t>() as ecs_size_t;
+        (*result).bytes_cache += flecs_map_memory_get(
+            &raw mut (*cache).tables,
+            ::core::mem::size_of::<ecs_query_cache_table_t>() as ecs_size_t,
+        );
+        (*result).bytes_group_by += flecs_map_memory_get(&raw mut (*cache).groups, 0 as ecs_size_t);
         let mut git: ecs_map_iter_t = ecs_map_iter(&raw mut (*cache).groups);
         while ecs_map_next(&raw mut git) {
             if *git.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
                 as *mut ::core::ffi::c_void
                 != &raw mut (*cache).default_group as *mut ::core::ffi::c_void
             {
-                (*result).bytes_group_by
-                    += ::core::mem::size_of::<ecs_query_cache_group_t>() as ecs_size_t;
+                (*result).bytes_group_by +=
+                    ::core::mem::size_of::<ecs_query_cache_group_t>() as ecs_size_t;
             }
         }
         let mut cache_elem_size: ecs_size_t = flecs_query_cache_elem_size(cache);
         let mut cur: *mut ecs_query_cache_group_t = (*cache).first_group;
         while !cur.is_null() {
-            (*result).bytes_cache
-                += ecs_vec_size(&raw mut (*cur).tables) * cache_elem_size as int32_t;
+            (*result).bytes_cache +=
+                ecs_vec_size(&raw mut (*cur).tables) * cache_elem_size as int32_t;
             let mut j: int32_t = 0;
             let mut group_table_count: int32_t = ecs_vec_count(&raw mut (*cur).tables);
             j = 0 as ::core::ffi::c_int as int32_t;
             while j < group_table_count {
-                let mut match_0: *mut ecs_query_cache_match_t = ecs_vec_get(
-                    &raw mut (*cur).tables,
-                    cache_elem_size,
-                    j,
-                ) as *mut ecs_query_cache_match_t;
-                (*result).bytes_cache
-                    += flecs_query_cache_match_memory_get(cache, match_0);
+                let mut match_0: *mut ecs_query_cache_match_t =
+                    ecs_vec_get(&raw mut (*cur).tables, cache_elem_size, j)
+                        as *mut ecs_query_cache_match_t;
+                (*result).bytes_cache += flecs_query_cache_match_memory_get(cache, match_0);
                 if !flecs_query_cache_is_trivial(cache) {
-                    let mut wildcard_matches: *mut ecs_vec_t = (*match_0)
-                        .wildcard_matches;
+                    let mut wildcard_matches: *mut ecs_vec_t = (*match_0).wildcard_matches;
                     if !wildcard_matches.is_null() {
-                        (*result).bytes_cache
-                            += ::core::mem::size_of::<ecs_vec_t>() as ecs_size_t;
-                        (*result).bytes_cache
-                            += ecs_vec_size(wildcard_matches)
-                                * ::core::mem::size_of::<ecs_query_cache_match_t>()
-                                    as int32_t;
-                        let mut elems: *mut ecs_query_cache_match_t = ecs_vec_first(
-                            wildcard_matches,
-                        ) as *mut ecs_query_cache_match_t;
+                        (*result).bytes_cache += ::core::mem::size_of::<ecs_vec_t>() as ecs_size_t;
+                        (*result).bytes_cache += ecs_vec_size(wildcard_matches)
+                            * ::core::mem::size_of::<ecs_query_cache_match_t>() as int32_t;
+                        let mut elems: *mut ecs_query_cache_match_t =
+                            ecs_vec_first(wildcard_matches) as *mut ecs_query_cache_match_t;
                         let mut w: int32_t = 0;
-                        let mut wildcard_count: int32_t = ecs_vec_count(
-                            wildcard_matches,
-                        );
+                        let mut wildcard_count: int32_t = ecs_vec_count(wildcard_matches);
                         w = 0 as ::core::ffi::c_int as int32_t;
                         while w < wildcard_count {
-                            (*result).bytes_cache
-                                += flecs_query_cache_match_memory_get(
-                                    cache,
-                                    elems.offset(w as isize) as *mut ecs_query_cache_match_t,
-                                );
+                            (*result).bytes_cache += flecs_query_cache_match_memory_get(
+                                cache,
+                                elems.offset(w as isize) as *mut ecs_query_cache_match_t,
+                            );
                             w += 1;
                         }
                     }
@@ -3210,9 +3078,8 @@ pub unsafe extern "C" fn ecs_query_memory_get(
             }
             cur = (*cur).next;
         }
-        (*result).bytes_order_by
-            += ecs_vec_size(&raw mut (*cache).table_slices)
-                * ::core::mem::size_of::<ecs_table_range_t>() as int32_t;
+        (*result).bytes_order_by += ecs_vec_size(&raw mut (*cache).table_slices)
+            * ::core::mem::size_of::<ecs_table_range_t>() as int32_t;
         if !(*cache).sources.is_null() {
             (*result).bytes_cache = ((*result).bytes_cache as ::core::ffi::c_int
                 + ((*(*cache).query).field_count as ecs_size_t
@@ -3225,21 +3092,15 @@ pub unsafe extern "C" fn ecs_query_memory_get(
                     * ::core::mem::size_of::<int8_t>() as ecs_size_t)
                     as ::core::ffi::c_int) as ecs_size_t;
         }
-        (*result).bytes_cache
-            += flecs_ballocator_memory_get(&raw mut (*cache).allocators.pointers);
-        (*result).bytes_cache
-            += flecs_ballocator_memory_get(&raw mut (*cache).allocators.ids);
-        (*result).bytes_cache
-            += flecs_ballocator_memory_get(&raw mut (*cache).allocators.monitors);
-        (*result).bytes_cache
-            += flecs_ballocator_memory_get(&raw mut (*cache).allocators.columns);
+        (*result).bytes_cache += flecs_ballocator_memory_get(&raw mut (*cache).allocators.pointers);
+        (*result).bytes_cache += flecs_ballocator_memory_get(&raw mut (*cache).allocators.ids);
+        (*result).bytes_cache += flecs_ballocator_memory_get(&raw mut (*cache).allocators.monitors);
+        (*result).bytes_cache += flecs_ballocator_memory_get(&raw mut (*cache).allocators.columns);
         ecs_query_memory_get((*cache).query, result);
         (*result).count -= 1;
     }
 }
-unsafe extern "C" fn flecs_query_total_memory_get(
-    mut query: *const ecs_query_t,
-) -> ecs_size_t {
+unsafe extern "C" fn flecs_query_total_memory_get(mut query: *const ecs_query_t) -> ecs_size_t {
     let mut memory: ecs_query_memory_t = ecs_query_memory_t {
         count: 0 as int32_t,
         cached_count: 0,
@@ -3278,14 +3139,15 @@ pub unsafe extern "C" fn ecs_queries_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 496 as ::core::ffi::c_uint,
-                b"ecs_query_memory_t ecs_queries_memory_get(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"ecs_query_memory_t ecs_queries_memory_get(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3314,43 +3176,44 @@ pub unsafe extern "C" fn ecs_queries_memory_get(
         ) as *mut EcsPoly;
         let mut _i: int32_t = 0 as int32_t;
         while _i < _it.count {
-            let mut query: *mut ecs_query_t = (*queries.offset(_i as isize)).poly
-                as *mut ecs_query_t;
+            let mut query: *mut ecs_query_t =
+                (*queries.offset(_i as isize)).poly as *mut ecs_query_t;
             if !query.is_null() {
                 if query.is_null() {
                     ecs_assert_log_(
                         2 as int32_t,
                         b"query != NULL\0" as *const u8 as *const ::core::ffi::c_char,
-                        b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         502 as int32_t,
                         ::core::ptr::null::<::core::ffi::c_char>(),
                     );
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_0: {
-                    if !query.is_null() {} else {
+                    if !query.is_null() {
+                    } else {
                         __assert_fail(
-                            b"query != ((void*)0)\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"query != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                             502 as ::core::ffi::c_uint,
                             b"ecs_query_memory_t ecs_queries_memory_get(const ecs_world_t *)\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                         );
                     }
                 };
                 let mut hdr: *const ecs_header_t = query as *const ecs_header_t;
-                let mut type_name: *const ::core::ffi::c_char = (*(*hdr).mixins)
-                    .type_name;
+                let mut type_name: *const ::core::ffi::c_char = (*(*hdr).mixins).type_name;
                 if !((*hdr).type_0 == 0x65637375 as int32_t) {
                     ecs_assert_log_(
                         2 as int32_t,
                         b"hdr->type == ecs_query_t_magic\0" as *const u8
                             as *const ::core::ffi::c_char,
-                        b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
+                            as *const ::core::ffi::c_char,
                         502 as int32_t,
                         b"%s\0" as *const u8 as *const ::core::ffi::c_char,
                         type_name,
@@ -3358,40 +3221,44 @@ pub unsafe extern "C" fn ecs_queries_memory_get(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_1: {
-                    if (*hdr).type_0 == 0x65637375 as int32_t {} else {
+                    if (*hdr).type_0 == 0x65637375 as int32_t {
+                    } else {
                         __assert_fail(
                             b"hdr->type == (0x65637375)\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                             502 as ::core::ffi::c_uint,
                             b"ecs_query_memory_t ecs_queries_memory_get(const ecs_world_t *)\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                         );
                     }
                 };
                 if !((*query).entity != 0 as ecs_entity_t) {
                     ecs_assert_log_(
                         7 as int32_t,
-                        b"query->entity != 0\0" as *const u8
+                        b"query->entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
+                        b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                             as *const ::core::ffi::c_char,
-                        b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0"
-                            as *const u8 as *const ::core::ffi::c_char,
                         502 as int32_t,
                         ::core::ptr::null::<::core::ffi::c_char>(),
                     );
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_2: {
-                    if (*query).entity != 0 as ecs_entity_t {} else {
+                    if (*query).entity != 0 as ecs_entity_t {
+                    } else {
                         __assert_fail(
-                            b"query->entity != 0\0" as *const u8
-                                as *const ::core::ffi::c_char,
+                            b"query->entity != 0\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                             502 as ::core::ffi::c_uint,
                             b"ecs_query_memory_t ecs_queries_memory_get(const ecs_world_t *)\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                         );
                     }
                 };
@@ -3440,8 +3307,8 @@ unsafe extern "C" fn flecs_component_memory_get_sparse(
                 ::core::mem::size_of::<ecs_type_t>() as ecs_size_t,
                 i,
             ) as *mut ecs_type_t;
-            (*result).bytes_sparse_components
-                += (*type_0).count * ::core::mem::size_of::<ecs_id_t>() as int32_t;
+            (*result).bytes_sparse_components +=
+                (*type_0).count * ::core::mem::size_of::<ecs_id_t>() as int32_t;
             i += 1;
         }
     }
@@ -3457,8 +3324,7 @@ pub unsafe extern "C" fn ecs_table_component_memory_get(
     let mut col: int32_t = 0;
     col = 0 as ::core::ffi::c_int as int32_t;
     while col < (*table).column_count as int32_t {
-        let mut column: *mut ecs_column_t = columns.offset(col as isize)
-            as *mut ecs_column_t;
+        let mut column: *mut ecs_column_t = columns.offset(col as isize) as *mut ecs_column_t;
         let mut component_size: ecs_size_t = (*(*column).ti).size;
         let mut used: ecs_size_t = count as ecs_size_t * component_size;
         let mut allocated: ecs_size_t = size as ecs_size_t * component_size;
@@ -3467,18 +3333,19 @@ pub unsafe extern "C" fn ecs_table_component_memory_get(
         col += 1;
     }
     (*result).instances = ((*result).instances as ::core::ffi::c_int
-        + (count * (*table).column_count as int32_t) as ::core::ffi::c_int) as int32_t;
-    if !(*table)._.is_null() && (*(*table)._).bs_count as ::core::ffi::c_int != 0 {
+        + (count * (*table).column_count as int32_t) as ::core::ffi::c_int)
+        as int32_t;
+    if !(*table).__0.is_null() && (*(*table).__0).bs_count as ::core::ffi::c_int != 0 {
         let mut i: int32_t = 0;
-        let mut bs_count: int32_t = (*(*table)._).bs_count as int32_t;
-        (*result).bytes_toggle_bitsets
-            += bs_count * ::core::mem::size_of::<ecs_bitset_t>() as int32_t;
+        let mut bs_count: int32_t = (*(*table).__0).bs_count as int32_t;
+        (*result).bytes_toggle_bitsets +=
+            bs_count * ::core::mem::size_of::<ecs_bitset_t>() as int32_t;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < bs_count {
-            (*result).bytes_toggle_bitsets = ((*result).bytes_toggle_bitsets
-                as ::core::ffi::c_int
-                + ((*(*(*table)._).bs_columns.offset(i as isize)).size / 8 as ecs_size_t)
-                    as ::core::ffi::c_int) as ecs_size_t;
+            (*result).bytes_toggle_bitsets = ((*result).bytes_toggle_bitsets as ::core::ffi::c_int
+                + ((*(*(*table).__0).bs_columns.offset(i as isize)).size / 8 as ecs_size_t)
+                    as ::core::ffi::c_int)
+                as ecs_size_t;
             i += 1;
         }
     }
@@ -3499,7 +3366,8 @@ pub unsafe extern "C" fn ecs_component_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
@@ -3521,17 +3389,12 @@ pub unsafe extern "C" fn ecs_component_memory_get(
     let mut table_count: int32_t = flecs_sparse_count(&raw const (*world).store.tables);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < table_count {
-        ecs_table_component_memory_get(
-            flecs_table_memory_table_get(world, i),
-            &raw mut result,
-        );
+        ecs_table_component_memory_get(flecs_table_memory_table_get(world, i), &raw mut result);
         i += 1;
     }
     let mut _i: int32_t = 0 as int32_t;
     while _i < FLECS_HI_ID_RECORD_ID as int32_t {
-        let mut cr: *mut ecs_component_record_t = *(*world)
-            .id_index_lo
-            .offset(_i as isize);
+        let mut cr: *mut ecs_component_record_t = *(*world).id_index_lo.offset(_i as isize);
         if !cr.is_null() {
             flecs_component_memory_get_sparse(cr, &raw mut result);
         }
@@ -3539,10 +3402,9 @@ pub unsafe extern "C" fn ecs_component_memory_get(
     }
     let mut _it: ecs_map_iter_t = ecs_map_iter(&raw const (*world).id_index_hi);
     while ecs_map_next(&raw mut _it) {
-        let mut cr_0: *mut ecs_component_record_t = *_it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
+        let mut cr_0: *mut ecs_component_record_t =
+            *_it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_component_record_t;
         flecs_component_memory_get_sparse(cr_0, &raw mut result);
     }
     return result;
@@ -3553,9 +3415,8 @@ unsafe extern "C" fn flecs_table_graph_edges_memory_get(
     mut result: *mut ecs_table_memory_t,
 ) {
     if !incoming.is_null() {
-        (*result).bytes_edges
-            += ecs_vec_size(incoming)
-                * ::core::mem::size_of::<ecs_graph_incoming_t>() as int32_t;
+        (*result).bytes_edges +=
+            ecs_vec_size(incoming) * ::core::mem::size_of::<ecs_graph_incoming_t>() as int32_t;
     }
     if (*edges).data.is_null() {
         return;
@@ -3566,17 +3427,14 @@ unsafe extern "C" fn flecs_table_graph_edges_memory_get(
     } else {
         0 as int32_t
     };
-    (*result).bytes_edges
-        += size * ::core::mem::size_of::<ecs_graph_edge_t>() as int32_t;
+    (*result).bytes_edges += size * ::core::mem::size_of::<ecs_graph_edge_t>() as int32_t;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < size {
         let mut diff: *const ecs_table_diff_t = (*(*edges).data.offset(i as isize)).diff;
         if !diff.is_null() {
-            (*result).bytes_edges
-                += ::core::mem::size_of::<ecs_table_diff_t>() as ecs_size_t;
-            (*result).bytes_edges
-                += ((*diff).added.count + (*diff).removed.count)
-                    * ::core::mem::size_of::<ecs_id_t>() as int32_t;
+            (*result).bytes_edges += ::core::mem::size_of::<ecs_table_diff_t>() as ecs_size_t;
+            (*result).bytes_edges += ((*diff).added.count + (*diff).removed.count)
+                * ::core::mem::size_of::<ecs_id_t>() as int32_t;
         }
         i += 1;
     }
@@ -3598,7 +3456,8 @@ pub unsafe extern "C" fn ecs_table_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !table.is_null() {} else {
+        if !table.is_null() {
+        } else {
             __assert_fail(
                 b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
@@ -3619,46 +3478,40 @@ pub unsafe extern "C" fn ecs_table_memory_get(
         (*result).empty_count += 1;
     }
     (*result).bytes_type += type_count * ::core::mem::size_of::<ecs_id_t>() as int32_t;
-    (*result).bytes_entities
-        += entity_size * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
+    (*result).bytes_entities += entity_size * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
     if !(*table).data.overrides.is_null() {
         (*result).bytes_overrides += (*(*table).data.overrides).size;
     }
-    (*result).bytes_type
-        += column_count * ::core::mem::size_of::<ecs_column_t>() as int32_t;
-    if !(*table)._.is_null() {
+    (*result).bytes_type += column_count * ::core::mem::size_of::<ecs_column_t>() as int32_t;
+    if !(*table).__0.is_null() {
         (*result).bytes_table += ::core::mem::size_of::<ecs_table__t>() as ecs_size_t;
         (*result).bytes_type = ((*result).bytes_type as ::core::ffi::c_int
-            + ((*(*table)._).record_count as ecs_size_t
+            + ((*(*table).__0).record_count as ecs_size_t
                 * ::core::mem::size_of::<ecs_table_record_t>() as ecs_size_t)
                 as ::core::ffi::c_int) as ecs_size_t;
     }
     if !(*table).column_map.is_null() {
-        (*result).bytes_column_map
-            += (type_count + column_count)
-                * ::core::mem::size_of::<int16_t>() as int32_t;
+        (*result).bytes_column_map +=
+            (type_count + column_count) * ::core::mem::size_of::<int16_t>() as int32_t;
     }
     if !(*table).component_map.is_null()
         && (*table).component_map
-            != &raw const flecs_table_empty_component_map as *const int16_t
-                as *mut int16_t
+            != &raw const flecs_table_empty_component_map as *const int16_t as *mut int16_t
     {
-        (*result).bytes_component_map = ((*result).bytes_component_map
-            as ::core::ffi::c_int
+        (*result).bytes_component_map = ((*result).bytes_component_map as ::core::ffi::c_int
             + (FLECS_HI_COMPONENT_ID as ecs_size_t
-                * ::core::mem::size_of::<int16_t>() as ecs_size_t) as ::core::ffi::c_int)
-            as ecs_size_t;
+                * ::core::mem::size_of::<int16_t>() as ecs_size_t)
+                as ::core::ffi::c_int) as ecs_size_t;
     }
     if !(*table).dirty_state.is_null() {
         (*result).bytes_dirty_state = ((*result).bytes_dirty_state as ::core::ffi::c_int
-            + ((column_count + 1 as int32_t)
-                * ::core::mem::size_of::<int32_t>() as int32_t) as ::core::ffi::c_int)
-            as ecs_size_t;
+            + ((column_count + 1 as int32_t) * ::core::mem::size_of::<int32_t>() as int32_t)
+                as ::core::ffi::c_int) as ecs_size_t;
     }
     flecs_table_graph_edges_memory_get(
         &raw const (*table).node.add,
-        if !(*table)._.is_null() {
-            (&raw mut (*(*table)._).incoming as *mut ecs_vec_t)
+        if !(*table).__0.is_null() {
+            (&raw mut (*(*table).__0).incoming as *mut ecs_vec_t)
                 .offset(0 as ::core::ffi::c_int as isize) as *mut ecs_vec_t
         } else {
             ::core::ptr::null_mut::<ecs_vec_t>()
@@ -3667,8 +3520,8 @@ pub unsafe extern "C" fn ecs_table_memory_get(
     );
     flecs_table_graph_edges_memory_get(
         &raw const (*table).node.remove,
-        if !(*table)._.is_null() {
-            (&raw mut (*(*table)._).incoming as *mut ecs_vec_t)
+        if !(*table).__0.is_null() {
+            (&raw mut (*(*table).__0).incoming as *mut ecs_vec_t)
                 .offset(1 as ::core::ffi::c_int as isize) as *mut ecs_vec_t
         } else {
             ::core::ptr::null_mut::<ecs_vec_t>()
@@ -3692,14 +3545,15 @@ pub unsafe extern "C" fn ecs_tables_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 691 as ::core::ffi::c_uint,
-                b"ecs_table_memory_t ecs_tables_memory_get(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"ecs_table_memory_t ecs_tables_memory_get(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -3720,11 +3574,8 @@ pub unsafe extern "C" fn ecs_tables_memory_get(
     let mut i: int32_t = 0;
     let mut count: int32_t = flecs_sparse_count(tables);
     result.count = count;
-    result.bytes_table
-        += flecs_sparse_memory_get(
-            tables,
-            ::core::mem::size_of::<ecs_table_t>() as ecs_size_t,
-        );
+    result.bytes_table +=
+        flecs_sparse_memory_get(tables, ::core::mem::size_of::<ecs_table_t>() as ecs_size_t);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         ecs_table_memory_get(flecs_table_memory_table_get(world, i), &raw mut result);
@@ -3757,11 +3608,12 @@ pub unsafe extern "C" fn ecs_table_histogram_get(
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label: {
-            if !table.is_null() {} else {
+            if !table.is_null() {
+            } else {
                 __assert_fail(
                     b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                    b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0"
-                        as *const u8 as *const ::core::ffi::c_char,
+                    b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
+                        as *const ::core::ffi::c_char,
                     720 as ::core::ffi::c_uint,
                     b"ecs_table_histogram_t ecs_table_histogram_get(const ecs_world_t *)\0"
                         as *const u8 as *const ::core::ffi::c_char,
@@ -3778,8 +3630,7 @@ pub unsafe extern "C" fn ecs_table_histogram_get(
             let mut bucket_min: int32_t = 2 as int32_t;
             let mut bucket_max: int32_t = 3 as int32_t;
             while bucket_max < entity_count
-                && bucket_index
-                    < ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT as int32_t - 2 as int32_t
+                && bucket_index < ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT as int32_t - 2 as int32_t
             {
                 bucket_index += 1;
                 bucket_min = bucket_max + 1 as int32_t;
@@ -3787,9 +3638,8 @@ pub unsafe extern "C" fn ecs_table_histogram_get(
             }
             result.entity_counts[bucket_index as usize] += 1;
         } else {
-            result
-                .entity_counts[(ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT
-                - 1 as ::core::ffi::c_int) as usize] += 1;
+            result.entity_counts
+                [(ECS_TABLE_MEMORY_HISTOGRAM_BUCKET_COUNT - 1 as ::core::ffi::c_int) as usize] += 1;
         }
         i += 1;
     }
@@ -3801,8 +3651,7 @@ unsafe extern "C" fn flecs_event_id_record_memory_get(
     if eir.is_null() {
         return 0 as ecs_size_t;
     }
-    let mut result: ecs_size_t = ::core::mem::size_of::<ecs_event_id_record_t>()
-        as ecs_size_t;
+    let mut result: ecs_size_t = ::core::mem::size_of::<ecs_event_id_record_t>() as ecs_size_t;
     result += flecs_map_memory_get(&raw const (*eir).self_0, 0 as ecs_size_t);
     result += flecs_map_memory_get(&raw const (*eir).self_up, 0 as ecs_size_t);
     result += flecs_map_memory_get(&raw const (*eir).up, 0 as ecs_size_t);
@@ -3811,31 +3660,24 @@ unsafe extern "C" fn flecs_event_id_record_memory_get(
 unsafe extern "C" fn flecs_event_record_memory_get(
     mut er: *const ecs_event_record_t,
 ) -> ecs_size_t {
-    let mut result: ecs_size_t = flecs_map_memory_get(
-        &raw const (*er).event_ids,
-        0 as ecs_size_t,
-    );
+    let mut result: ecs_size_t = flecs_map_memory_get(&raw const (*er).event_ids, 0 as ecs_size_t);
     let mut mit: ecs_map_iter_t = ecs_map_iter(&raw const (*er).event_ids);
     while ecs_map_next(&raw mut mit) {
-        result
-            += flecs_event_id_record_memory_get(
-                *mit.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-                    as *mut ::core::ffi::c_void as *const ecs_event_id_record_t,
-            );
+        result +=
+            flecs_event_id_record_memory_get(*mit.res.offset(1 as ::core::ffi::c_int as isize)
+                as uintptr_t
+                as *mut ::core::ffi::c_void
+                as *const ecs_event_id_record_t);
     }
     result += flecs_event_id_record_memory_get((*er).any);
     result += flecs_event_id_record_memory_get((*er).wildcard);
     result += flecs_event_id_record_memory_get((*er).wildcard_pair);
     return result;
 }
-unsafe extern "C" fn flecs_observer_memory_get(
-    mut o: *const ecs_observer_impl_t,
-) -> ecs_size_t {
-    let mut result: ecs_size_t = ::core::mem::size_of::<ecs_observer_impl_t>()
-        as ecs_size_t;
-    result
-        += ecs_vec_size(&raw const (*o).children)
-            * ::core::mem::size_of::<*mut ::core::ffi::c_void>() as int32_t;
+unsafe extern "C" fn flecs_observer_memory_get(mut o: *const ecs_observer_impl_t) -> ecs_size_t {
+    let mut result: ecs_size_t = ::core::mem::size_of::<ecs_observer_impl_t>() as ecs_size_t;
+    result += ecs_vec_size(&raw const (*o).children)
+        * ::core::mem::size_of::<*mut ::core::ffi::c_void>() as int32_t;
     if (*o).flags & EcsObserverIsMulti as ecs_flags32_t != 0 {
         result += ::core::mem::size_of::<int32_t>() as ecs_size_t;
     }
@@ -3845,9 +3687,8 @@ unsafe extern "C" fn flecs_observer_memory_get(
     if !(*o).not_query.is_null() {
         result += flecs_query_total_memory_get((*o).not_query);
     }
-    let mut children: *mut *mut ecs_observer_impl_t = ecs_vec_first(
-        &raw const (*o).children,
-    ) as *mut *mut ecs_observer_impl_t;
+    let mut children: *mut *mut ecs_observer_impl_t =
+        ecs_vec_first(&raw const (*o).children) as *mut *mut ecs_observer_impl_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw const (*o).children);
     i = 0 as ::core::ffi::c_int as int32_t;
@@ -3857,16 +3698,12 @@ unsafe extern "C" fn flecs_observer_memory_get(
     }
     return result;
 }
-unsafe extern "C" fn flecs_observers_memory_get(
-    mut world: *const ecs_world_t,
-) -> ecs_size_t {
-    let mut result: ecs_size_t = ecs_vec_size(
-        &raw const (*world).observable.global_observers,
-    ) as ecs_size_t * ::core::mem::size_of::<*mut ecs_observer_t>() as ecs_size_t;
+unsafe extern "C" fn flecs_observers_memory_get(mut world: *const ecs_world_t) -> ecs_size_t {
+    let mut result: ecs_size_t = ecs_vec_size(&raw const (*world).observable.global_observers)
+        as ecs_size_t
+        * ::core::mem::size_of::<*mut ecs_observer_t>() as ecs_size_t;
     let mut i: int32_t = 0;
-    let mut count: int32_t = ecs_vec_count(
-        &raw const (*world).observable.global_observers,
-    );
+    let mut count: int32_t = ecs_vec_count(&raw const (*world).observable.global_observers);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
         let mut o: *mut ecs_observer_t = *(ecs_vec_get(
@@ -3893,8 +3730,8 @@ unsafe extern "C" fn flecs_observers_memory_get(
         count = it.count;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < count {
-            let mut o_0: *mut ecs_observer_impl_t = (*p.offset(i as isize)).poly
-                as *mut ecs_observer_impl_t;
+            let mut o_0: *mut ecs_observer_impl_t =
+                (*p.offset(i as isize)).poly as *mut ecs_observer_impl_t;
             if !o_0.is_null() {
                 result += flecs_observer_memory_get(o_0);
             }
@@ -3903,9 +3740,7 @@ unsafe extern "C" fn flecs_observers_memory_get(
     }
     return result;
 }
-unsafe extern "C" fn flecs_observer_index_memory_get(
-    mut world: *const ecs_world_t,
-) -> ecs_size_t {
+unsafe extern "C" fn flecs_observer_index_memory_get(mut world: *const ecs_world_t) -> ecs_size_t {
     let mut o: *const ecs_observable_t = &raw const (*world).observable;
     let mut result: ecs_size_t = 0 as ecs_size_t;
     result += flecs_event_record_memory_get(&raw const (*o).on_add);
@@ -3915,11 +3750,10 @@ unsafe extern "C" fn flecs_observer_index_memory_get(
     result += flecs_event_record_memory_get(&raw const (*o).on_table_create);
     result += flecs_event_record_memory_get(&raw const (*o).on_table_delete);
     let mut events: *const ecs_sparse_t = &raw const (*o).events;
-    result
-        += flecs_sparse_memory_get(
-            events,
-            ::core::mem::size_of::<ecs_event_record_t>() as ecs_size_t,
-        );
+    result += flecs_sparse_memory_get(
+        events,
+        ::core::mem::size_of::<ecs_event_record_t>() as ecs_size_t,
+    );
     let mut i: int32_t = 0;
     let mut count: int32_t = flecs_sparse_count(events);
     i = 0 as ::core::ffi::c_int as int32_t;
@@ -3950,20 +3784,17 @@ unsafe extern "C" fn flecs_system_memory_get(
             ::core::mem::size_of::<EcsPoly>() as size_t,
             0 as int8_t,
         ) as *mut EcsPoly;
-        (*result).bytes_systems
-            += it.count * ::core::mem::size_of::<ecs_system_t>() as int32_t;
+        (*result).bytes_systems += it.count * ::core::mem::size_of::<ecs_system_t>() as int32_t;
         let mut i: int32_t = 0;
         let mut count: int32_t = it.count;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < count {
-            let mut s: *mut ecs_system_t = (*p.offset(i as isize)).poly
-                as *mut ecs_system_t;
+            let mut s: *mut ecs_system_t = (*p.offset(i as isize)).poly as *mut ecs_system_t;
             if !s.is_null() {
                 if !(*s).name.is_null() {
-                    (*result).bytes_systems = ((*result).bytes_systems
-                        as ::core::ffi::c_int
-                        + (strlen((*s).name) as ecs_size_t + 1 as ecs_size_t)
-                            as ::core::ffi::c_int) as ecs_size_t;
+                    (*result).bytes_systems = ((*result).bytes_systems as ::core::ffi::c_int
+                        + (strlen((*s).name) as ecs_size_t + 1 as ecs_size_t) as ::core::ffi::c_int)
+                        as ecs_size_t;
                 }
             }
             i += 1;
@@ -3981,20 +3812,18 @@ unsafe extern "C" fn flecs_pipeline_memory_get(
             ::core::mem::size_of::<EcsPipeline>() as size_t,
             0 as int8_t,
         ) as *mut EcsPipeline;
-        (*result).bytes_pipelines
-            += it.count * ::core::mem::size_of::<ecs_pipeline_state_t>() as int32_t;
+        (*result).bytes_pipelines +=
+            it.count * ::core::mem::size_of::<ecs_pipeline_state_t>() as int32_t;
         let mut i: int32_t = 0;
         let mut count: int32_t = it.count;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < count {
             let mut ps: *mut ecs_pipeline_state_t = (*p.offset(i as isize)).state;
             if !ps.is_null() {
-                (*result).bytes_pipelines
-                    += ecs_vec_size(&raw mut (*ps).ops)
-                        * ::core::mem::size_of::<ecs_pipeline_op_t>() as int32_t;
-                (*result).bytes_pipelines
-                    += ecs_vec_size(&raw mut (*ps).systems)
-                        * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
+                (*result).bytes_pipelines += ecs_vec_size(&raw mut (*ps).ops)
+                    * ::core::mem::size_of::<ecs_pipeline_op_t>() as int32_t;
+                (*result).bytes_pipelines += ecs_vec_size(&raw mut (*ps).systems)
+                    * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
             }
             i += 1;
         }
@@ -4015,25 +3844,20 @@ unsafe extern "C" fn flecs_reflection_memory_get(
         let mut count: int32_t = it.count;
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < count {
-            (*result).bytes_reflection
-                += ecs_vec_size(&raw mut (*s.offset(i as isize)).members)
-                    * ::core::mem::size_of::<ecs_member_t>() as int32_t;
+            (*result).bytes_reflection += ecs_vec_size(&raw mut (*s.offset(i as isize)).members)
+                * ::core::mem::size_of::<ecs_member_t>() as int32_t;
             let mut m: int32_t = 0;
-            let mut mcount: int32_t = ecs_vec_count(
-                &raw mut (*s.offset(i as isize)).members,
-            );
-            let mut members: *mut ecs_member_t = ecs_vec_first(
-                &raw mut (*s.offset(i as isize)).members,
-            ) as *mut ecs_member_t;
+            let mut mcount: int32_t = ecs_vec_count(&raw mut (*s.offset(i as isize)).members);
+            let mut members: *mut ecs_member_t =
+                ecs_vec_first(&raw mut (*s.offset(i as isize)).members) as *mut ecs_member_t;
             m = 0 as ::core::ffi::c_int as int32_t;
             while m < mcount {
-                let mut member: *mut ecs_member_t = members.offset(m as isize)
-                    as *mut ecs_member_t;
+                let mut member: *mut ecs_member_t = members.offset(m as isize) as *mut ecs_member_t;
                 if !(*member).name.is_null() {
-                    (*result).bytes_reflection = ((*result).bytes_reflection
-                        as ::core::ffi::c_int
+                    (*result).bytes_reflection = ((*result).bytes_reflection as ::core::ffi::c_int
                         + (strlen((*member).name) as ecs_size_t + 1 as ecs_size_t)
-                            as ::core::ffi::c_int) as ecs_size_t;
+                            as ::core::ffi::c_int)
+                        as ecs_size_t;
                 }
                 m += 1;
             }
@@ -4052,39 +3876,33 @@ unsafe extern "C" fn flecs_reflection_memory_get(
         i_0 = 0 as ::core::ffi::c_int as int32_t;
         while i_0 < count_0 {
             if !(*c.offset(i_0 as isize)).constants.is_null() {
-                (*result).bytes_reflection
-                    += ::core::mem::size_of::<ecs_map_t>() as ecs_size_t;
-                (*result).bytes_reflection
-                    += flecs_map_memory_get(
-                        (*c.offset(i_0 as isize)).constants,
-                        ::core::mem::size_of::<ecs_enum_constant_t>() as ecs_size_t,
-                    );
-                (*result).bytes_reflection
-                    += ecs_vec_size(&raw mut (*c.offset(i_0 as isize)).ordered_constants)
-                        * ::core::mem::size_of::<ecs_enum_constant_t>() as int32_t;
-                let mut mit: ecs_map_iter_t = ecs_map_iter(
+                (*result).bytes_reflection += ::core::mem::size_of::<ecs_map_t>() as ecs_size_t;
+                (*result).bytes_reflection += flecs_map_memory_get(
                     (*c.offset(i_0 as isize)).constants,
+                    ::core::mem::size_of::<ecs_enum_constant_t>() as ecs_size_t,
                 );
+                (*result).bytes_reflection +=
+                    ecs_vec_size(&raw mut (*c.offset(i_0 as isize)).ordered_constants)
+                        * ::core::mem::size_of::<ecs_enum_constant_t>() as int32_t;
+                let mut mit: ecs_map_iter_t = ecs_map_iter((*c.offset(i_0 as isize)).constants);
                 while ecs_map_next(&raw mut mit) {
-                    let mut constant: *mut ecs_enum_constant_t = *mit
-                        .res
-                        .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-                        as *mut ::core::ffi::c_void as *mut ecs_enum_constant_t;
+                    let mut constant: *mut ecs_enum_constant_t =
+                        *mit.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                            as *mut ::core::ffi::c_void
+                            as *mut ecs_enum_constant_t;
                     if !(*constant).name.is_null() {
                         (*result).bytes_reflection = ((*result).bytes_reflection
                             as ::core::ffi::c_int
                             + (strlen((*constant).name) as ecs_size_t + 1 as ecs_size_t)
-                                as ::core::ffi::c_int) as ecs_size_t;
+                                as ::core::ffi::c_int)
+                            as ecs_size_t;
                     }
                 }
             }
             i_0 += 1;
         }
     }
-    let mut it_1: ecs_iter_t = ecs_each_id(
-        world,
-        FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
-    );
+    let mut it_1: ecs_iter_t = ecs_each_id(world, FLECS_IDEcsTypeSerializerID_ as ecs_id_t);
     while ecs_each_next(&raw mut it_1) {
         let mut s_0: *mut EcsTypeSerializer = ecs_field_w_size(
             &raw mut it_1,
@@ -4096,33 +3914,27 @@ unsafe extern "C" fn flecs_reflection_memory_get(
         i_1 = 0 as ::core::ffi::c_int as int32_t;
         while i_1 < count_1 {
             let mut o: int32_t = 0;
-            let mut ocount: int32_t = ecs_vec_count(
-                &raw mut (*s_0.offset(i_1 as isize)).ops,
-            );
-            let mut ops: *mut ecs_meta_op_t = ecs_vec_first(
-                &raw mut (*s_0.offset(i_1 as isize)).ops,
-            ) as *mut ecs_meta_op_t;
-            (*result).bytes_reflection
-                += ecs_vec_size(&raw mut (*s_0.offset(i_1 as isize)).ops)
-                    * ::core::mem::size_of::<ecs_meta_op_t>() as int32_t;
+            let mut ocount: int32_t = ecs_vec_count(&raw mut (*s_0.offset(i_1 as isize)).ops);
+            let mut ops: *mut ecs_meta_op_t =
+                ecs_vec_first(&raw mut (*s_0.offset(i_1 as isize)).ops) as *mut ecs_meta_op_t;
+            (*result).bytes_reflection += ecs_vec_size(&raw mut (*s_0.offset(i_1 as isize)).ops)
+                * ::core::mem::size_of::<ecs_meta_op_t>() as int32_t;
             o = 0 as ::core::ffi::c_int as int32_t;
             while o < ocount {
-                let mut op: *mut ecs_meta_op_t = ops.offset(o as isize)
-                    as *mut ecs_meta_op_t;
+                let mut op: *mut ecs_meta_op_t = ops.offset(o as isize) as *mut ecs_meta_op_t;
                 if !(*op).name.is_null() {
-                    (*result).bytes_reflection = ((*result).bytes_reflection
-                        as ::core::ffi::c_int
+                    (*result).bytes_reflection = ((*result).bytes_reflection as ::core::ffi::c_int
                         + (strlen((*op).name) as ecs_size_t + 1 as ecs_size_t)
-                            as ::core::ffi::c_int) as ecs_size_t;
+                            as ::core::ffi::c_int)
+                        as ecs_size_t;
                 }
                 if (*op).kind as ::core::ffi::c_uint
                     == EcsOpPushStruct as ::core::ffi::c_int as ::core::ffi::c_uint
                     && !(*op).is.members.is_null()
                 {
-                    (*result).bytes_reflection
-                        += ::core::mem::size_of::<ecs_hashmap_t>() as ecs_size_t;
-                    (*result).bytes_reflection
-                        += flecs_hashmap_memory_get((*op).is.members);
+                    (*result).bytes_reflection +=
+                        ::core::mem::size_of::<ecs_hashmap_t>() as ecs_size_t;
+                    (*result).bytes_reflection += flecs_hashmap_memory_get((*op).is.members);
                 }
                 o += 1;
             }
@@ -4143,14 +3955,13 @@ unsafe extern "C" fn flecs_stats_memory_get(
     ];
     let mut p: int32_t = 0;
     let mut period_count: int32_t = 5 as int32_t;
-    (*result).bytes_stats
-        += (::core::mem::size_of::<ecs_world_stats_t>() as ecs_size_t
-            * ecs_count_id(
-                world,
-                ECS_PAIR
-                    | (FLECS_IDEcsWorldStatsID_ << 32 as ::core::ffi::c_int)
-                        .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
-            ) as ecs_size_t) as int32_t;
+    (*result).bytes_stats += (::core::mem::size_of::<ecs_world_stats_t>() as ecs_size_t
+        * ecs_count_id(
+            world,
+            ECS_PAIR
+                | (FLECS_IDEcsWorldStatsID_ << 32 as ::core::ffi::c_int)
+                    .wrapping_add(EcsWildcard as uint32_t as ecs_id_t),
+        ) as ecs_size_t) as int32_t;
     p = 0 as ::core::ffi::c_int as int32_t;
     while p < period_count {
         let mut it: ecs_iter_t = ecs_each_id(
@@ -4169,11 +3980,10 @@ unsafe extern "C" fn flecs_stats_memory_get(
             let mut count: int32_t = it.count;
             i = 0 as ::core::ffi::c_int as int32_t;
             while i < count {
-                (*result).bytes_stats
-                    += flecs_map_memory_get(
-                        &raw mut (*ss.offset(i as isize)).stats,
-                        ::core::mem::size_of::<ecs_system_stats_t>() as ecs_size_t,
-                    );
+                (*result).bytes_stats += flecs_map_memory_get(
+                    &raw mut (*ss.offset(i as isize)).stats,
+                    ::core::mem::size_of::<ecs_system_stats_t>() as ecs_size_t,
+                );
                 i += 1;
             }
         }
@@ -4197,25 +4007,21 @@ unsafe extern "C" fn flecs_stats_memory_get(
             let mut count_0: int32_t = it_0.count;
             i_0 = 0 as ::core::ffi::c_int as int32_t;
             while i_0 < count_0 {
-                (*result).bytes_stats
-                    += flecs_map_memory_get(
-                        &raw mut (*ps.offset(i_0 as isize)).stats,
-                        ::core::mem::size_of::<ecs_pipeline_stats_t>() as ecs_size_t,
-                    );
-                let mut pit: ecs_map_iter_t = ecs_map_iter(
+                (*result).bytes_stats += flecs_map_memory_get(
                     &raw mut (*ps.offset(i_0 as isize)).stats,
+                    ::core::mem::size_of::<ecs_pipeline_stats_t>() as ecs_size_t,
                 );
+                let mut pit: ecs_map_iter_t =
+                    ecs_map_iter(&raw mut (*ps.offset(i_0 as isize)).stats);
                 while ecs_map_next(&raw mut pit) {
-                    let mut stats: *mut ecs_pipeline_stats_t = *pit
-                        .res
-                        .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-                        as *mut ::core::ffi::c_void as *mut ecs_pipeline_stats_t;
-                    (*result).bytes_stats
-                        += ecs_vec_size(&raw mut (*stats).systems)
-                            * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
-                    (*result).bytes_stats
-                        += ecs_vec_size(&raw mut (*stats).sync_points)
-                            * ::core::mem::size_of::<ecs_sync_stats_t>() as int32_t;
+                    let mut stats: *mut ecs_pipeline_stats_t =
+                        *pit.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                            as *mut ::core::ffi::c_void
+                            as *mut ecs_pipeline_stats_t;
+                    (*result).bytes_stats += ecs_vec_size(&raw mut (*stats).systems)
+                        * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
+                    (*result).bytes_stats += ecs_vec_size(&raw mut (*stats).sync_points)
+                        * ::core::mem::size_of::<ecs_sync_stats_t>() as int32_t;
                 }
                 i_0 += 1;
             }
@@ -4228,19 +4034,15 @@ unsafe extern "C" fn flecs_http_memory_get(
     mut result: *mut ecs_misc_memory_t,
 ) {
     (*result).bytes_rest += ::core::mem::size_of::<ecs_http_server_t>() as ecs_size_t;
-    (*result).bytes_rest
-        += flecs_sparse_memory_get(
-            &raw mut (*srv).connections,
-            ::core::mem::size_of::<ecs_http_connection_impl_t>() as ecs_size_t,
-        );
+    (*result).bytes_rest += flecs_sparse_memory_get(
+        &raw mut (*srv).connections,
+        ::core::mem::size_of::<ecs_http_connection_impl_t>() as ecs_size_t,
+    );
     (*result).bytes_rest += flecs_hashmap_memory_get(&raw mut (*srv).request_cache);
     let mut it: flecs_hashmap_iter_t = flecs_hashmap_iter(&raw mut (*srv).request_cache);
-    let mut key: *mut ecs_http_request_key_t = ::core::ptr::null_mut::<
-        ecs_http_request_key_t,
-    >();
-    let mut entry: *mut ecs_http_request_entry_t = ::core::ptr::null_mut::<
-        ecs_http_request_entry_t,
-    >();
+    let mut key: *mut ecs_http_request_key_t = ::core::ptr::null_mut::<ecs_http_request_key_t>();
+    let mut entry: *mut ecs_http_request_entry_t =
+        ::core::ptr::null_mut::<ecs_http_request_entry_t>();
     loop {
         entry = flecs_hashmap_next_(
             &raw mut it,
@@ -4255,7 +4057,7 @@ unsafe extern "C" fn flecs_http_memory_get(
         if !(*entry).content.is_null() {
             (*result).bytes_rest += strlen((*entry).content) as ecs_size_t;
         }
-    };
+    }
 }
 unsafe extern "C" fn flecs_rest_memory_get(
     mut world: *const ecs_world_t,
@@ -4273,8 +4075,7 @@ unsafe extern "C" fn flecs_rest_memory_get(
         i = 0 as ::core::ffi::c_int as int32_t;
         while i < count {
             if !(*r.offset(i as isize)).impl_0.is_null() {
-                (*result).bytes_rest
-                    += ::core::mem::size_of::<ecs_rest_ctx_t>() as ecs_size_t;
+                (*result).bytes_rest += ::core::mem::size_of::<ecs_rest_ctx_t>() as ecs_size_t;
                 flecs_http_memory_get((*(*r.offset(i as isize)).impl_0).srv, result);
             }
             i += 1;
@@ -4297,25 +4098,22 @@ unsafe extern "C" fn flecs_tree_spawner_memory_get(
             ) as *mut EcsTreeSpawner;
             let mut depth: int32_t = 0 as int32_t;
             while depth < FLECS_TREE_SPAWNER_DEPTH_CACHE_SIZE as int32_t {
-                (*result).bytes_tree_spawner
-                    += ecs_vec_size(
-                        &raw mut (*(&raw mut (*t).data as *mut ecs_tree_spawner_t)
-                            .offset(depth as isize))
-                            .children,
-                    ) * ::core::mem::size_of::<ecs_tree_spawner_child_t>() as int32_t;
+                (*result).bytes_tree_spawner += ecs_vec_size(
+                    &raw mut (*(&raw mut (*t).data as *mut ecs_tree_spawner_t)
+                        .offset(depth as isize))
+                    .children,
+                ) * ::core::mem::size_of::<ecs_tree_spawner_child_t>(
+                ) as int32_t;
                 depth += 1;
             }
             i += 1;
         }
     }
-    (*result).bytes_tree_spawner
-        += ecs_vec_size(&raw const (*world).allocators.tree_spawner)
-            * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
+    (*result).bytes_tree_spawner += ecs_vec_size(&raw const (*world).allocators.tree_spawner)
+        * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
 }
 #[no_mangle]
-pub unsafe extern "C" fn ecs_misc_memory_get(
-    mut world: *const ecs_world_t,
-) -> ecs_misc_memory_t {
+pub unsafe extern "C" fn ecs_misc_memory_get(mut world: *const ecs_world_t) -> ecs_misc_memory_t {
     if world.is_null() {
         ecs_assert_log_(
             2 as int32_t,
@@ -4328,14 +4126,15 @@ pub unsafe extern "C" fn ecs_misc_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1118 as ::core::ffi::c_uint,
-                b"ecs_misc_memory_t ecs_misc_memory_get(const ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"ecs_misc_memory_t ecs_misc_memory_get(const ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4361,15 +4160,13 @@ pub unsafe extern "C" fn ecs_misc_memory_get(
     let mut stages: *mut *mut ecs_stage_t = (*world).stages;
     result.bytes_world = ::core::mem::size_of::<ecs_world_t>() as ecs_size_t
         + ::core::mem::size_of::<ecs_stage_t>() as ecs_size_t * stage_count as ecs_size_t
-        + ::core::mem::size_of::<*mut ecs_stage_t>() as ecs_size_t
-            * stage_count as ecs_size_t;
-    result.bytes_world
-        += ecs_vec_size(&raw const (*world).fini_actions)
-            * ::core::mem::size_of::<ecs_action_elem_t>() as int32_t;
+        + ::core::mem::size_of::<*mut ecs_stage_t>() as ecs_size_t * stage_count as ecs_size_t;
+    result.bytes_world += ecs_vec_size(&raw const (*world).fini_actions)
+        * ::core::mem::size_of::<ecs_action_elem_t>() as int32_t;
     let mut i: int32_t = 0 as int32_t;
     while i < stage_count {
-        result.bytes_world
-            += ecs_vec_size(&raw mut (**stages.offset(i as isize)).post_frame_actions)
+        result.bytes_world +=
+            ecs_vec_size(&raw mut (**stages.offset(i as isize)).post_frame_actions)
                 * ::core::mem::size_of::<ecs_action_elem_t>() as int32_t;
         i += 1;
     }
@@ -4381,54 +4178,46 @@ pub unsafe extern "C" fn ecs_misc_memory_get(
     flecs_stats_memory_get(world, &raw mut result);
     flecs_rest_memory_get(world, &raw mut result);
     flecs_tree_spawner_memory_get(world, &raw mut result);
-    result.bytes_prefab_child_indices = flecs_map_memory_get(
-        &raw const (*world).prefab_child_indices,
-        0 as ecs_size_t,
-    );
-    result.bytes_component_ids
-        += ecs_vec_size(&raw const (*world).component_ids)
-            * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
-    result.bytes_table_lookup
-        += flecs_hashmap_memory_get(&raw const (*world).store.table_map);
+    result.bytes_prefab_child_indices =
+        flecs_map_memory_get(&raw const (*world).prefab_child_indices, 0 as ecs_size_t);
+    result.bytes_component_ids += ecs_vec_size(&raw const (*world).component_ids)
+        * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
+    result.bytes_table_lookup += flecs_hashmap_memory_get(&raw const (*world).store.table_map);
     result.bytes_component_record_lookup = (result.bytes_component_record_lookup
         as ::core::ffi::c_int
         + (FLECS_HI_ID_RECORD_ID as ecs_size_t
             * ::core::mem::size_of::<*mut ecs_component_record_t>() as ecs_size_t)
             as ::core::ffi::c_int) as ecs_size_t;
-    result.bytes_component_record_lookup
-        += flecs_map_memory_get(&raw const (*world).id_index_hi, 0 as ecs_size_t);
-    result.bytes_type_info
-        += flecs_map_memory_get(
-            &raw const (*world).type_info,
-            ::core::mem::size_of::<ecs_type_info_t>() as ecs_size_t,
-        );
+    result.bytes_component_record_lookup +=
+        flecs_map_memory_get(&raw const (*world).id_index_hi, 0 as ecs_size_t);
+    result.bytes_type_info += flecs_map_memory_get(
+        &raw const (*world).type_info,
+        ::core::mem::size_of::<ecs_type_info_t>() as ecs_size_t,
+    );
     let mut i_0: int32_t = 0 as int32_t;
     while i_0 < stage_count {
         let mut stage: *mut ecs_stage_t = *stages.offset(i_0 as isize);
         let mut cmd: *mut ecs_commands_t = &raw mut (*stage).cmd_root;
         while !cmd.is_null() {
             if cmd != &raw mut (*stage).cmd_root {
-                result.bytes_commands
-                    += ::core::mem::size_of::<ecs_commands_t>() as ecs_size_t;
+                result.bytes_commands += ::core::mem::size_of::<ecs_commands_t>() as ecs_size_t;
             }
-            result.bytes_commands
-                += ecs_vec_size(&raw mut (*cmd).queue)
-                    * ::core::mem::size_of::<ecs_cmd_t>() as int32_t;
+            result.bytes_commands += ecs_vec_size(&raw mut (*cmd).queue)
+                * ::core::mem::size_of::<ecs_cmd_t>() as int32_t;
             let mut entries: *mut ecs_sparse_t = &raw mut (*cmd).entries;
-            result.bytes_commands
-                += flecs_sparse_memory_get(
-                    entries,
-                    ::core::mem::size_of::<ecs_cmd_entry_t>() as ecs_size_t,
-                );
+            result.bytes_commands += flecs_sparse_memory_get(
+                entries,
+                ::core::mem::size_of::<ecs_cmd_entry_t>() as ecs_size_t,
+            );
             result.bytes_commands += flecs_stack_memory_get(&raw mut (*cmd).stack);
             cmd = (*cmd).next as *mut ecs_commands_t;
         }
         i_0 += 1;
     }
-    result.bytes_locked_components
-        += flecs_map_memory_get(&raw const (*world).locked_components, 0 as ecs_size_t);
-    result.bytes_locked_components
-        += flecs_map_memory_get(&raw const (*world).locked_entities, 0 as ecs_size_t);
+    result.bytes_locked_components +=
+        flecs_map_memory_get(&raw const (*world).locked_components, 0 as ecs_size_t);
+    result.bytes_locked_components +=
+        flecs_map_memory_get(&raw const (*world).locked_entities, 0 as ecs_size_t);
     return result;
 }
 #[no_mangle]
@@ -4447,7 +4236,8 @@ pub unsafe extern "C" fn ecs_allocator_memory_get(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
@@ -4469,47 +4259,38 @@ pub unsafe extern "C" fn ecs_allocator_memory_get(
         bytes_query_cache: 0,
         bytes_misc: 0,
     };
-    result.bytes_component_record = flecs_ballocator_memory_get(
-        &raw const (*world).allocators.component_record,
-    );
-    result.bytes_pair_record = flecs_ballocator_memory_get(
-        &raw const (*world).allocators.pair_record,
-    );
-    result.bytes_sparse_chunk = flecs_ballocator_memory_get(
-        &raw const (*world).allocators.sparse_chunk,
-    );
+    result.bytes_component_record =
+        flecs_ballocator_memory_get(&raw const (*world).allocators.component_record);
+    result.bytes_pair_record =
+        flecs_ballocator_memory_get(&raw const (*world).allocators.pair_record);
+    result.bytes_sparse_chunk =
+        flecs_ballocator_memory_get(&raw const (*world).allocators.sparse_chunk);
     result.bytes_allocator = flecs_allocator_memory_get(&raw const (*world).allocator);
-    result.bytes_misc
-        += ecs_vec_size(&raw const (*world).store.records)
-            * ::core::mem::size_of::<ecs_table_record_t>() as int32_t;
-    result.bytes_misc
-        += ecs_vec_size(&raw const (*world).store.marked_ids)
-            * ::core::mem::size_of::<ecs_marked_id_t>() as int32_t;
-    result.bytes_misc
-        += ecs_vec_size(&raw const (*world).store.deleted_components)
-            * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
+    result.bytes_misc += ecs_vec_size(&raw const (*world).store.records)
+        * ::core::mem::size_of::<ecs_table_record_t>() as int32_t;
+    result.bytes_misc += ecs_vec_size(&raw const (*world).store.marked_ids)
+        * ::core::mem::size_of::<ecs_marked_id_t>() as int32_t;
+    result.bytes_misc += ecs_vec_size(&raw const (*world).store.deleted_components)
+        * ::core::mem::size_of::<ecs_entity_t>() as int32_t;
     let mut i: int32_t = 0;
     let mut stage_count: int32_t = (*world).stage_count;
     let mut stages: *mut *mut ecs_stage_t = (*world).stages;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < stage_count {
         let mut stage: *mut ecs_stage_t = *stages.offset(i as isize);
-        result.bytes_allocator
-            += flecs_allocator_memory_get(&raw mut (*stage).allocator);
-        result.bytes_cmd_entry_chunk
-            += flecs_ballocator_memory_get(&raw mut (*stage).allocators.cmd_entry_chunk);
-        result.bytes_query_impl
-            += flecs_ballocator_memory_get(&raw mut (*stage).allocators.query_impl);
-        result.bytes_query_cache
-            += flecs_ballocator_memory_get(&raw mut (*stage).allocators.query_cache);
-        result.bytes_misc
-            += ecs_vec_size(&raw mut (*stage).variables)
-                * ::core::mem::size_of::<ecs_query_var_t>() as int32_t;
-        result.bytes_misc
-            += ecs_vec_size(&raw mut (*stage).operations)
-                * ::core::mem::size_of::<ecs_query_op_t>() as int32_t;
-        result.bytes_stack_allocator
-            += flecs_stack_memory_get(&raw mut (*stage).allocators.iter_stack);
+        result.bytes_allocator += flecs_allocator_memory_get(&raw mut (*stage).allocator);
+        result.bytes_cmd_entry_chunk +=
+            flecs_ballocator_memory_get(&raw mut (*stage).allocators.cmd_entry_chunk);
+        result.bytes_query_impl +=
+            flecs_ballocator_memory_get(&raw mut (*stage).allocators.query_impl);
+        result.bytes_query_cache +=
+            flecs_ballocator_memory_get(&raw mut (*stage).allocators.query_cache);
+        result.bytes_misc += ecs_vec_size(&raw mut (*stage).variables)
+            * ::core::mem::size_of::<ecs_query_var_t>() as int32_t;
+        result.bytes_misc += ecs_vec_size(&raw mut (*stage).operations)
+            * ::core::mem::size_of::<ecs_query_op_t>() as int32_t;
+        result.bytes_stack_allocator +=
+            flecs_stack_memory_get(&raw mut (*stage).allocators.iter_stack);
         i += 1;
     }
     return result;
@@ -4531,7 +4312,8 @@ unsafe extern "C" fn flecs_world_memory_serialize(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
@@ -4547,8 +4329,7 @@ unsafe extern "C" fn flecs_world_memory_serialize(
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1260 as int32_t,
@@ -4558,10 +4339,10 @@ unsafe extern "C" fn flecs_world_memory_serialize(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1260 as ::core::ffi::c_uint,
@@ -4669,155 +4450,83 @@ unsafe extern "C" fn flecs_world_memory_serialize(
     value.misc = ecs_misc_memory_get(world);
     value.allocators = ecs_allocator_memory_get(world);
     value.collection_time = ecs_time_measure(&raw mut t);
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"entities\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_entities_memory_tID_,
         &raw mut value.entities as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"components\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_component_memory_tID_,
         &raw mut value.components as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"component_index\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_component_index_memory_tID_,
         &raw mut value.component_index as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"queries\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_query_memory_tID_,
         &raw mut value.queries as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"tables\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_table_memory_tID_,
         &raw mut value.tables as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"table_histogram\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_table_histogram_tID_,
         &raw mut value.table_histogram as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"misc\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_misc_memory_tID_,
         &raw mut value.misc as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"allocators\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_allocator_memory_tID_,
         &raw mut value.allocators as *const ::core::ffi::c_void,
     );
-    (*s)
-        .member
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).member.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         b"collection_time\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    (*s)
-        .value
-        .expect(
-            "non-null function pointer",
-        )(
+    (*s).value.expect("non-null function pointer")(
         s as *const ecs_serializer_t,
         FLECS_IDecs_f64_tID_,
         &raw mut value.collection_time as *const ::core::ffi::c_void,
@@ -4825,9 +4534,7 @@ unsafe extern "C" fn flecs_world_memory_serialize(
     return 0 as ::core::ffi::c_int;
 }
 #[no_mangle]
-pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
-    mut world: *mut ecs_world_t,
-) {
+pub unsafe extern "C" fn flecs_stats_memory_register_reflection(mut world: *mut ecs_world_t) {
     let mut desc: ecs_component_desc_t = ecs_component_desc_t {
         _canary: 0 as int32_t,
         entity: 0,
@@ -4879,8 +4586,7 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     edesc.symbol = b"EcsWorldMemory\0" as *const u8 as *const ::core::ffi::c_char;
     desc.entity = ecs_entity_init(world, &raw mut edesc);
     desc.type_0.size = ::core::mem::size_of::<EcsWorldMemory>() as ecs_size_t;
-    desc.type_0.alignment = ::core::mem::align_of::<EcsWorldMemory>() as int64_t
-        as ecs_size_t;
+    desc.type_0.alignment = ::core::mem::align_of::<EcsWorldMemory>() as int64_t as ecs_size_t;
     FLECS_IDEcsWorldMemoryID_ = ecs_component_init(world, &raw mut desc);
     if !(FLECS_IDEcsWorldMemoryID_ != 0 as ecs_entity_t) {
         ecs_assert_log_(
@@ -4889,22 +4595,21 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
             b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1306 as int32_t,
-            b"failed to create component %s\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"failed to create component %s\0" as *const u8 as *const ::core::ffi::c_char,
             b"EcsWorldMemory\0" as *const u8 as *const ::core::ffi::c_char,
         );
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if FLECS_IDEcsWorldMemoryID_ != 0 as ecs_entity_t {} else {
+        if FLECS_IDEcsWorldMemoryID_ != 0 as ecs_entity_t {
+        } else {
             __assert_fail(
-                b"FLECS_IDEcsWorldMemoryID_ != 0\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"FLECS_IDEcsWorldMemoryID_ != 0\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1306 as ::core::ffi::c_uint,
-                b"void flecs_stats_memory_register_reflection(ecs_world_t *)\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"void flecs_stats_memory_register_reflection(ecs_world_t *)\0" as *const u8
+                    as *const ::core::ffi::c_char,
             );
         }
     };
@@ -4922,10 +4627,10 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh1: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh0),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh0,
+        ),
         members: [
             ecs_member_t {
                 name: b"alive_count\0" as *const u8 as *const ::core::ffi::c_char,
@@ -4934,18 +4639,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -4956,18 +4652,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -4978,18 +4665,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5000,18 +4678,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5022,18 +4691,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5044,18 +4704,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5066,18 +4717,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5088,18 +4730,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5110,18 +4743,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5132,18 +4756,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5154,18 +4769,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5176,18 +4782,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5198,18 +4795,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5220,18 +4808,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5242,18 +4821,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5264,18 +4834,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5286,18 +4847,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5308,18 +4860,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5330,18 +4873,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5352,18 +4886,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5374,18 +4899,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5396,18 +4912,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5418,18 +4925,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5440,18 +4938,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5462,18 +4951,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5484,18 +4964,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5506,18 +4977,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5528,18 +4990,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5550,18 +5003,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5572,18 +5016,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5594,18 +5029,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5616,18 +5042,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5647,10 +5064,10 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh3: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh2),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh2,
+        ),
         members: [
             ecs_member_t {
                 name: b"instances\0" as *const u8 as *const ::core::ffi::c_char,
@@ -5659,110 +5076,61 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_table_components\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_table_components\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_table_components_unused\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_table_components_unused\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_toggle_bitsets\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_toggle_bitsets\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_sparse_components\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_sparse_components\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5773,18 +5141,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5795,18 +5154,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5817,18 +5167,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5839,18 +5180,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5861,18 +5193,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5883,18 +5206,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5905,18 +5219,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5927,18 +5232,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5949,18 +5245,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5971,18 +5258,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -5993,18 +5271,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6015,18 +5284,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6037,18 +5297,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6059,18 +5310,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6081,18 +5323,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6103,18 +5336,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6125,18 +5349,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6147,18 +5362,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6169,18 +5375,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6191,18 +5388,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6213,18 +5401,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6235,18 +5414,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6257,18 +5427,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6279,18 +5440,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6301,18 +5453,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6323,18 +5466,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6345,18 +5479,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6376,10 +5501,10 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh5: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh4),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh4,
+        ),
         members: [
             ecs_member_t {
                 name: b"count\0" as *const u8 as *const ::core::ffi::c_char,
@@ -6388,41 +5513,22 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_component_record\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_component_record\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6433,18 +5539,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6455,64 +5552,35 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_ordered_children\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_ordered_children\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_reachable_cache\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_reachable_cache\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6523,18 +5591,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6545,18 +5604,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6567,18 +5617,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6589,18 +5630,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6611,18 +5643,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6633,18 +5656,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6655,18 +5669,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6677,18 +5682,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6699,18 +5695,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6721,18 +5708,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6743,18 +5721,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6765,18 +5734,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6787,18 +5747,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6809,18 +5760,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6831,18 +5773,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6853,18 +5786,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6875,18 +5799,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6897,18 +5812,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6919,18 +5825,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6941,18 +5838,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6963,18 +5851,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -6985,18 +5864,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7007,18 +5877,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7029,18 +5890,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7051,18 +5903,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7073,18 +5916,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7104,10 +5938,10 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh7: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh6),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh6,
+        ),
         members: [
             ecs_member_t {
                 name: b"count\0" as *const u8 as *const ::core::ffi::c_char,
@@ -7116,18 +5950,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7138,18 +5963,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7160,18 +5976,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7182,18 +5989,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7204,18 +6002,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7226,18 +6015,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7248,18 +6028,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7270,18 +6041,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7292,18 +6054,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7314,18 +6067,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7336,18 +6080,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7358,18 +6093,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7380,18 +6106,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7402,18 +6119,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7424,18 +6132,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7446,18 +6145,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7468,18 +6158,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7490,18 +6171,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7512,18 +6184,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7534,18 +6197,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7556,18 +6210,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7578,18 +6223,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7600,18 +6236,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7622,18 +6249,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7644,18 +6262,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7666,18 +6275,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7688,18 +6288,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7710,18 +6301,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7732,18 +6314,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7754,18 +6327,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7776,18 +6340,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7798,18 +6353,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7829,10 +6375,10 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh9: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh8),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh8,
+        ),
         members: [
             ecs_member_t {
                 name: b"count\0" as *const u8 as *const ::core::ffi::c_char,
@@ -7841,18 +6387,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7863,18 +6400,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7885,18 +6413,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7907,18 +6426,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7929,18 +6439,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7951,18 +6452,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7973,18 +6465,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -7995,41 +6478,22 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_component_map\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_component_map\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8040,18 +6504,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8062,18 +6517,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8084,18 +6530,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8106,18 +6543,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8128,18 +6556,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8150,18 +6569,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8172,18 +6582,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8194,18 +6595,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8216,18 +6608,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8238,18 +6621,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8260,18 +6634,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8282,18 +6647,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8304,18 +6660,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8326,18 +6673,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8348,18 +6686,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8370,18 +6699,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8392,18 +6712,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8414,18 +6725,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8436,18 +6738,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8458,18 +6751,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8480,18 +6764,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8502,18 +6777,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8524,18 +6790,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8555,10 +6812,10 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh11: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh10),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh10,
+        ),
         members: [
             ecs_member_t {
                 name: b"entity_counts\0" as *const u8 as *const ::core::ffi::c_char,
@@ -8567,18 +6824,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8589,18 +6837,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8611,18 +6850,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8633,18 +6863,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8655,18 +6876,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8677,18 +6889,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8699,18 +6902,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8721,18 +6915,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8743,18 +6928,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8765,18 +6941,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8787,18 +6954,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8809,18 +6967,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8831,18 +6980,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8853,18 +6993,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8875,18 +7006,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8897,18 +7019,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8919,18 +7032,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8941,18 +7045,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8963,18 +7058,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -8985,18 +7071,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9007,18 +7084,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9029,18 +7097,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9051,18 +7110,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9073,18 +7123,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9095,18 +7136,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9117,18 +7149,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9139,18 +7162,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9161,18 +7175,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9183,18 +7188,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9205,18 +7201,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9227,18 +7214,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9249,18 +7227,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9280,10 +7249,10 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh13: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh12),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh12,
+        ),
         members: [
             ecs_member_t {
                 name: b"bytes_world\0" as *const u8 as *const ::core::ffi::c_char,
@@ -9292,18 +7261,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9314,18 +7274,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9336,18 +7287,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9358,18 +7300,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9380,64 +7313,35 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_component_record_lookup\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_component_record_lookup\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_locked_components\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_locked_components\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9448,18 +7352,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9470,41 +7365,22 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_component_ids\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_component_ids\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9515,18 +7391,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9537,41 +7404,22 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_prefab_child_indices\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_prefab_child_indices\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9582,18 +7430,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9604,18 +7443,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9626,18 +7456,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9648,18 +7469,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9670,18 +7482,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9692,18 +7495,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9714,18 +7508,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9736,18 +7521,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9758,18 +7534,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9780,18 +7547,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9802,18 +7560,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9824,18 +7573,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9846,18 +7586,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9868,18 +7599,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9890,18 +7612,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9912,18 +7625,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9934,18 +7638,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9956,18 +7651,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -9978,18 +7664,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10009,31 +7686,21 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
     };
     let mut fresh15: ecs_struct_desc_t = ecs_struct_desc_t {
         entity: (ecs_entity_init
-            as unsafe extern "C" fn(
-                *mut ecs_world_t,
-                *const ecs_entity_desc_t,
-            ) -> ecs_entity_t)(world, &raw mut fresh14),
+            as unsafe extern "C" fn(*mut ecs_world_t, *const ecs_entity_desc_t) -> ecs_entity_t)(
+            world,
+            &raw mut fresh14,
+        ),
         members: [
             ecs_member_t {
-                name: b"bytes_component_record\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_component_record\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10044,18 +7711,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10066,18 +7724,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10088,64 +7737,35 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_stack_allocator\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_stack_allocator\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
             ecs_member_t {
-                name: b"bytes_cmd_entry_chunk\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                name: b"bytes_cmd_entry_chunk\0" as *const u8 as *const ::core::ffi::c_char,
                 type_0: FLECS_IDecs_i32_tID_,
                 count: 0,
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10156,18 +7776,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10178,18 +7789,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10200,18 +7802,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: unit,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10222,18 +7815,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10244,18 +7828,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10266,18 +7841,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10288,18 +7854,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10310,18 +7867,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10332,18 +7880,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10354,18 +7893,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10376,18 +7906,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10398,18 +7919,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10420,18 +7932,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10442,18 +7945,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10464,18 +7958,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10486,18 +7971,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10508,18 +7984,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10530,18 +7997,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10552,18 +8010,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10574,18 +8023,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10596,18 +8036,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10618,18 +8049,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10640,18 +8062,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10662,18 +8075,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10684,18 +8088,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10706,18 +8101,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10735,18 +8121,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10757,18 +8134,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10779,18 +8147,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10801,18 +8160,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10823,18 +8173,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10845,18 +8186,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10867,18 +8199,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10889,18 +8212,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10911,18 +8225,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10933,18 +8238,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10955,18 +8251,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10977,18 +8264,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -10999,18 +8277,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11021,18 +8290,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11043,18 +8303,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11065,18 +8316,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11087,18 +8329,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11109,18 +8342,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11131,18 +8355,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11153,18 +8368,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11175,18 +8381,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11197,18 +8394,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11219,18 +8407,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11241,18 +8420,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11263,18 +8433,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11285,18 +8446,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11307,18 +8459,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11329,18 +8472,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11351,18 +8485,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11373,18 +8498,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11395,18 +8511,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11417,18 +8524,9 @@ pub unsafe extern "C" fn flecs_stats_memory_register_reflection(
                 offset: 0,
                 unit: 0,
                 use_offset: false,
-                range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                error_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
-                warning_range: ecs_member_value_range_t {
-                    min: 0.,
-                    max: 0.,
-                },
+                range: ecs_member_value_range_t { min: 0., max: 0. },
+                error_range: ecs_member_value_range_t { min: 0., max: 0. },
+                warning_range: ecs_member_value_range_t { min: 0., max: 0. },
                 size: 0,
                 member: 0,
             },
@@ -11484,13 +8582,10 @@ unsafe extern "C" fn flecs_get_memory_total(
         return 0 as ecs_size_t;
     }
     let mut result: ecs_size_t = 0 as ecs_size_t;
-    let mut s: *const EcsTypeSerializer = ecs_get_id(
-        world,
-        type_0,
-        FLECS_IDEcsTypeSerializerID_ as ecs_id_t,
-    ) as *const EcsTypeSerializer;
-    let mut ops: *mut ecs_meta_op_t = ecs_vec_first(&raw const (*s).ops)
-        as *mut ecs_meta_op_t;
+    let mut s: *const EcsTypeSerializer =
+        ecs_get_id(world, type_0, FLECS_IDEcsTypeSerializerID_ as ecs_id_t)
+            as *const EcsTypeSerializer;
+    let mut ops: *mut ecs_meta_op_t = ecs_vec_first(&raw const (*s).ops) as *mut ecs_meta_op_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw const (*s).ops);
     i = 0 as ::core::ffi::c_int as int32_t;
@@ -11503,9 +8598,8 @@ unsafe extern "C" fn flecs_get_memory_total(
                 6 as ::core::ffi::c_int as size_t,
             ) == 0
             {
-                result
-                    += *((ptr as uintptr_t).wrapping_add((*op).offset as uintptr_t)
-                        as *mut ::core::ffi::c_void as *mut ecs_size_t);
+                result += *((ptr as uintptr_t).wrapping_add((*op).offset as uintptr_t)
+                    as *mut ::core::ffi::c_void as *mut ecs_size_t);
             }
         }
         i += 1;
@@ -11526,7 +8620,8 @@ pub unsafe extern "C" fn ecs_memory_get(mut world: *const ecs_world_t) -> ecs_si
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
@@ -11542,8 +8637,7 @@ pub unsafe extern "C" fn ecs_memory_get(mut world: *const ecs_world_t) -> ecs_si
     if !((*hdr).type_0 == 0x65637377 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_world_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             1487 as int32_t,
@@ -11553,10 +8647,10 @@ pub unsafe extern "C" fn ecs_memory_get(mut world: *const ecs_world_t) -> ecs_si
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637377 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637377)\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/stats/memory.c\0" as *const u8
                     as *const ::core::ffi::c_char,
                 1487 as ::core::ffi::c_uint,
@@ -11647,47 +8741,40 @@ pub unsafe extern "C" fn ecs_memory_get(mut world: *const ecs_world_t) -> ecs_si
     misc = ecs_misc_memory_get(world);
     allocator = ecs_allocator_memory_get(world);
     let mut result: ecs_size_t = 0 as ecs_size_t;
-    result
-        += flecs_get_memory_total(
-            world,
-            &raw mut entities as *const ::core::ffi::c_void,
-            FLECS_IDecs_entities_memory_tID_,
-        );
-    result
-        += flecs_get_memory_total(
-            world,
-            &raw mut component as *const ::core::ffi::c_void,
-            FLECS_IDecs_component_memory_tID_,
-        );
-    result
-        += flecs_get_memory_total(
-            world,
-            &raw mut component_index as *const ::core::ffi::c_void,
-            FLECS_IDecs_component_index_memory_tID_,
-        );
-    result
-        += flecs_get_memory_total(
-            world,
-            &raw mut query as *const ::core::ffi::c_void,
-            FLECS_IDecs_query_memory_tID_,
-        );
-    result
-        += flecs_get_memory_total(
-            world,
-            &raw mut table as *const ::core::ffi::c_void,
-            FLECS_IDecs_table_memory_tID_,
-        );
-    result
-        += flecs_get_memory_total(
-            world,
-            &raw mut misc as *const ::core::ffi::c_void,
-            FLECS_IDecs_misc_memory_tID_,
-        );
-    result
-        += flecs_get_memory_total(
-            world,
-            &raw mut allocator as *const ::core::ffi::c_void,
-            FLECS_IDecs_allocator_memory_tID_,
-        );
+    result += flecs_get_memory_total(
+        world,
+        &raw mut entities as *const ::core::ffi::c_void,
+        FLECS_IDecs_entities_memory_tID_,
+    );
+    result += flecs_get_memory_total(
+        world,
+        &raw mut component as *const ::core::ffi::c_void,
+        FLECS_IDecs_component_memory_tID_,
+    );
+    result += flecs_get_memory_total(
+        world,
+        &raw mut component_index as *const ::core::ffi::c_void,
+        FLECS_IDecs_component_index_memory_tID_,
+    );
+    result += flecs_get_memory_total(
+        world,
+        &raw mut query as *const ::core::ffi::c_void,
+        FLECS_IDecs_query_memory_tID_,
+    );
+    result += flecs_get_memory_total(
+        world,
+        &raw mut table as *const ::core::ffi::c_void,
+        FLECS_IDecs_table_memory_tID_,
+    );
+    result += flecs_get_memory_total(
+        world,
+        &raw mut misc as *const ::core::ffi::c_void,
+        FLECS_IDecs_misc_memory_tID_,
+    );
+    result += flecs_get_memory_total(
+        world,
+        &raw mut allocator as *const ::core::ffi::c_void,
+        FLECS_IDecs_allocator_memory_tID_,
+    );
     return result;
 }

@@ -16,11 +16,7 @@ extern "C" {
         type_name: *const ::core::ffi::c_char,
     );
     fn ecs_vec_init_if(vec: *mut ecs_vec_t, size: ecs_size_t);
-    fn ecs_vec_fini(
-        allocator: *mut ecs_allocator_t,
-        vec: *mut ecs_vec_t,
-        size: ecs_size_t,
-    );
+    fn ecs_vec_fini(allocator: *mut ecs_allocator_t, vec: *mut ecs_vec_t, size: ecs_size_t);
     fn ecs_vec_clear(vec: *mut ecs_vec_t);
     fn ecs_vec_append(
         allocator: *mut ecs_allocator_t,
@@ -43,10 +39,7 @@ extern "C" {
     fn ecs_vec_first(vec: *const ecs_vec_t) -> *mut ::core::ffi::c_void;
     fn ecs_map_init(map: *mut ecs_map_t, allocator: *mut ecs_allocator_t);
     fn ecs_map_fini(map: *mut ecs_map_t);
-    fn ecs_map_get_deref_(
-        map: *const ecs_map_t,
-        key: ecs_map_key_t,
-    ) -> *mut ::core::ffi::c_void;
+    fn ecs_map_get_deref_(map: *const ecs_map_t, key: ecs_map_key_t) -> *mut ::core::ffi::c_void;
     fn ecs_map_ensure_alloc(
         map: *mut ecs_map_t,
         elem_size: ecs_size_t,
@@ -64,10 +57,7 @@ extern "C" {
     fn ecs_delete(world: *mut ecs_world_t, entity: ecs_entity_t);
     fn ecs_remove_id(world: *mut ecs_world_t, entity: ecs_entity_t, component: ecs_id_t);
     fn ecs_is_alive(world: *const ecs_world_t, e: ecs_entity_t) -> bool;
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
     fn flecs_script_get_src(
         world: *const ecs_world_t,
         entity: ecs_entity_t,
@@ -373,11 +363,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -512,13 +498,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -678,9 +659,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -719,7 +699,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1296,9 +1276,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_value_t {
@@ -1445,36 +1424,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1485,9 +1448,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1500,41 +1461,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1653,9 +1600,7 @@ pub struct ecs_script_computed_t {
 pub const INT32_MAX: ::core::ffi::c_int = 2147483647 as ::core::ffi::c_int;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 unsafe extern "C" fn flecs_script_for_slot_init(mut slot: *mut ecs_script_for_slot_t) {
     (*slot).scope_slot = -(1 as ::core::ffi::c_int) as int32_t;
     ecs_vec_init_w_dbg_info(
@@ -1665,7 +1610,10 @@ unsafe extern "C" fn flecs_script_for_slot_init(mut slot: *mut ecs_script_for_sl
         0 as int32_t,
         b"vec<ecs_entity_t>\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    ecs_map_init(&raw mut (*slot).named, ::core::ptr::null_mut::<ecs_allocator_t>());
+    ecs_map_init(
+        &raw mut (*slot).named,
+        ::core::ptr::null_mut::<ecs_allocator_t>(),
+    );
 }
 unsafe extern "C" fn flecs_script_for_slot_fini(mut slot: *mut ecs_script_for_slot_t) {
     ecs_vec_fini(
@@ -1675,31 +1623,26 @@ unsafe extern "C" fn flecs_script_for_slot_fini(mut slot: *mut ecs_script_for_sl
     );
     let mut it: ecs_map_iter_t = ecs_map_iter(&raw mut (*slot).named);
     while ecs_map_next(&raw mut it) {
-        let mut entry: *mut ecs_script_for_entry_t = *it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_script_for_entry_t;
+        let mut entry: *mut ecs_script_for_entry_t =
+            *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_script_for_entry_t;
         ecs_vec_fini(
             ::core::ptr::null_mut::<ecs_allocator_t>(),
             &raw mut (*entry).components,
             ::core::mem::size_of::<ecs_script_for_component_t>() as ecs_size_t,
         );
-        ecs_os_api
-            .free_
-            .expect("non-null function pointer")(entry as *mut ::core::ffi::c_void);
+        ecs_os_api.free_.expect("non-null function pointer")(entry as *mut ::core::ffi::c_void);
     }
     ecs_map_fini(&raw mut (*slot).named);
 }
 unsafe extern "C" fn flecs_script_for_slots_fini(mut for_slots: *mut ecs_vec_t) {
-    let mut slots: *mut ecs_script_for_slot_t = ecs_vec_first(for_slots)
-        as *mut ecs_script_for_slot_t;
+    let mut slots: *mut ecs_script_for_slot_t =
+        ecs_vec_first(for_slots) as *mut ecs_script_for_slot_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(for_slots);
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
-        flecs_script_for_slot_fini(
-            slots.offset(i as isize) as *mut ecs_script_for_slot_t,
-        );
+        flecs_script_for_slot_fini(slots.offset(i as isize) as *mut ecs_script_for_slot_t);
         i += 1;
     }
     ecs_vec_fini(
@@ -1726,14 +1669,12 @@ unsafe extern "C" fn flecs_script_for_slots_init(
         ::core::mem::size_of::<ecs_script_for_slot_t>() as ecs_size_t,
         count,
     );
-    let mut slots: *mut ecs_script_for_slot_t = ecs_vec_first(for_slots)
-        as *mut ecs_script_for_slot_t;
+    let mut slots: *mut ecs_script_for_slot_t =
+        ecs_vec_first(for_slots) as *mut ecs_script_for_slot_t;
     let mut i: int32_t = 0;
     i = 0 as ::core::ffi::c_int as int32_t;
     while i < count {
-        flecs_script_for_slot_init(
-            slots.offset(i as isize) as *mut ecs_script_for_slot_t,
-        );
+        flecs_script_for_slot_init(slots.offset(i as isize) as *mut ecs_script_for_slot_t);
         i += 1;
     }
 }
@@ -1743,14 +1684,12 @@ unsafe extern "C" fn flecs_script_for_slot_mark(
 ) {
     let mut it: ecs_map_iter_t = ecs_map_iter(&raw mut (*slot).named);
     while ecs_map_next(&raw mut it) {
-        let mut entry: *mut ecs_script_for_entry_t = *it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_script_for_entry_t;
+        let mut entry: *mut ecs_script_for_entry_t =
+            *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_script_for_entry_t;
         (*entry).visit = visit;
-        let mut components: *mut ecs_script_for_component_t = ecs_vec_first(
-            &raw mut (*entry).components,
-        ) as *mut ecs_script_for_component_t;
+        let mut components: *mut ecs_script_for_component_t =
+            ecs_vec_first(&raw mut (*entry).components) as *mut ecs_script_for_component_t;
         let mut c: int32_t = 0;
         let mut component_count: int32_t = ecs_vec_count(&raw mut (*entry).components);
         c = 0 as ::core::ffi::c_int as int32_t;
@@ -1766,7 +1705,12 @@ pub unsafe extern "C" fn flecs_script_slots_reset(
     mut size: ecs_size_t,
     mut count: int32_t,
 ) {
-    ecs_vec_set_count(::core::ptr::null_mut::<ecs_allocator_t>(), slots, size, count);
+    ecs_vec_set_count(
+        ::core::ptr::null_mut::<ecs_allocator_t>(),
+        slots,
+        size,
+        count,
+    );
     if count != 0 {
         memset(
             ecs_vec_first(slots),
@@ -1816,11 +1760,9 @@ pub unsafe extern "C" fn flecs_script_state_init(mut state: *mut ecs_script_stat
     (*state).initialized = false_0 != 0;
 }
 #[no_mangle]
-pub unsafe extern "C" fn flecs_script_state_clear_computed(
-    mut state: *mut ecs_script_state_t,
-) {
-    let mut slots: *mut ecs_script_computed_t = ecs_vec_first(&raw mut (*state).computed)
-        as *mut ecs_script_computed_t;
+pub unsafe extern "C" fn flecs_script_state_clear_computed(mut state: *mut ecs_script_state_t) {
+    let mut slots: *mut ecs_script_computed_t =
+        ecs_vec_first(&raw mut (*state).computed) as *mut ecs_script_computed_t;
     let mut i: int32_t = 0 as int32_t;
     while i < ecs_vec_count(&raw mut (*state).computed) {
         if !(*slots.offset(i as isize)).ptr.is_null() {
@@ -1833,9 +1775,7 @@ pub unsafe extern "C" fn flecs_script_state_clear_computed(
                     (*slots.offset(i as isize)).ti,
                 );
             }
-            ecs_os_api
-                .free_
-                .expect("non-null function pointer")((*slots.offset(i as isize)).ptr);
+            ecs_os_api.free_.expect("non-null function pointer")((*slots.offset(i as isize)).ptr);
         }
         *slots.offset(i as isize) = ecs_script_computed_t {
             ptr: ::core::ptr::null_mut::<::core::ffi::c_void>(),
@@ -1920,9 +1860,7 @@ pub unsafe extern "C" fn flecs_script_state_component_src(
     };
 }
 #[no_mangle]
-pub unsafe extern "C" fn flecs_script_state_next(
-    mut state: *mut ecs_script_state_t,
-) -> int32_t {
+pub unsafe extern "C" fn flecs_script_state_next(mut state: *mut ecs_script_state_t) -> int32_t {
     if (*state).visit == INT32_MAX as int32_t {
         flecs_script_slots_reset(
             &raw mut (*state).scope_slots,
@@ -1941,8 +1879,7 @@ pub unsafe extern "C" fn flecs_script_state_mark(
     mut visit: int32_t,
 ) {
     let mut scope_count: int32_t = ecs_vec_count(&raw mut (*state).scope_slots);
-    let mut scopes: *mut int32_t = ecs_vec_first(&raw mut (*state).scope_slots)
-        as *mut int32_t;
+    let mut scopes: *mut int32_t = ecs_vec_first(&raw mut (*state).scope_slots) as *mut int32_t;
     let mut i: int32_t = 0 as int32_t;
     while i < (*region).scope_count {
         let mut slot: int32_t = (*region).scope_first + i;
@@ -1976,33 +1913,24 @@ pub unsafe extern "C" fn flecs_script_for_slot_purge(
 ) {
     let mut it: ecs_map_iter_t = ecs_map_iter(&raw mut (*slot).named);
     while ecs_map_next(&raw mut it) {
-        let mut entity: ecs_entity_t = *it.res.offset(0 as ::core::ffi::c_int as isize)
-            as ecs_entity_t;
-        let mut entry: *mut ecs_script_for_entry_t = *it
-            .res
-            .offset(1 as ::core::ffi::c_int as isize) as uintptr_t
-            as *mut ::core::ffi::c_void as *mut ecs_script_for_entry_t;
+        let mut entity: ecs_entity_t =
+            *it.res.offset(0 as ::core::ffi::c_int as isize) as ecs_entity_t;
+        let mut entry: *mut ecs_script_for_entry_t =
+            *it.res.offset(1 as ::core::ffi::c_int as isize) as uintptr_t
+                as *mut ::core::ffi::c_void as *mut ecs_script_for_entry_t;
         let mut alive: bool = ecs_is_alive(world, entity);
         if alive as ::core::ffi::c_int != 0 && (*entry).visit == visit {
-            let mut components: *mut ecs_script_for_component_t = ecs_vec_first(
-                &raw mut (*entry).components,
-            ) as *mut ecs_script_for_component_t;
+            let mut components: *mut ecs_script_for_component_t =
+                ecs_vec_first(&raw mut (*entry).components) as *mut ecs_script_for_component_t;
             let mut c: int32_t = 0;
-            let mut component_count: int32_t = ecs_vec_count(
-                &raw mut (*entry).components,
-            );
+            let mut component_count: int32_t = ecs_vec_count(&raw mut (*entry).components);
             c = component_count - 1 as int32_t;
             while c >= 0 as int32_t {
                 if (*components.offset(c as isize)).visit != visit {
-                    ecs_remove_id(
-                        world,
-                        entity,
-                        (*components.offset(c as isize)).component,
-                    );
+                    ecs_remove_id(world, entity, (*components.offset(c as isize)).component);
                     ecs_vec_remove(
                         &raw mut (*entry).components,
-                        ::core::mem::size_of::<ecs_script_for_component_t>()
-                            as ecs_size_t,
+                        ::core::mem::size_of::<ecs_script_for_component_t>() as ecs_size_t,
                         c,
                     );
                 }
@@ -2029,8 +1957,8 @@ pub unsafe extern "C" fn flecs_script_for_slot_clear(
     mut slot: *mut ecs_script_for_slot_t,
     mut delete_named: bool,
 ) {
-    let mut array: *mut ecs_entity_t = ecs_vec_first(&raw mut (*slot).entities)
-        as *mut ecs_entity_t;
+    let mut array: *mut ecs_entity_t =
+        ecs_vec_first(&raw mut (*slot).entities) as *mut ecs_entity_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw mut (*slot).entities);
     i = 0 as ::core::ffi::c_int as int32_t;
@@ -2058,7 +1986,8 @@ pub unsafe extern "C" fn flecs_script_for_slot_track(
             &raw mut (*slot).named,
             ::core::mem::size_of::<ecs_script_for_entry_t>() as ecs_size_t,
             entity as ecs_map_key_t,
-        ) as uintptr_t as *mut ecs_script_for_entry_t;
+        ) as uintptr_t
+            as *mut ecs_script_for_entry_t;
         ecs_vec_init_if(
             &raw mut (*entry).components,
             ::core::mem::size_of::<ecs_script_for_component_t>() as ecs_size_t,
@@ -2070,8 +1999,8 @@ pub unsafe extern "C" fn flecs_script_for_slot_track(
         return;
     }
     *named = false_0 != 0;
-    let mut array: *mut ecs_entity_t = ecs_vec_first(&raw mut (*slot).entities)
-        as *mut ecs_entity_t;
+    let mut array: *mut ecs_entity_t =
+        ecs_vec_first(&raw mut (*slot).entities) as *mut ecs_entity_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw mut (*slot).entities);
     i = 0 as ::core::ffi::c_int as int32_t;
@@ -2095,9 +2024,7 @@ pub unsafe extern "C" fn flecs_script_for_slot_track_component(
     mut component: ecs_id_t,
     mut visit: int32_t,
 ) {
-    let mut entry: *mut ecs_script_for_entry_t = ::core::ptr::null_mut::<
-        ecs_script_for_entry_t,
-    >();
+    let mut entry: *mut ecs_script_for_entry_t = ::core::ptr::null_mut::<ecs_script_for_entry_t>();
     if (*slot).cache_entity == entity {
         entry = (*slot).cache_entry;
     } else {
@@ -2109,9 +2036,8 @@ pub unsafe extern "C" fn flecs_script_for_slot_track_component(
         (*slot).cache_entity = entity;
         (*slot).cache_entry = entry;
     }
-    let mut components: *mut ecs_script_for_component_t = ecs_vec_first(
-        &raw mut (*entry).components,
-    ) as *mut ecs_script_for_component_t;
+    let mut components: *mut ecs_script_for_component_t =
+        ecs_vec_first(&raw mut (*entry).components) as *mut ecs_script_for_component_t;
     let mut i: int32_t = 0;
     let mut count: int32_t = ecs_vec_count(&raw mut (*entry).components);
     i = 0 as ::core::ffi::c_int as int32_t;

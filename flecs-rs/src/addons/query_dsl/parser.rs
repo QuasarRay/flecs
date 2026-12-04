@@ -37,20 +37,11 @@ extern "C" {
     static EcsPredMatch: ecs_entity_t;
     static EcsScopeOpen: ecs_entity_t;
     static EcsScopeClose: ecs_entity_t;
-    fn ecs_get_name(
-        world: *const ecs_world_t,
-        entity: ecs_entity_t,
-    ) -> *const ::core::ffi::c_char;
-    fn ecs_lookup(
-        world: *const ecs_world_t,
-        path: *const ::core::ffi::c_char,
-    ) -> ecs_entity_t;
+    fn ecs_get_name(world: *const ecs_world_t, entity: ecs_entity_t) -> *const ::core::ffi::c_char;
+    fn ecs_lookup(world: *const ecs_world_t, path: *const ::core::ffi::c_char) -> ecs_entity_t;
     fn ecs_term_ref_is_set(ref_0: *const ecs_term_ref_t) -> bool;
     fn ecs_term_is_initialized(term: *const ecs_term_t) -> bool;
-    fn ecs_query_find_var(
-        query: *const ecs_query_t,
-        name: *const ::core::ffi::c_char,
-    ) -> int32_t;
+    fn ecs_query_find_var(query: *const ecs_query_t, name: *const ::core::ffi::c_char) -> int32_t;
     fn ecs_iter_set_var(it: *mut ecs_iter_t, var_id: int32_t, entity: ecs_entity_t);
     fn ecs_log_(
         level: int32_t,
@@ -93,18 +84,13 @@ extern "C" {
         out: *mut ecs_token_t,
         is_lookahead: bool,
     ) -> *const ::core::ffi::c_char;
-    fn flecs_token_restore(
-        parser: *mut ecs_parser_t,
-        token_cur: *const ::core::ffi::c_char,
-    );
+    fn flecs_token_restore(parser: *mut ecs_parser_t, token_cur: *const ::core::ffi::c_char);
     fn flecs_scan_whitespace(
         parser: *mut ecs_parser_t,
         pos: *const ::core::ffi::c_char,
     ) -> *const ::core::ffi::c_char;
-    fn flecs_parser_errpos(
-        parser: *const ecs_parser_t,
-        pos: *const ::core::ffi::c_char,
-    ) -> int64_t;
+    fn flecs_parser_errpos(parser: *const ecs_parser_t, pos: *const ::core::ffi::c_char)
+        -> int64_t;
 }
 pub type size_t = usize;
 pub type __int8_t = i8;
@@ -405,11 +391,7 @@ pub struct ecs_mixins_t {
 pub type ecs_os_mutex_t = uintptr_t;
 pub type ecs_os_cond_t = uintptr_t;
 pub type ecs_on_commands_action_t = Option<
-    unsafe extern "C" fn(
-        *const ecs_stage_t,
-        *const ecs_vec_t,
-        *mut ::core::ffi::c_void,
-    ) -> (),
+    unsafe extern "C" fn(*const ecs_stage_t, *const ecs_vec_t, *mut ::core::ffi::c_void) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -542,9 +524,8 @@ pub type ecs_compare_action_t = Option<
         *const ::core::ffi::c_void,
     ) -> ::core::ffi::c_int,
 >;
-pub type ecs_hash_value_action_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t,
->;
+pub type ecs_hash_value_action_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void) -> uint64_t>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_store_t {
@@ -573,7 +554,7 @@ pub struct ecs_table_t {
     pub component_map: *mut int16_t,
     pub dirty_state: *mut int32_t,
     pub column_map: *mut int16_t,
-    pub _: *mut ecs_table__t,
+    pub __0: *mut ecs_table__t,
 }
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -691,13 +672,8 @@ pub struct ecs_type_hooks_t {
     pub binding_ctx_free: ecs_ctx_free_t,
     pub lifecycle_ctx_free: ecs_ctx_free_t,
 }
-pub type ecs_on_validate_t = Option<
-    unsafe extern "C" fn(
-        *mut ecs_world_t,
-        ecs_entity_t,
-        *mut ::core::ffi::c_void,
-    ) -> bool,
->;
+pub type ecs_on_validate_t =
+    Option<unsafe extern "C" fn(*mut ecs_world_t, ecs_entity_t, *mut ::core::ffi::c_void) -> bool>;
 pub type ecs_iter_action_t = Option<unsafe extern "C" fn(*mut ecs_iter_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1246,9 +1222,8 @@ pub type ecs_copy_t = Option<
         *const ecs_type_info_t,
     ) -> (),
 >;
-pub type ecs_xtor_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> (),
->;
+pub type ecs_xtor_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, int32_t, *const ecs_type_info_t) -> ()>;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_table_cache_t {
@@ -1422,36 +1397,20 @@ pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_fini_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_malloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_free_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> (),
->;
-pub type ecs_os_api_realloc_t = Option<
-    unsafe extern "C" fn(
-        *mut ::core::ffi::c_void,
-        ecs_size_t,
-    ) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_calloc_t = Option<
-    unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void,
->;
-pub type ecs_os_api_strdup_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
-pub type ecs_os_thread_callback_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_malloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_free_t = Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> ()>;
+pub type ecs_os_api_realloc_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_calloc_t = Option<unsafe extern "C" fn(ecs_size_t) -> *mut ::core::ffi::c_void>;
+pub type ecs_os_api_strdup_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
+pub type ecs_os_thread_callback_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_new_t = Option<
-    unsafe extern "C" fn(
-        ecs_os_thread_callback_t,
-        *mut ::core::ffi::c_void,
-    ) -> ecs_os_thread_t,
+    unsafe extern "C" fn(ecs_os_thread_callback_t, *mut ::core::ffi::c_void) -> ecs_os_thread_t,
 >;
-pub type ecs_os_api_thread_join_t = Option<
-    unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void,
->;
+pub type ecs_os_api_thread_join_t =
+    Option<unsafe extern "C" fn(ecs_os_thread_t) -> *mut ::core::ffi::c_void>;
 pub type ecs_os_api_thread_self_t = Option<unsafe extern "C" fn() -> ecs_os_thread_id_t>;
 pub type ecs_os_api_ainc_t = Option<unsafe extern "C" fn(*mut int32_t) -> int32_t>;
 pub type ecs_os_api_lainc_t = Option<unsafe extern "C" fn(*mut int64_t) -> int64_t>;
@@ -1462,9 +1421,7 @@ pub type ecs_os_api_cond_new_t = Option<unsafe extern "C" fn() -> ecs_os_cond_t>
 pub type ecs_os_api_cond_free_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_signal_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
 pub type ecs_os_api_cond_broadcast_t = Option<unsafe extern "C" fn(ecs_os_cond_t) -> ()>;
-pub type ecs_os_api_cond_wait_t = Option<
-    unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> (),
->;
+pub type ecs_os_api_cond_wait_t = Option<unsafe extern "C" fn(ecs_os_cond_t, ecs_os_mutex_t) -> ()>;
 pub type ecs_os_api_sleep_t = Option<unsafe extern "C" fn(int32_t, int32_t) -> ()>;
 pub type ecs_os_api_get_time_t = Option<unsafe extern "C" fn(*mut ecs_time_t) -> ()>;
 pub type ecs_os_api_now_t = Option<unsafe extern "C" fn() -> uint64_t>;
@@ -1477,41 +1434,27 @@ pub type ecs_os_api_log_t = Option<
     ) -> (),
 >;
 pub type ecs_os_api_abort_t = Option<unsafe extern "C" fn() -> ()>;
-pub type ecs_os_api_dlopen_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t,
->;
-pub type ecs_os_api_dlproc_t = Option<
-    unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t,
->;
+pub type ecs_os_api_dlopen_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ecs_os_dl_t>;
+pub type ecs_os_api_dlproc_t =
+    Option<unsafe extern "C" fn(ecs_os_dl_t, *const ::core::ffi::c_char) -> ecs_os_proc_t>;
 pub type ecs_os_api_dlclose_t = Option<unsafe extern "C" fn(ecs_os_dl_t) -> ()>;
-pub type ecs_os_api_module_to_path_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char,
->;
+pub type ecs_os_api_module_to_path_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> *mut ::core::ffi::c_char>;
 pub type ecs_os_api_fopen_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        *const ::core::ffi::c_char,
-    ) -> *mut FILE,
+    unsafe extern "C" fn(*const ::core::ffi::c_char, *const ::core::ffi::c_char) -> *mut FILE,
 >;
 pub type ecs_os_api_fclose_t = Option<unsafe extern "C" fn(*mut FILE) -> ()>;
-pub type ecs_os_api_fread_t = Option<
-    unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_fwrite_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t,
->;
-pub type ecs_os_api_mkdir_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
-pub type ecs_os_api_remove_t = Option<
-    unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int,
->;
+pub type ecs_os_api_fread_t =
+    Option<unsafe extern "C" fn(*mut ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_fwrite_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_void, size_t, size_t, *mut FILE) -> size_t>;
+pub type ecs_os_api_mkdir_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
+pub type ecs_os_api_remove_t =
+    Option<unsafe extern "C" fn(*const ::core::ffi::c_char) -> ::core::ffi::c_int>;
 pub type ecs_os_api_perf_trace_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_char,
-        size_t,
-        *const ::core::ffi::c_char,
-    ) -> (),
+    unsafe extern "C" fn(*const ::core::ffi::c_char, size_t, *const ::core::ffi::c_char) -> (),
 >;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -1776,27 +1719,25 @@ pub const FLECS_TERM_COUNT_MAX: ::core::ffi::c_int = 32 as ::core::ffi::c_int;
 pub const FLECS_TERM_ARG_COUNT_MAX: ::core::ffi::c_int = 16 as ::core::ffi::c_int;
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const EcsSelf: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 63 as ::core::ffi::c_int;
-pub const EcsUp: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 62 as ::core::ffi::c_int;
-pub const EcsTrav: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 61 as ::core::ffi::c_int;
-pub const EcsCascade: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 60 as ::core::ffi::c_int;
-pub const EcsDesc: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 59 as ::core::ffi::c_int;
-pub const EcsIsVariable: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 58 as ::core::ffi::c_int;
-pub const EcsIsEntity: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 57 as ::core::ffi::c_int;
-pub const EcsIsName: ::core::ffi::c_ulonglong = (1 as ::core::ffi::c_ulonglong)
-    << 56 as ::core::ffi::c_int;
-pub const EcsTraverseFlags: ::core::ffi::c_ulonglong = EcsSelf | EcsUp | EcsTrav
-    | EcsCascade | EcsDesc;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<
-    ::core::ffi::c_void,
->();
+pub const EcsSelf: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 63 as ::core::ffi::c_int;
+pub const EcsUp: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 62 as ::core::ffi::c_int;
+pub const EcsTrav: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 61 as ::core::ffi::c_int;
+pub const EcsCascade: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int;
+pub const EcsDesc: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 59 as ::core::ffi::c_int;
+pub const EcsIsVariable: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 58 as ::core::ffi::c_int;
+pub const EcsIsEntity: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 57 as ::core::ffi::c_int;
+pub const EcsIsName: ::core::ffi::c_ulonglong =
+    (1 as ::core::ffi::c_ulonglong) << 56 as ::core::ffi::c_int;
+pub const EcsTraverseFlags: ::core::ffi::c_ulonglong =
+    EcsSelf | EcsUp | EcsTrav | EcsCascade | EcsDesc;
+pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const flecs_signed_int16_t__: ::core::ffi::c_int = true_0;
 unsafe extern "C" fn flecs_term_next(mut p: *mut flecs_term_parser_t) -> bool {
     (*p).pos = flecs_token((*p).parser, (*p).pos, &raw mut (*p).token, false_0 != 0);
@@ -1879,10 +1820,7 @@ unsafe extern "C" fn flecs_term_trav(
             if (*p).token.kind as ::core::ffi::c_uint
                 == EcsTokIdentifier as ::core::ffi::c_int as ::core::ffi::c_uint
             {
-                (*(*(*p).parser).term).trav = ecs_lookup(
-                    (*(*p).parser).world,
-                    (*p).token.value,
-                );
+                (*(*(*p).parser).term).trav = ecs_lookup((*(*p).parser).world, (*p).token.value);
                 if (*(*(*p).parser).term).trav == 0 {
                     return flecs_term_error(
                         p,
@@ -1896,7 +1834,7 @@ unsafe extern "C" fn flecs_term_trav(
             }
             return true_0 != 0;
         }
-    };
+    }
 }
 unsafe extern "C" fn flecs_term_ref(
     mut p: *mut flecs_term_parser_t,
@@ -1932,9 +1870,8 @@ unsafe extern "C" fn flecs_term_ref(
         } else {
             return flecs_term_error(
                 p,
-                b"expected value pair target\0" as *const u8
-                    as *const ::core::ffi::c_char,
-            )
+                b"expected value pair target\0" as *const u8 as *const ::core::ffi::c_char,
+            );
         }
         return flecs_term_next(p);
     }
@@ -1955,10 +1892,7 @@ unsafe extern "C" fn flecs_term_ref(
         if (*p).token.kind as ::core::ffi::c_uint
             == EcsTokIdentifier as ::core::ffi::c_int as ::core::ffi::c_uint
         {
-            (*(*(*p).parser).term).trav = ecs_lookup(
-                (*(*p).parser).world,
-                (*p).token.value,
-            );
+            (*(*(*p).parser).term).trav = ecs_lookup((*(*p).parser).world, (*p).token.value);
             if (*(*(*p).parser).term).trav == 0 {
                 return flecs_term_error(
                     p,
@@ -1971,10 +1905,7 @@ unsafe extern "C" fn flecs_term_ref(
     }
     return true_0 != 0;
 }
-unsafe extern "C" fn flecs_term_args(
-    mut p: *mut flecs_term_parser_t,
-    mut arg: int32_t,
-) -> bool {
+unsafe extern "C" fn flecs_term_args(mut p: *mut flecs_term_parser_t, mut arg: int32_t) -> bool {
     let mut parser: *mut ecs_parser_t = (*p).parser;
     loop {
         let mut ref_0: *mut ecs_term_ref_t = ::core::ptr::null_mut::<ecs_term_ref_t>();
@@ -1983,17 +1914,14 @@ unsafe extern "C" fn flecs_term_args(
         } else if arg == 1 as int32_t {
             ref_0 = &raw mut (*(*parser).term).second;
         } else {
-            if arg > FLECS_TERM_ARG_COUNT_MAX as int32_t
-                || (*parser).extra_args.is_null()
-            {
+            if arg > FLECS_TERM_ARG_COUNT_MAX as int32_t || (*parser).extra_args.is_null() {
                 return flecs_term_error(
                     p,
-                    b"too many arguments in term\0" as *const u8
-                        as *const ::core::ffi::c_char,
+                    b"too many arguments in term\0" as *const u8 as *const ::core::ffi::c_char,
                 );
             }
-            ref_0 = (*parser).extra_args.offset((arg - 2 as int32_t) as isize)
-                as *mut ecs_term_ref_t;
+            ref_0 =
+                (*parser).extra_args.offset((arg - 2 as int32_t) as isize) as *mut ecs_term_ref_t;
         }
         if !flecs_term_ref(p, ref_0) {
             return false_0 != 0;
@@ -2007,17 +1935,15 @@ unsafe extern "C" fn flecs_term_args(
         {
             return flecs_term_error(
                 p,
-                b"expected argument separator or ')'\0" as *const u8
-                    as *const ::core::ffi::c_char,
+                b"expected argument separator or ')'\0" as *const u8 as *const ::core::ffi::c_char,
             );
         }
-        let mut oper: ecs_oper_kind_t = (if (*p).token.kind as ::core::ffi::c_uint
-            == ',' as i32 as ::core::ffi::c_uint
-        {
-            EcsAnd as ::core::ffi::c_int
-        } else {
-            EcsOr as ::core::ffi::c_int
-        }) as ecs_oper_kind_t;
+        let mut oper: ecs_oper_kind_t =
+            (if (*p).token.kind as ::core::ffi::c_uint == ',' as i32 as ::core::ffi::c_uint {
+                EcsAnd as ::core::ffi::c_int
+            } else {
+                EcsOr as ::core::ffi::c_int
+            }) as ecs_oper_kind_t;
         if arg > 1 as int32_t
             && (*parser).extra_oper as ::core::ffi::c_uint != oper as ::core::ffi::c_uint
         {
@@ -2032,7 +1958,7 @@ unsafe extern "C" fn flecs_term_args(
         if !flecs_term_next(p) {
             return false_0 != 0;
         }
-    };
+    }
 }
 unsafe extern "C" fn flecs_term_pair(mut p: *mut flecs_term_parser_t) -> bool {
     if !flecs_term_next(p) || !flecs_term_identifier(p) {
@@ -2046,9 +1972,7 @@ unsafe extern "C" fn flecs_term_pair(mut p: *mut flecs_term_parser_t) -> bool {
         return false_0 != 0;
     }
     if (*p).token.kind as ::core::ffi::c_uint == '|' as i32 as ::core::ffi::c_uint {
-        if !flecs_term_next(p)
-            || !flecs_term_trav(p, &raw mut (*(*(*p).parser).term).first)
-        {
+        if !flecs_term_next(p) || !flecs_term_trav(p, &raw mut (*(*(*p).parser).term).first) {
             return false_0 != 0;
         }
     }
@@ -2111,11 +2035,10 @@ unsafe extern "C" fn flecs_query_term_parse(
                     (*term).inout = flecs_ito_(
                         ::core::mem::size_of::<int16_t>() as size_t,
                         flecs_signed_int16_t__ != 0,
-                        (kinds[i as usize] as ::core::ffi::c_uint)
-                            < 0 as ::core::ffi::c_uint,
+                        (kinds[i as usize] as ::core::ffi::c_uint) < 0 as ::core::ffi::c_uint,
                         kinds[i as usize] as uint64_t,
-                        b"illegal conversion from value (kinds[i]) to type int16_t\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"illegal conversion from value (kinds[i]) to type int16_t\0" as *const u8
+                            as *const ::core::ffi::c_char,
                     ) as int16_t;
                     break;
                 } else {
@@ -2123,8 +2046,8 @@ unsafe extern "C" fn flecs_query_term_parse(
                 }
             }
             if !flecs_term_next(&raw mut p)
-                || p.token.kind as ::core::ffi::c_uint
-                    != ']' as i32 as ::core::ffi::c_uint || !flecs_term_next(&raw mut p)
+                || p.token.kind as ::core::ffi::c_uint != ']' as i32 as ::core::ffi::c_uint
+                || !flecs_term_next(&raw mut p)
             {
                 current_block = 1025629088356443075;
             } else {
@@ -2137,16 +2060,14 @@ unsafe extern "C" fn flecs_query_term_parse(
     match current_block {
         5399440093318478209 => {
             if p.token.kind as ::core::ffi::c_uint == '!' as i32 as ::core::ffi::c_uint
-                || p.token.kind as ::core::ffi::c_uint
-                    == '?' as i32 as ::core::ffi::c_uint
+                || p.token.kind as ::core::ffi::c_uint == '?' as i32 as ::core::ffi::c_uint
             {
-                (*term).oper = (if p.token.kind as ::core::ffi::c_uint
-                    == '!' as i32 as ::core::ffi::c_uint
-                {
-                    EcsNot as ::core::ffi::c_int
-                } else {
-                    EcsOptional as ::core::ffi::c_int
-                }) as int16_t;
+                (*term).oper =
+                    (if p.token.kind as ::core::ffi::c_uint == '!' as i32 as ::core::ffi::c_uint {
+                        EcsNot as ::core::ffi::c_int
+                    } else {
+                        EcsOptional as ::core::ffi::c_int
+                    }) as int16_t;
                 unary = true_0 != 0;
                 if !flecs_term_next(&raw mut p) {
                     return ::core::ptr::null::<::core::ffi::c_char>();
@@ -2168,9 +2089,7 @@ unsafe extern "C" fn flecs_query_term_parse(
                 {
                     return p.pos;
                 }
-                if p.token.kind as ::core::ffi::c_uint
-                    == '}' as i32 as ::core::ffi::c_uint
-                {
+                if p.token.kind as ::core::ffi::c_uint == '}' as i32 as ::core::ffi::c_uint {
                     (*term).first.id = EcsScopeClose;
                     (*term).src.id = EcsIsEntity as ecs_entity_t;
                     (*term).inout = EcsInOutNone as ::core::ffi::c_int as int16_t;
@@ -2191,20 +2110,11 @@ unsafe extern "C" fn flecs_query_term_parse(
                 let mut oper: int16_t = 0 as int16_t;
                 let mut flag: ecs_id_t = 0 as ecs_id_t;
                 let mut name: *const ::core::ffi::c_char = p.token.value;
-                if strcmp(name, b"and\0" as *const u8 as *const ::core::ffi::c_char) == 0
-                {
+                if strcmp(name, b"and\0" as *const u8 as *const ::core::ffi::c_char) == 0 {
                     oper = EcsAndFrom as ::core::ffi::c_int as int16_t;
-                } else if strcmp(
-                    name,
-                    b"or\0" as *const u8 as *const ::core::ffi::c_char,
-                ) == 0
-                {
+                } else if strcmp(name, b"or\0" as *const u8 as *const ::core::ffi::c_char) == 0 {
                     oper = EcsOrFrom as ::core::ffi::c_int as int16_t;
-                } else if strcmp(
-                    name,
-                    b"not\0" as *const u8 as *const ::core::ffi::c_char,
-                ) == 0
-                {
+                } else if strcmp(name, b"not\0" as *const u8 as *const ::core::ffi::c_char) == 0 {
                     oper = EcsNotFrom as ::core::ffi::c_int as int16_t;
                 } else if strcmp(
                     name,
@@ -2212,17 +2122,13 @@ unsafe extern "C" fn flecs_query_term_parse(
                 ) == 0
                 {
                     flag = ECS_AUTO_OVERRIDE;
-                } else if strcmp(
-                    name,
-                    b"toggle\0" as *const u8 as *const ::core::ffi::c_char,
-                ) == 0
+                } else if strcmp(name, b"toggle\0" as *const u8 as *const ::core::ffi::c_char) == 0
                 {
                     flag = ECS_TOGGLE;
                 }
                 if oper as ::core::ffi::c_int != 0 || flag != 0 {
                     if !flecs_term_next(&raw mut p)
-                        || p.token.kind as ::core::ffi::c_uint
-                            != '|' as i32 as ::core::ffi::c_uint
+                        || p.token.kind as ::core::ffi::c_uint != '|' as i32 as ::core::ffi::c_uint
                         || !flecs_term_next(&raw mut p)
                     {
                         current_block = 1025629088356443075;
@@ -2250,9 +2156,7 @@ unsafe extern "C" fn flecs_query_term_parse(
             match current_block {
                 1025629088356443075 => {}
                 _ => {
-                    if p.token.kind as ::core::ffi::c_uint
-                        == '(' as i32 as ::core::ffi::c_uint
-                    {
+                    if p.token.kind as ::core::ffi::c_uint == '(' as i32 as ::core::ffi::c_uint {
                         if !flecs_term_pair(&raw mut p) {
                             return ::core::ptr::null::<::core::ffi::c_char>();
                         }
@@ -2269,20 +2173,17 @@ unsafe extern "C" fn flecs_query_term_parse(
                             || p.token.kind as ::core::ffi::c_uint
                                 == EcsTokMatch as ::core::ffi::c_int as ::core::ffi::c_uint
                         {
-                            if (*term).oper as ::core::ffi::c_int
-                                != EcsAnd as ::core::ffi::c_int
-                            {
+                            if (*term).oper as ::core::ffi::c_int != EcsAnd as ::core::ffi::c_int {
                                 flecs_term_error(
                                     &raw mut p,
-                                    b"cannot mix operator with equality expression\0"
-                                        as *const u8 as *const ::core::ffi::c_char,
+                                    b"cannot mix operator with equality expression\0" as *const u8
+                                        as *const ::core::ffi::c_char,
                                 );
                                 return ::core::ptr::null::<::core::ffi::c_char>();
                             }
                             neq = p.token.kind as ::core::ffi::c_uint
                                 == EcsTokNeq as ::core::ffi::c_int as ::core::ffi::c_uint;
-                            let mut pred: ecs_entity_t = if p.token.kind
-                                as ::core::ffi::c_uint
+                            let mut pred: ecs_entity_t = if p.token.kind as ::core::ffi::c_uint
                                 == EcsTokMatch as ::core::ffi::c_int as ::core::ffi::c_uint
                             {
                                 EcsPredMatch
@@ -2313,7 +2214,8 @@ unsafe extern "C" fn flecs_query_term_parse(
                                             .second
                                             .name
                                             .offset(0 as ::core::ffi::c_int as isize)
-                                            as ::core::ffi::c_int == '!' as i32
+                                            as ::core::ffi::c_int
+                                            == '!' as i32
                                     {
                                         (*term).second.name = (*term).second.name.offset(1);
                                         (*term).oper = EcsNot as ::core::ffi::c_int as int16_t;
@@ -2348,7 +2250,7 @@ unsafe extern "C" fn flecs_query_term_parse(
                                         return ::core::ptr::null::<::core::ffi::c_char>();
                                     }
                                 } else if !flecs_term_args(&raw mut p, 0 as int32_t) {
-                                    return ::core::ptr::null::<::core::ffi::c_char>()
+                                    return ::core::ptr::null::<::core::ffi::c_char>();
                                 }
                             }
                             current_block = 5207889489643863322;
@@ -2358,92 +2260,93 @@ unsafe extern "C" fn flecs_query_term_parse(
                     }
                     match current_block {
                         1025629088356443075 => {}
-                        _ => {
-                            match p.token.kind as ::core::ffi::c_uint {
-                                125 => {
-                                    current_block = 2942035503547554018;
-                                    match current_block {
-                                        12373616217255671355 => {
-                                            if (*term).oper as ::core::ffi::c_int
-                                                != EcsAnd as ::core::ffi::c_int
-                                                || neq as ::core::ffi::c_int != 0
-                                            {
-                                                flecs_term_error(
-                                                    &raw mut p,
-                                                    b"cannot mix operators in || expression\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                return ::core::ptr::null::<::core::ffi::c_char>();
-                                            }
-                                            (*term).oper = EcsOr as ::core::ffi::c_int as int16_t;
+                        _ => match p.token.kind as ::core::ffi::c_uint {
+                            125 => {
+                                current_block = 2942035503547554018;
+                                match current_block {
+                                    12373616217255671355 => {
+                                        if (*term).oper as ::core::ffi::c_int
+                                            != EcsAnd as ::core::ffi::c_int
+                                            || neq as ::core::ffi::c_int != 0
+                                        {
+                                            flecs_term_error(
+                                                &raw mut p,
+                                                b"cannot mix operators in || expression\0"
+                                                    as *const u8
+                                                    as *const ::core::ffi::c_char,
+                                            );
+                                            return ::core::ptr::null::<::core::ffi::c_char>();
                                         }
-                                        2942035503547554018 => {
-                                            p.pos = p.pos.offset(-1);
-                                        }
-                                        _ => {}
+                                        (*term).oper = EcsOr as ::core::ffi::c_int as int16_t;
                                     }
-                                    if neq {
-                                        (*term).oper = EcsNot as ::core::ffi::c_int as int16_t;
+                                    2942035503547554018 => {
+                                        p.pos = p.pos.offset(-1);
                                     }
-                                    return p.pos;
+                                    _ => {}
                                 }
-                                133 => {
-                                    current_block = 12373616217255671355;
-                                    match current_block {
-                                        12373616217255671355 => {
-                                            if (*term).oper as ::core::ffi::c_int
-                                                != EcsAnd as ::core::ffi::c_int
-                                                || neq as ::core::ffi::c_int != 0
-                                            {
-                                                flecs_term_error(
-                                                    &raw mut p,
-                                                    b"cannot mix operators in || expression\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                return ::core::ptr::null::<::core::ffi::c_char>();
-                                            }
-                                            (*term).oper = EcsOr as ::core::ffi::c_int as int16_t;
-                                        }
-                                        2942035503547554018 => {
-                                            p.pos = p.pos.offset(-1);
-                                        }
-                                        _ => {}
-                                    }
-                                    if neq {
-                                        (*term).oper = EcsNot as ::core::ffi::c_int as int16_t;
-                                    }
-                                    return p.pos;
+                                if neq {
+                                    (*term).oper = EcsNot as ::core::ffi::c_int as int16_t;
                                 }
-                                44 | 10 | 0 => {
-                                    current_block = 7301440000599063274;
-                                    match current_block {
-                                        12373616217255671355 => {
-                                            if (*term).oper as ::core::ffi::c_int
-                                                != EcsAnd as ::core::ffi::c_int
-                                                || neq as ::core::ffi::c_int != 0
-                                            {
-                                                flecs_term_error(
-                                                    &raw mut p,
-                                                    b"cannot mix operators in || expression\0" as *const u8
-                                                        as *const ::core::ffi::c_char,
-                                                );
-                                                return ::core::ptr::null::<::core::ffi::c_char>();
-                                            }
-                                            (*term).oper = EcsOr as ::core::ffi::c_int as int16_t;
-                                        }
-                                        2942035503547554018 => {
-                                            p.pos = p.pos.offset(-1);
-                                        }
-                                        _ => {}
-                                    }
-                                    if neq {
-                                        (*term).oper = EcsNot as ::core::ffi::c_int as int16_t;
-                                    }
-                                    return p.pos;
-                                }
-                                _ => {}
+                                return p.pos;
                             }
-                        }
+                            133 => {
+                                current_block = 12373616217255671355;
+                                match current_block {
+                                    12373616217255671355 => {
+                                        if (*term).oper as ::core::ffi::c_int
+                                            != EcsAnd as ::core::ffi::c_int
+                                            || neq as ::core::ffi::c_int != 0
+                                        {
+                                            flecs_term_error(
+                                                &raw mut p,
+                                                b"cannot mix operators in || expression\0"
+                                                    as *const u8
+                                                    as *const ::core::ffi::c_char,
+                                            );
+                                            return ::core::ptr::null::<::core::ffi::c_char>();
+                                        }
+                                        (*term).oper = EcsOr as ::core::ffi::c_int as int16_t;
+                                    }
+                                    2942035503547554018 => {
+                                        p.pos = p.pos.offset(-1);
+                                    }
+                                    _ => {}
+                                }
+                                if neq {
+                                    (*term).oper = EcsNot as ::core::ffi::c_int as int16_t;
+                                }
+                                return p.pos;
+                            }
+                            44 | 10 | 0 => {
+                                current_block = 7301440000599063274;
+                                match current_block {
+                                    12373616217255671355 => {
+                                        if (*term).oper as ::core::ffi::c_int
+                                            != EcsAnd as ::core::ffi::c_int
+                                            || neq as ::core::ffi::c_int != 0
+                                        {
+                                            flecs_term_error(
+                                                &raw mut p,
+                                                b"cannot mix operators in || expression\0"
+                                                    as *const u8
+                                                    as *const ::core::ffi::c_char,
+                                            );
+                                            return ::core::ptr::null::<::core::ffi::c_char>();
+                                        }
+                                        (*term).oper = EcsOr as ::core::ffi::c_int as int16_t;
+                                    }
+                                    2942035503547554018 => {
+                                        p.pos = p.pos.offset(-1);
+                                    }
+                                    _ => {}
+                                }
+                                if neq {
+                                    (*term).oper = EcsNot as ::core::ffi::c_int as int16_t;
+                                }
+                                return p.pos;
+                            }
+                            _ => {}
+                        },
                     }
                 }
             }
@@ -2509,8 +2412,8 @@ pub unsafe extern "C" fn flecs_terms_parse(
         if term_count == FLECS_TERM_COUNT_MAX as int32_t {
             ecs_log_(
                 -(3 as int32_t),
-                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 341 as int32_t,
                 b"max number of terms (%d) reached, increase FLECS_TERM_COUNT_MAX to support more\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -2519,8 +2422,7 @@ pub unsafe extern "C" fn flecs_terms_parse(
             current_block = 16092157806700109659;
             break;
         } else {
-            let mut term: *mut ecs_term_t = terms.offset(term_count as isize)
-                as *mut ecs_term_t;
+            let mut term: *mut ecs_term_t = terms.offset(term_count as isize) as *mut ecs_term_t;
             parser.term = term;
             memset(
                 term as *mut ::core::ffi::c_void,
@@ -2567,7 +2469,8 @@ pub unsafe extern "C" fn flecs_terms_parse(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label: {
-                    if arg <= 16 as int32_t {} else {
+                    if arg <= 16 as int32_t {
+                    } else {
                         __assert_fail(
                             b"arg <= 16\0" as *const u8 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2598,17 +2501,15 @@ pub unsafe extern "C" fn flecs_terms_parse(
                     if parser.extra_oper as ::core::ffi::c_uint
                         == EcsAnd as ::core::ffi::c_int as ::core::ffi::c_uint
                     {
-                        (*term).src = (*term.offset(-(1 as ::core::ffi::c_int) as isize))
-                            .second;
+                        (*term).src = (*term.offset(-(1 as ::core::ffi::c_int) as isize)).second;
                         (*term).second = extra_args[(arg - 1 as int32_t) as usize];
                     } else if parser.extra_oper as ::core::ffi::c_uint
                         == EcsOr as ::core::ffi::c_int as ::core::ffi::c_uint
                     {
-                        (*term).src = (*term.offset(-(1 as ::core::ffi::c_int) as isize))
-                            .src;
+                        (*term).src = (*term.offset(-(1 as ::core::ffi::c_int) as isize)).src;
                         (*term).second = extra_args[(arg - 1 as int32_t) as usize];
-                        (*term.offset(-(1 as ::core::ffi::c_int) as isize)).oper = EcsOr
-                            as ::core::ffi::c_int as int16_t;
+                        (*term.offset(-(1 as ::core::ffi::c_int) as isize)).oper =
+                            EcsOr as ::core::ffi::c_int as int16_t;
                     }
                 }
             }
@@ -2646,7 +2547,8 @@ pub unsafe extern "C" fn flecs_term_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2670,7 +2572,8 @@ pub unsafe extern "C" fn flecs_term_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !expr.is_null() {} else {
+        if !expr.is_null() {
+        } else {
             __assert_fail(
                 b"expr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2693,7 +2596,8 @@ pub unsafe extern "C" fn flecs_term_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !term.is_null() {} else {
+        if !term.is_null() {
+        } else {
             __assert_fail(
                 b"term != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2740,9 +2644,7 @@ pub unsafe extern "C" fn flecs_id_parse(
     mut expr: *const ::core::ffi::c_char,
     mut id: *mut ecs_id_t,
 ) -> *const ::core::ffi::c_char {
-    let mut result: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
+    let mut result: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
     let mut ctx: ecs_query_validator_ctx_t = ecs_query_validator_ctx_t {
         world: ::core::ptr::null::<ecs_world_t>(),
         desc: ::core::ptr::null::<ecs_query_desc_t>(),
@@ -2762,7 +2664,8 @@ pub unsafe extern "C" fn flecs_id_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !world.is_null() {} else {
+        if !world.is_null() {
+        } else {
             __assert_fail(
                 b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2786,7 +2689,8 @@ pub unsafe extern "C" fn flecs_id_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if !expr.is_null() {} else {
+        if !expr.is_null() {
+        } else {
             __assert_fail(
                 b"expr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2809,7 +2713,8 @@ pub unsafe extern "C" fn flecs_id_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !id.is_null() {} else {
+        if !id.is_null() {
+        } else {
             __assert_fail(
                 b"id != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2820,12 +2725,11 @@ pub unsafe extern "C" fn flecs_id_parse(
             );
         }
     };
-    let mut token_buffer_size: ecs_size_t = strlen(expr) as ecs_size_t * 2 as ecs_size_t
-        + 1 as ecs_size_t;
-    let mut token_buffer: *mut ::core::ffi::c_char = ecs_os_api
-        .malloc_
-        .expect("non-null function pointer")(token_buffer_size)
-        as *mut ::core::ffi::c_char;
+    let mut token_buffer_size: ecs_size_t =
+        strlen(expr) as ecs_size_t * 2 as ecs_size_t + 1 as ecs_size_t;
+    let mut token_buffer: *mut ::core::ffi::c_char =
+        ecs_os_api.malloc_.expect("non-null function pointer")(token_buffer_size)
+            as *mut ::core::ffi::c_char;
     let mut ret: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
     let mut parser: ecs_parser_t = ecs_parser_t {
         name: name,
@@ -2838,8 +2742,7 @@ pub unsafe extern "C" fn flecs_id_parse(
         expr_pos: ::core::ptr::null::<::core::ffi::c_char>(),
         expr_end: ::core::ptr::null::<::core::ffi::c_char>(),
         token_cur: token_buffer,
-        token_end: token_buffer.offset(token_buffer_size as isize)
-            as *mut ::core::ffi::c_char,
+        token_end: token_buffer.offset(token_buffer_size as isize) as *mut ::core::ffi::c_char,
         token_keep: ::core::ptr::null_mut::<::core::ffi::c_char>(),
         significant_newline: false,
         merge_variable_members: false,
@@ -2878,8 +2781,7 @@ pub unsafe extern "C" fn flecs_id_parse(
     expr = flecs_scan_whitespace(&raw mut parser, expr);
     if strcmp(expr, b"#0\0" as *const u8 as *const ::core::ffi::c_char) == 0 {
         *id = 0 as ecs_id_t;
-        ret = expr.offset(1 as ::core::ffi::c_int as isize)
-            as *const ::core::ffi::c_char;
+        ret = expr.offset(1 as ::core::ffi::c_int as isize) as *const ::core::ffi::c_char;
     } else {
         result = flecs_query_term_parse(&raw mut parser, expr);
         if !result.is_null() {
@@ -2908,8 +2810,8 @@ pub unsafe extern "C" fn flecs_id_parse(
                         name,
                         expr,
                         result.offset_from(expr) as int64_t,
-                        b"invalid source for add expression (must be $this)\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        b"invalid source for add expression (must be $this)\0" as *const u8
+                            as *const ::core::ffi::c_char,
                     );
                 } else {
                     *id = term.id;
@@ -2918,9 +2820,7 @@ pub unsafe extern "C" fn flecs_id_parse(
             }
         }
     }
-    ecs_os_api
-        .free_
-        .expect("non-null function pointer")(token_buffer as *mut ::core::ffi::c_void);
+    ecs_os_api.free_.expect("non-null function pointer")(token_buffer as *mut ::core::ffi::c_void);
     return ret;
 }
 unsafe extern "C" fn flecs_query_arg_parse(
@@ -2957,7 +2857,8 @@ unsafe extern "C" fn flecs_query_arg_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if (*tokenizer).count < 32 as int32_t {} else {
+        if (*tokenizer).count < 32 as int32_t {
+        } else {
             __assert_fail(
                 b"tokenizer->count < (32)\0" as *const u8 as *const ::core::ffi::c_char,
                 b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
@@ -2989,7 +2890,8 @@ unsafe extern "C" fn flecs_query_arg_parse(
                     ecs_os_api.abort_.expect("non-null function pointer")();
                 }
                 '_c2rust_label_0: {
-                    if (*tokenizer).count < 32 as int32_t {} else {
+                    if (*tokenizer).count < 32 as int32_t {
+                    } else {
                         __assert_fail(
                             b"tokenizer->count < (32)\0" as *const u8
                                 as *const ::core::ffi::c_char,
@@ -3003,9 +2905,9 @@ unsafe extern "C" fn flecs_query_arg_parse(
                 };
                 let fresh4 = (*tokenizer).count;
                 (*tokenizer).count = (*tokenizer).count + 1;
-                let mut t_0: *mut ecs_token_t = (&raw mut (*tokenizer).stack
-                    as *mut ecs_token_t)
-                    .offset(fresh4 as isize) as *mut ecs_token_t;
+                let mut t_0: *mut ecs_token_t = (&raw mut (*tokenizer).stack as *mut ecs_token_t)
+                    .offset(fresh4 as isize)
+                    as *mut ecs_token_t;
                 pos = flecs_token(parser, pos, t_0, 0 as ::core::ffi::c_int != 0);
                 if !pos.is_null() {
                     match (*t_0).kind as ::core::ffi::c_uint {
@@ -3016,14 +2918,16 @@ unsafe extern "C" fn flecs_query_arg_parse(
                                     b"tokenizer->count < ECS_PARSER_MAX_TOKENS\0" as *const u8
                                         as *const ::core::ffi::c_char,
                                     b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                                        as *const u8 as *const ::core::ffi::c_char,
+                                        as *const u8
+                                        as *const ::core::ffi::c_char,
                                     513 as int32_t,
                                     ::core::ptr::null::<::core::ffi::c_char>(),
                                 );
                                 ecs_os_api.abort_.expect("non-null function pointer")();
                             }
                             '_c2rust_label_1: {
-                                if (*tokenizer).count < 32 as int32_t {} else {
+                                if (*tokenizer).count < 32 as int32_t {
+                                } else {
                                     __assert_fail(
                                         b"tokenizer->count < (32)\0" as *const u8
                                             as *const ::core::ffi::c_char,
@@ -3039,13 +2943,9 @@ unsafe extern "C" fn flecs_query_arg_parse(
                             (*tokenizer).count = (*tokenizer).count + 1;
                             let mut t_1: *mut ecs_token_t = (&raw mut (*tokenizer).stack
                                 as *mut ecs_token_t)
-                                .offset(fresh5 as isize) as *mut ecs_token_t;
-                            pos = flecs_token(
-                                parser,
-                                pos,
-                                t_1,
-                                0 as ::core::ffi::c_int != 0,
-                            );
+                                .offset(fresh5 as isize)
+                                as *mut ecs_token_t;
+                            pos = flecs_token(parser, pos, t_1, 0 as ::core::ffi::c_int != 0);
                             if !pos.is_null() {
                                 match (*t_1).kind as ::core::ffi::c_uint {
                                     140 => {
@@ -3054,8 +2954,9 @@ unsafe extern "C" fn flecs_query_arg_parse(
                                             (*(*tokenizer)
                                                 .tokens
                                                 .offset(0 as ::core::ffi::c_int as isize))
-                                                .value,
-                                        ) as ::core::ffi::c_int;
+                                            .value,
+                                        )
+                                            as ::core::ffi::c_int;
                                         if var == -(1 as ::core::ffi::c_int) {
                                             ecs_parser_error_(
                                                 (*parser).name,
@@ -3069,7 +2970,7 @@ unsafe extern "C" fn flecs_query_arg_parse(
                                                 (*(*tokenizer)
                                                     .tokens
                                                     .offset(0 as ::core::ffi::c_int as isize))
-                                                    .value,
+                                                .value,
                                             );
                                         } else {
                                             let mut val: ecs_entity_t = ecs_lookup(
@@ -3077,7 +2978,7 @@ unsafe extern "C" fn flecs_query_arg_parse(
                                                 (*(*tokenizer)
                                                     .tokens
                                                     .offset(2 as ::core::ffi::c_int as isize))
-                                                    .value,
+                                                .value,
                                             );
                                             if val == 0 {
                                                 ecs_parser_error_(
@@ -3085,14 +2986,16 @@ unsafe extern "C" fn flecs_query_arg_parse(
                                                     (*parser).code,
                                                     flecs_parser_errpos(
                                                         parser,
-                                                        pos.offset(-(1 as ::core::ffi::c_int as isize)),
+                                                        pos.offset(
+                                                            -(1 as ::core::ffi::c_int as isize),
+                                                        ),
                                                     ),
                                                     b"unresolved entity '%s'\0" as *const u8
                                                         as *const ::core::ffi::c_char,
                                                     (*(*tokenizer)
                                                         .tokens
                                                         .offset(2 as ::core::ffi::c_int as isize))
-                                                        .value,
+                                                    .value,
                                                 );
                                             } else {
                                                 ecs_iter_set_var(it, var as int32_t, val);
@@ -3153,8 +3056,7 @@ unsafe extern "C" fn flecs_query_arg_parse(
                                         parser,
                                         pos.offset(-(1 as ::core::ffi::c_int as isize)),
                                     ),
-                                    b"unexpected %s\0" as *const u8
-                                        as *const ::core::ffi::c_char,
+                                    b"unexpected %s\0" as *const u8 as *const ::core::ffi::c_char,
                                     flecs_token_kind_str((*t_0).kind),
                                 );
                             }
@@ -3171,8 +3073,7 @@ unsafe extern "C" fn flecs_query_arg_parse(
                             parser,
                             pos.offset(-(1 as ::core::ffi::c_int as isize)),
                         ),
-                        b"unexpected %s'%s'\0" as *const u8
-                            as *const ::core::ffi::c_char,
+                        b"unexpected %s'%s'\0" as *const u8 as *const ::core::ffi::c_char,
                         flecs_token_kind_str((*t).kind),
                         (*t).value,
                     );
@@ -3217,9 +3118,7 @@ unsafe extern "C" fn flecs_query_args_parse(
     _tokenizer.tokens = &raw mut _tokenizer.stack as *mut ecs_token_t;
     let mut tokenizer: *mut ecs_tokenizer_t = &raw mut _tokenizer;
     let mut has_paren: bool = false_0 != 0;
-    let mut lookahead: *const ::core::ffi::c_char = ::core::ptr::null::<
-        ::core::ffi::c_char,
-    >();
+    let mut lookahead: *const ::core::ffi::c_char = ::core::ptr::null::<::core::ffi::c_char>();
     let mut lookahead_pos: *const ::core::ffi::c_char = pos;
     let mut lookahead_count: int32_t = (*tokenizer).count;
     let mut lookahead_token: ecs_token_t = ecs_token_t {
@@ -3234,15 +3133,16 @@ unsafe extern "C" fn flecs_query_args_parse(
                 7 as int32_t,
                 b"tokenizer->count < ECS_PARSER_MAX_TOKENS\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 539 as int32_t,
                 ::core::ptr::null::<::core::ffi::c_char>(),
             );
             ecs_os_api.abort_.expect("non-null function pointer")();
         }
         '_c2rust_label: {
-            if (*tokenizer).count < 32 as int32_t {} else {
+            if (*tokenizer).count < 32 as int32_t {
+            } else {
                 __assert_fail(
                     b"tokenizer->count < (32)\0" as *const u8
                         as *const ::core::ffi::c_char,
@@ -3267,17 +3167,15 @@ unsafe extern "C" fn flecs_query_args_parse(
                 pos = lookahead;
                 (*parser).token_keep = (*parser).token_cur;
                 has_paren = 1 as ::core::ffi::c_int != 0;
-                let mut lookahead_0: *const ::core::ffi::c_char = ::core::ptr::null::<
-                    ::core::ffi::c_char,
-                >();
+                let mut lookahead_0: *const ::core::ffi::c_char =
+                    ::core::ptr::null::<::core::ffi::c_char>();
                 let mut lookahead_pos_0: *const ::core::ffi::c_char = pos;
                 let mut lookahead_count_0: int32_t = (*tokenizer).count;
                 let mut lookahead_token_0: ecs_token_t = ecs_token_t {
                     value: ::core::ptr::null::<::core::ffi::c_char>(),
                     kind: EcsTokEnd,
                 };
-                let mut old_lh_token_cur_0: *const ::core::ffi::c_char = (*parser)
-                    .token_cur;
+                let mut old_lh_token_cur_0: *const ::core::ffi::c_char = (*parser).token_cur;
                 lookahead_0 = flecs_token(
                     parser,
                     pos,
@@ -3291,14 +3189,16 @@ unsafe extern "C" fn flecs_query_args_parse(
                             b"tokenizer->count < ECS_PARSER_MAX_TOKENS\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                             537 as int32_t,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_0: {
-                        if (*tokenizer).count < 32 as int32_t {} else {
+                        if (*tokenizer).count < 32 as int32_t {
+                        } else {
                             __assert_fail(
                                 b"tokenizer->count < (32)\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -3354,14 +3254,16 @@ unsafe extern "C" fn flecs_query_args_parse(
                             b"tokenizer->count < ECS_PARSER_MAX_TOKENS\0" as *const u8
                                 as *const ::core::ffi::c_char,
                             b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                                as *const u8 as *const ::core::ffi::c_char,
+                                as *const u8
+                                as *const ::core::ffi::c_char,
                             557 as int32_t,
                             ::core::ptr::null::<::core::ffi::c_char>(),
                         );
                         ecs_os_api.abort_.expect("non-null function pointer")();
                     }
                     '_c2rust_label_1: {
-                        if (*tokenizer).count < 32 as int32_t {} else {
+                        if (*tokenizer).count < 32 as int32_t {
+                        } else {
                             __assert_fail(
                                 b"tokenizer->count < (32)\0" as *const u8
                                     as *const ::core::ffi::c_char,
@@ -3375,9 +3277,9 @@ unsafe extern "C" fn flecs_query_args_parse(
                     };
                     let fresh2 = (*tokenizer).count;
                     (*tokenizer).count = (*tokenizer).count + 1;
-                    let mut t: *mut ecs_token_t = (&raw mut (*tokenizer).stack
-                        as *mut ecs_token_t)
-                        .offset(fresh2 as isize) as *mut ecs_token_t;
+                    let mut t: *mut ecs_token_t = (&raw mut (*tokenizer).stack as *mut ecs_token_t)
+                        .offset(fresh2 as isize)
+                        as *mut ecs_token_t;
                     pos = flecs_token(parser, pos, t, 0 as ::core::ffi::c_int != 0);
                     if pos.is_null() {
                         break;
@@ -3399,7 +3301,7 @@ unsafe extern "C" fn flecs_query_args_parse(
                                 );
                                 break;
                             } else {
-                                return pos
+                                return pos;
                             }
                         }
                         _ => {
@@ -3425,8 +3327,7 @@ unsafe extern "C" fn flecs_query_args_parse(
                                         parser,
                                         pos.offset(-(1 as ::core::ffi::c_int as isize)),
                                     ),
-                                    b"unexpected %s\0" as *const u8
-                                        as *const ::core::ffi::c_char,
+                                    b"unexpected %s\0" as *const u8 as *const ::core::ffi::c_char,
                                     flecs_token_kind_str((*t).kind),
                                 );
                                 break;
@@ -3457,11 +3358,12 @@ pub unsafe extern "C" fn ecs_query_args_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label: {
-        if !q.is_null() {} else {
+        if !q.is_null() {
+        } else {
             __assert_fail(
                 b"q != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 568 as ::core::ffi::c_uint,
                 b"const char *ecs_query_args_parse(ecs_query_t *, ecs_iter_t *, const char *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -3473,8 +3375,7 @@ pub unsafe extern "C" fn ecs_query_args_parse(
     if !((*hdr).type_0 == 0x65637375 as int32_t) {
         ecs_assert_log_(
             2 as int32_t,
-            b"hdr->type == ecs_query_t_magic\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"hdr->type == ecs_query_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
             b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0" as *const u8
                 as *const ::core::ffi::c_char,
             568 as int32_t,
@@ -3484,12 +3385,12 @@ pub unsafe extern "C" fn ecs_query_args_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_0: {
-        if (*hdr).type_0 == 0x65637375 as int32_t {} else {
+        if (*hdr).type_0 == 0x65637375 as int32_t {
+        } else {
             __assert_fail(
-                b"hdr->type == (0x65637375)\0" as *const u8
+                b"hdr->type == (0x65637375)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0" as *const u8
                     as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
                 568 as ::core::ffi::c_uint,
                 b"const char *ecs_query_args_parse(ecs_query_t *, ecs_iter_t *, const char *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -3508,11 +3409,12 @@ pub unsafe extern "C" fn ecs_query_args_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_1: {
-        if !it.is_null() {} else {
+        if !it.is_null() {
+        } else {
             __assert_fail(
                 b"it != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 569 as ::core::ffi::c_uint,
                 b"const char *ecs_query_args_parse(ecs_query_t *, ecs_iter_t *, const char *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -3531,11 +3433,12 @@ pub unsafe extern "C" fn ecs_query_args_parse(
         ecs_os_api.abort_.expect("non-null function pointer")();
     }
     '_c2rust_label_2: {
-        if !expr.is_null() {} else {
+        if !expr.is_null() {
+        } else {
             __assert_fail(
                 b"expr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
-                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0"
-                    as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/query_dsl/parser.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
                 570 as ::core::ffi::c_uint,
                 b"const char *ecs_query_args_parse(ecs_query_t *, ecs_iter_t *, const char *)\0"
                     as *const u8 as *const ::core::ffi::c_char,
@@ -3552,8 +3455,7 @@ pub unsafe extern "C" fn ecs_query_args_parse(
             q_name,
             expr,
             0 as int64_t,
-            b"query argument expression too long\0" as *const u8
-                as *const ::core::ffi::c_char,
+            b"query argument expression too long\0" as *const u8 as *const ::core::ffi::c_char,
         );
         return ::core::ptr::null::<::core::ffi::c_char>();
     }
