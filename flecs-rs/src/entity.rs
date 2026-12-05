@@ -6753,8 +6753,9 @@ pub unsafe extern "C" fn ecs_clone(
     flecs_commands_end(world, stage);
     return dst;
 }
+#[no_mangle]
 #[inline(always)]
-unsafe extern "C" fn ecs_get_id(
+pub unsafe extern "C" fn ecs_get_id(
     mut world: *const ecs_world_t,
     mut entity: ecs_entity_t,
     mut component: ecs_id_t,
@@ -7025,8 +7026,9 @@ unsafe extern "C" fn flecs_component_has_on_replace(
     };
     return (*ti).hooks.on_replace.is_some();
 }
+#[no_mangle]
 #[inline(always)]
-unsafe extern "C" fn ecs_get_mut_id(
+pub unsafe extern "C" fn ecs_get_mut_id(
     mut world: *const ecs_world_t,
     mut entity: ecs_entity_t,
     mut component: ecs_id_t,
@@ -7225,6 +7227,211 @@ unsafe extern "C" fn ecs_get_mut_id(
     let mut cr: *mut ecs_component_record_t = flecs_components_get(world, component);
     let mut row: int32_t = ((*r).row & 0x7ffffff as uint32_t) as int32_t;
     return flecs_get_component_ptr(world, (*r).table, row, cr).ptr;
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn ecs_get_sparse_id(
+    mut world: *const ecs_world_t,
+    mut entity: ecs_entity_t,
+    mut component: ecs_id_t,
+    mut size: size_t,
+) -> *mut ::core::ffi::c_void {
+    if world.is_null() {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"world != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            1693 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label: {
+        if !world.is_null() {
+        } else {
+            __assert_fail(
+                b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                1693 as ::core::ffi::c_uint,
+                b"void *ecs_get_sparse_id(const ecs_world_t *, ecs_entity_t, ecs_id_t, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if !(entity != 0 && ecs_is_alive(world, entity) as ::core::ffi::c_int != 0) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"entity && ecs_is_alive(world, entity)\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            1694 as int32_t,
+            b"invalid entity '%s' passed to %s(): %s\0" as *const u8 as *const ::core::ffi::c_char,
+            flecs_errstr(ecs_id_str(world, entity as ecs_id_t as ecs_id_t)),
+            b"get_sparse\0" as *const u8 as *const ::core::ffi::c_char,
+            flecs_entity_invalid_reason(world, entity),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_0: {
+        if entity != 0 && ecs_is_alive(world, entity) as ::core::ffi::c_int != 0 {
+        } else {
+            __assert_fail(
+                b"entity && ecs_is_alive(world, entity)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                1694 as ::core::ffi::c_uint,
+                b"void *ecs_get_sparse_id(const ecs_world_t *, ecs_entity_t, ecs_id_t, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if ecs_id_is_wildcard(component) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"!ecs_id_is_wildcard(component)\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            1697 as int32_t,
+            b"cannot call get_sparse() with wildcard component '%s'\0" as *const u8
+                as *const ::core::ffi::c_char,
+            flecs_errstr(ecs_id_str(world, component)),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_1: {
+        if !ecs_id_is_wildcard(component) {
+        } else {
+            __assert_fail(
+                b"!ecs_id_is_wildcard(component)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                1697 as ::core::ffi::c_uint,
+                b"void *ecs_get_sparse_id(const ecs_world_t *, ecs_entity_t, ecs_id_t, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if !ecs_id_is_valid(world, component) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"ecs_id_is_valid(world, component)\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            1698 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_2: {
+        if ecs_id_is_valid(world, component) {
+        } else {
+            __assert_fail(
+                b"ecs_id_is_valid(world, component)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                1698 as ::core::ffi::c_uint,
+                b"void *ecs_get_sparse_id(const ecs_world_t *, ecs_entity_t, ecs_id_t, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    world = ecs_get_world(world as *const ::core::ffi::c_void);
+    let mut cr: *mut ecs_component_record_t = flecs_components_get(world, component);
+    if cr.is_null() {
+        return NULL;
+    }
+    if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int == 0 {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"cr->flags & EcsIdSparse\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            1710 as int32_t,
+            b"cannot call get_sparse() for non-sparse component '%s' (use get()/get_mut())\0"
+                as *const u8 as *const ::core::ffi::c_char,
+            flecs_errstr(ecs_id_str(world, component)),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_3: {
+        if (*cr).flags & (1 as ecs_flags32_t) << 21 as ::core::ffi::c_int != 0 {
+        } else {
+            __assert_fail(
+                b"cr->flags & (1u << 21)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                1710 as ::core::ffi::c_uint,
+                b"void *ecs_get_sparse_id(const ecs_world_t *, ecs_entity_t, ecs_id_t, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if (*cr).flags & (1 as ecs_flags32_t) << 7 as ::core::ffi::c_int != 0 {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"!(cr->flags & EcsIdOnInstantiateInherit)\0" as *const u8
+                as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            1714 as int32_t,
+            b"cannot call get_sparse() for component '%s' with the (OnInstantiate, Inherit) trait (use get())\0"
+                as *const u8 as *const ::core::ffi::c_char,
+            flecs_errstr(ecs_id_str(world, component)),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_4: {
+        if (*cr).flags & (1 as ecs_flags32_t) << 7 as ::core::ffi::c_int == 0 {
+        } else {
+            __assert_fail(
+                b"!(cr->flags & (1u << 7))\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                1714 as ::core::ffi::c_uint,
+                b"void *ecs_get_sparse_id(const ecs_world_t *, ecs_entity_t, ecs_id_t, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if (*cr).sparse.is_null() {
+        ecs_assert_log_(
+            7 as int32_t,
+            b"cr->sparse != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            1715 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_5: {
+        if !(*cr).sparse.is_null() {
+        } else {
+            __assert_fail(
+                b"cr->sparse != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                1715 as ::core::ffi::c_uint,
+                b"void *ecs_get_sparse_id(const ecs_world_t *, ecs_entity_t, ecs_id_t, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    return flecs_sparse_get(
+        (*cr).sparse as *const ecs_sparse_t,
+        flecs_ito_(
+            ::core::mem::size_of::<ecs_size_t>() as size_t,
+            flecs_signed_ecs_size_t__ != 0,
+            false_0 != 0,
+            size as uint64_t,
+            b"illegal conversion from value ((size)) to type ecs_size_t\0" as *const u8
+                as *const ::core::ffi::c_char,
+        ) as ecs_size_t,
+        entity as uint64_t as uint64_t,
+    );
 }
 #[no_mangle]
 pub unsafe extern "C" fn ecs_ensure_id(
@@ -9122,8 +9329,9 @@ unsafe extern "C" fn flecs_parent_matches_childof(
     .ptr as *mut EcsParent;
     return (*p).value as uint32_t == component as uint32_t;
 }
+#[no_mangle]
 #[inline(always)]
-unsafe extern "C" fn ecs_has_id(
+pub unsafe extern "C" fn ecs_has_id(
     mut world: *const ecs_world_t,
     mut entity: ecs_entity_t,
     mut component: ecs_id_t,
@@ -9315,6 +9523,178 @@ unsafe extern "C" fn ecs_has_id(
         return false_0 != 0;
     }
     return true_0 != 0;
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn ecs_owns_id(
+    mut world: *const ecs_world_t,
+    mut entity: ecs_entity_t,
+    mut component: ecs_id_t,
+) -> bool {
+    if world.is_null() {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"world != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            2268 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label: {
+        if !world.is_null() {
+        } else {
+            __assert_fail(
+                b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                2268 as ::core::ffi::c_uint,
+                b"_Bool ecs_owns_id(const ecs_world_t *, ecs_entity_t, ecs_id_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if !(entity != 0 && ecs_is_alive(world, entity) as ::core::ffi::c_int != 0) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"entity && ecs_is_alive(world, entity)\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            2269 as int32_t,
+            b"invalid entity '%s' passed to %s(): %s\0" as *const u8 as *const ::core::ffi::c_char,
+            flecs_errstr(ecs_id_str(world, entity as ecs_id_t as ecs_id_t)),
+            b"owns\0" as *const u8 as *const ::core::ffi::c_char,
+            flecs_entity_invalid_reason(world, entity),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_0: {
+        if entity != 0 && ecs_is_alive(world, entity) as ::core::ffi::c_int != 0 {
+        } else {
+            __assert_fail(
+                b"entity && ecs_is_alive(world, entity)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                2269 as ::core::ffi::c_uint,
+                b"_Bool ecs_owns_id(const ecs_world_t *, ecs_entity_t, ecs_id_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if !(component != 0 as ecs_id_t) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"component != 0\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            2271 as int32_t,
+            b"invalid component passed to owns(): component cannot be 0\0" as *const u8
+                as *const ::core::ffi::c_char,
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_1: {
+        if component != 0 as ecs_id_t {
+        } else {
+            __assert_fail(
+                b"component != 0\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                2271 as ::core::ffi::c_uint,
+                b"_Bool ecs_owns_id(const ecs_world_t *, ecs_entity_t, ecs_id_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    world = ecs_get_world(world as *const ::core::ffi::c_void);
+    let mut trivial_lookup: bool = component < FLECS_HI_COMPONENT_ID as ecs_id_t
+        && (*world).non_trivial_lookup[component as usize] == 0;
+    let mut r: *mut ecs_record_t = flecs_entity_index_get_any(
+        &raw const (*world).store.entity_index,
+        entity as uint64_t as uint64_t,
+    );
+    if r.is_null() {
+        ecs_assert_log_(
+            7 as int32_t,
+            b"r != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            2280 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_2: {
+        if !r.is_null() {
+        } else {
+            __assert_fail(
+                b"r != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                2280 as ::core::ffi::c_uint,
+                b"_Bool ecs_owns_id(const ecs_world_t *, ecs_entity_t, ecs_id_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    let mut table: *mut ecs_table_t = (*r).table;
+    if table.is_null() {
+        ecs_assert_log_(
+            7 as int32_t,
+            b"table != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            2282 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_3: {
+        if !table.is_null() {
+        } else {
+            __assert_fail(
+                b"table != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/entity.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                2282 as ::core::ffi::c_uint,
+                b"_Bool ecs_owns_id(const ecs_world_t *, ecs_entity_t, ecs_id_t)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if component < FLECS_HI_COMPONENT_ID as ecs_id_t {
+        let mut column: int16_t = *(*table).component_map.offset(component as isize);
+        if trivial_lookup {
+            return column as ::core::ffi::c_int != 0 as ::core::ffi::c_int;
+        }
+        if column as ::core::ffi::c_int != 0 as ::core::ffi::c_int {
+            return true_0 != 0;
+        }
+    }
+    let mut cr: *mut ecs_component_record_t = flecs_components_get(world, component);
+    if !cr.is_null() {
+        let mut tr: *const ecs_table_record_t = flecs_component_get_table(cr, table);
+        if !tr.is_null() {
+            return true_0 != 0;
+        }
+        if (*cr).flags
+            & (EcsIdDontFragment as ecs_flags32_t | EcsIdMatchDontFragment as ecs_flags32_t)
+            != 0
+        {
+            return flecs_component_sparse_has(cr, entity);
+        }
+        if ((component as ::core::ffi::c_ulonglong
+            & !((0xff as ::core::ffi::c_ulonglong) << 60 as ::core::ffi::c_int))
+            >> 32 as ::core::ffi::c_int) as uint32_t as ecs_entity_t
+            == EcsChildOf
+            && (*table).flags & EcsTableHasParent as ecs_flags32_t != 0
+        {
+            return flecs_parent_matches_childof(table, r, component);
+        }
+    }
+    return false_0 != 0;
 }
 #[no_mangle]
 pub unsafe extern "C" fn ecs_get_target(

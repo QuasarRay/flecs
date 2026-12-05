@@ -3877,8 +3877,9 @@ pub unsafe extern "C" fn flecs_table_traverse_remove(
     }
     return flecs_table_edge_traverse(edge, node, id_ptr, diff, true_0 != 0);
 }
+#[no_mangle]
 #[inline(always)]
-unsafe extern "C" fn flecs_table_traverse_add(
+pub unsafe extern "C" fn flecs_table_traverse_add(
     mut world: *mut ecs_world_t,
     mut node: *mut ecs_table_t,
     mut id_ptr: *mut ecs_id_t,

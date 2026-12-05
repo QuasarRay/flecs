@@ -1582,6 +1582,95 @@ pub unsafe extern "C" fn flecs_sparse_is_alive(
     return true_0 != 0;
 }
 #[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn flecs_sparse_get_w_check(
+    mut sparse: *const ecs_sparse_t,
+    mut size: ecs_size_t,
+    mut id: uint64_t,
+    mut checked: bool,
+) -> *mut ::core::ffi::c_void {
+    if sparse.is_null() {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"sparse != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/datastructures/sparse.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            457 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label: {
+        if !sparse.is_null() {
+        } else {
+            __assert_fail(
+                b"sparse != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/datastructures/sparse.c\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+                457 as ::core::ffi::c_uint,
+                b"void *flecs_sparse_get_w_check(const ecs_sparse_t *, ecs_size_t, uint64_t, _Bool)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if !(size == (*sparse).size) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"size == sparse->size\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/datastructures/sparse.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            458 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_0: {
+        if size == (*sparse).size {
+        } else {
+            __assert_fail(
+                b"size == sparse->size\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/datastructures/sparse.c\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+                458 as ::core::ffi::c_uint,
+                b"void *flecs_sparse_get_w_check(const ecs_sparse_t *, ecs_size_t, uint64_t, _Bool)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    let mut page_index: int32_t = (id as uint32_t >> 6 as ::core::ffi::c_int) as int32_t;
+    if checked as ::core::ffi::c_int != 0 && page_index >= ecs_vec_count(&raw const (*sparse).pages)
+    {
+        return NULL;
+    }
+    let mut page: *mut ecs_sparse_page_t = ecs_vec_get(
+        &raw const (*sparse).pages,
+        ::core::mem::size_of::<ecs_sparse_page_t>() as ecs_size_t,
+        page_index,
+    ) as *mut ecs_sparse_page_t;
+    let mut offset: int32_t = id as int32_t & FLECS_SPARSE_PAGE_SIZE as int32_t - 1 as int32_t;
+    if checked {
+        if (*page).sparse.is_null() {
+            return NULL;
+        }
+        let mut dense: int32_t = *(*page).sparse.offset(offset as isize);
+        if dense == 0 || dense >= (*sparse).count {
+            return NULL;
+        }
+    }
+    return ((*page).data as uintptr_t)
+        .wrapping_add((size * offset as ecs_size_t as ecs_size_t) as uintptr_t)
+        as *mut ::core::ffi::c_void;
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn flecs_sparse_get(
+    mut sparse: *const ecs_sparse_t,
+    mut size: ecs_size_t,
+    mut id: uint64_t,
+) -> *mut ::core::ffi::c_void {
+    return flecs_sparse_get_w_check(sparse, size, id, true_0 != 0);
+}
+#[no_mangle]
 pub unsafe extern "C" fn flecs_sparse_has(
     mut sparse: *const ecs_sparse_t,
     mut id: uint64_t,

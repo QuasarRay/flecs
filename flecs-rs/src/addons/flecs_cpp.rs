@@ -56,9 +56,11 @@ extern "C" {
     fn flecs_resume_readonly(world: *mut ecs_world_t, state: *mut ecs_suspend_readonly_state_t);
     fn flecs_component_ids_get(world: *const ecs_world_t, index: int32_t) -> ecs_entity_t;
     fn flecs_component_ids_set(world: *mut ecs_world_t, index: int32_t, id: ecs_entity_t);
+    fn flecs_entities_get(world: *const ecs_world_t, entity: ecs_entity_t) -> *mut ecs_record_t;
     static ECS_PAIR: ecs_id_t;
     static FLECS_IDEcsComponentID_: ecs_entity_t;
     static EcsConstant: ecs_entity_t;
+    fn ecs_is_stage(world: *const ecs_world_t) -> bool;
     fn ecs_entity_init(world: *mut ecs_world_t, desc: *const ecs_entity_desc_t) -> ecs_entity_t;
     fn ecs_get_id(
         world: *const ecs_world_t,
@@ -154,6 +156,49 @@ extern "C" {
         cursor: *mut ecs_meta_cursor_t,
         value: *const ecs_value_t,
     ) -> ::core::ffi::c_int;
+    fn flecs_invoke_replace_hook(
+        world: *mut ecs_world_t,
+        table: *mut ecs_table_t,
+        entity: ecs_entity_t,
+        id: ecs_id_t,
+        old_ptr: *const ::core::ffi::c_void,
+        new_ptr: *const ::core::ffi::c_void,
+        ti: *const ecs_type_info_t,
+    );
+    fn flecs_defer_cmd(stage: *mut ecs_stage_t, deferred: bool) -> bool;
+    fn flecs_defer_cpp_set(
+        world: *mut ecs_world_t,
+        stage: *mut ecs_stage_t,
+        entity: ecs_entity_t,
+        id: ecs_id_t,
+        size: ecs_size_t,
+        value: *const ::core::ffi::c_void,
+    ) -> *mut ::core::ffi::c_void;
+    fn flecs_defer_cpp_assign(
+        world: *mut ecs_world_t,
+        stage: *mut ecs_stage_t,
+        entity: ecs_entity_t,
+        id: ecs_id_t,
+        size: ecs_size_t,
+        value: *const ::core::ffi::c_void,
+    ) -> *mut ::core::ffi::c_void;
+    fn flecs_ensure(
+        world: *mut ecs_world_t,
+        entity: ecs_entity_t,
+        component: ecs_id_t,
+        r: *mut ecs_record_t,
+        size: ecs_size_t,
+    ) -> flecs_component_ptr_t;
+    fn flecs_get_mut(
+        world: *const ecs_world_t,
+        entity: ecs_entity_t,
+        id: ecs_entity_t,
+        r: *mut ecs_record_t,
+        size: ecs_size_t,
+    ) -> flecs_component_ptr_t;
+    fn flecs_new_id(world: *const ecs_world_t) -> ecs_entity_t;
+    fn flecs_add_to_root_table(world: *mut ecs_world_t, e: ecs_entity_t);
+    fn flecs_stage_from_world(world_ptr: *mut *mut ecs_world_t) -> *mut ecs_stage_t;
     fn flecs_ito_(
         dst_size: size_t,
         dst_signed: bool,
@@ -1476,6 +1521,13 @@ pub struct ecs_event_id_record_t {
     pub observer_count: int32_t,
     pub up_notify_count: int32_t,
 }
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_record_t {
+    pub table: *mut ecs_table_t,
+    pub row: uint32_t,
+    pub dense: int32_t,
+}
 pub type ecs_os_dl_t = uintptr_t;
 pub type ecs_os_proc_t = Option<unsafe extern "C" fn() -> ()>;
 pub type ecs_os_api_init_t = Option<unsafe extern "C" fn() -> ()>;
@@ -1839,6 +1891,21 @@ pub struct ecs_cpp_component_desc_t {
     pub is_component: bool,
     pub explicit_registration: bool,
 }
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_cpp_get_mut_t {
+    pub world: *mut ecs_world_t,
+    pub stage: *mut ecs_stage_t,
+    pub ptr: *mut ::core::ffi::c_void,
+    pub call_modified: bool,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct flecs_component_ptr_t {
+    pub ti: *const ecs_type_info_t,
+    pub ptr: *mut ::core::ffi::c_void,
+}
+pub const FLECS_HI_COMPONENT_ID: ::core::ffi::c_int = 256 as ::core::ffi::c_int;
 pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
 pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
 pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
@@ -3015,4 +3082,314 @@ pub unsafe extern "C" fn ecs_cpp_last_member(
         }
     };
     return m;
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn ecs_cpp_set(
+    mut world: *mut ecs_world_t,
+    mut entity: ecs_entity_t,
+    mut id: ecs_id_t,
+    mut new_ptr: *const ::core::ffi::c_void,
+    mut size: size_t,
+) -> ecs_cpp_get_mut_t {
+    let mut current_block: u64;
+    if world.is_null() {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"world != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            574 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label: {
+        if !world.is_null() {
+        } else {
+            __assert_fail(
+                b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                574 as ::core::ffi::c_uint,
+                b"ecs_cpp_get_mut_t ecs_cpp_set(ecs_world_t *, ecs_entity_t, ecs_id_t, const void *, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if !ecs_is_alive(world, entity) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"ecs_is_alive(world, entity)\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            575 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_0: {
+        if ecs_is_alive(world, entity) {
+        } else {
+            __assert_fail(
+                b"ecs_is_alive(world, entity)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                575 as ::core::ffi::c_uint,
+                b"ecs_cpp_get_mut_t ecs_cpp_set(ecs_world_t *, ecs_entity_t, ecs_id_t, const void *, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    let mut deferred: bool = ecs_is_stage(world);
+    let mut stage: *mut ecs_stage_t = flecs_stage_from_world(&raw mut world);
+    let mut result: ecs_cpp_get_mut_t = ecs_cpp_get_mut_t {
+        world: ::core::ptr::null_mut::<ecs_world_t>(),
+        stage: ::core::ptr::null_mut::<ecs_stage_t>(),
+        ptr: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+        call_modified: false,
+    };
+    if flecs_defer_cmd(stage, deferred) {
+        result.ptr = flecs_defer_cpp_set(
+            world,
+            stage,
+            entity,
+            id,
+            flecs_ito_(
+                ::core::mem::size_of::<ecs_size_t>() as size_t,
+                flecs_signed_ecs_size_t__ != 0,
+                false_0 != 0,
+                size as uint64_t,
+                b"illegal conversion from value ((size)) to type ecs_size_t\0" as *const u8
+                    as *const ::core::ffi::c_char,
+            ) as ecs_size_t,
+            new_ptr,
+        );
+        result.call_modified = false_0 != 0;
+        result.stage = ::core::ptr::null_mut::<ecs_stage_t>();
+        return result;
+    }
+    let mut r: *mut ecs_record_t = flecs_entities_get(world, entity);
+    let mut dst: flecs_component_ptr_t = flecs_ensure(
+        world,
+        entity,
+        id,
+        r,
+        flecs_ito_(
+            ::core::mem::size_of::<int32_t>() as size_t,
+            flecs_signed_int32_t__ != 0,
+            false_0 != 0,
+            size as uint64_t,
+            b"illegal conversion from value (size) to type int32_t\0" as *const u8
+                as *const ::core::ffi::c_char,
+        ) as ecs_size_t,
+    );
+    result.ptr = dst.ptr;
+    result.world = world;
+    result.stage = stage;
+    if id < FLECS_HI_COMPONENT_ID as ecs_id_t {
+        if (*world).non_trivial_set[id as usize] == 0 {
+            result.call_modified = false_0 != 0;
+            current_block = 15328397936648802090;
+        } else {
+            current_block = 2668756484064249700;
+        }
+    } else {
+        current_block = 2668756484064249700;
+    }
+    match current_block {
+        2668756484064249700 => {
+            result.call_modified = true_0 != 0;
+            if (*dst.ti).hooks.on_replace.is_some() {
+                flecs_invoke_replace_hook(world, (*r).table, entity, id, dst.ptr, new_ptr, dst.ti);
+            }
+        }
+        _ => {}
+    }
+    return result;
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn ecs_cpp_assign(
+    mut world: *mut ecs_world_t,
+    mut entity: ecs_entity_t,
+    mut id: ecs_id_t,
+    mut new_ptr: *const ::core::ffi::c_void,
+    mut size: size_t,
+) -> ecs_cpp_get_mut_t {
+    let mut current_block: u64;
+    if world.is_null() {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"world != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            626 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label: {
+        if !world.is_null() {
+        } else {
+            __assert_fail(
+                b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                626 as ::core::ffi::c_uint,
+                b"ecs_cpp_get_mut_t ecs_cpp_assign(ecs_world_t *, ecs_entity_t, ecs_id_t, const void *, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    if !ecs_is_alive(world, entity) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"ecs_is_alive(world, entity)\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            627 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_0: {
+        if ecs_is_alive(world, entity) {
+        } else {
+            __assert_fail(
+                b"ecs_is_alive(world, entity)\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                627 as ::core::ffi::c_uint,
+                b"ecs_cpp_get_mut_t ecs_cpp_assign(ecs_world_t *, ecs_entity_t, ecs_id_t, const void *, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    let mut deferred: bool = ecs_is_stage(world);
+    let mut stage: *mut ecs_stage_t = flecs_stage_from_world(&raw mut world);
+    let mut result: ecs_cpp_get_mut_t = ecs_cpp_get_mut_t {
+        world: ::core::ptr::null_mut::<ecs_world_t>(),
+        stage: ::core::ptr::null_mut::<ecs_stage_t>(),
+        ptr: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+        call_modified: false,
+    };
+    if flecs_defer_cmd(stage, deferred) {
+        result.ptr = flecs_defer_cpp_assign(
+            world,
+            stage,
+            entity,
+            id,
+            flecs_ito_(
+                ::core::mem::size_of::<int32_t>() as size_t,
+                flecs_signed_int32_t__ != 0,
+                false_0 != 0,
+                size as uint64_t,
+                b"illegal conversion from value (size) to type int32_t\0" as *const u8
+                    as *const ::core::ffi::c_char,
+            ) as ecs_size_t,
+            new_ptr,
+        );
+        result.call_modified = false_0 != 0;
+        result.stage = ::core::ptr::null_mut::<ecs_stage_t>();
+        return result;
+    }
+    let mut r: *mut ecs_record_t = flecs_entities_get(world, entity);
+    let mut dst: flecs_component_ptr_t = flecs_get_mut(
+        world,
+        entity,
+        id as ecs_entity_t as ecs_entity_t,
+        r,
+        flecs_ito_(
+            ::core::mem::size_of::<int32_t>() as size_t,
+            flecs_signed_int32_t__ != 0,
+            false_0 != 0,
+            size as uint64_t,
+            b"illegal conversion from value (size) to type int32_t\0" as *const u8
+                as *const ::core::ffi::c_char,
+        ) as ecs_size_t,
+    );
+    if dst.ptr.is_null() {
+        ecs_assert_log_(
+            1 as int32_t,
+            b"dst.ptr != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            647 as int32_t,
+            b"entity does not have component, use set() instead\0" as *const u8
+                as *const ::core::ffi::c_char,
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_1: {
+        if !dst.ptr.is_null() {
+        } else {
+            __assert_fail(
+                b"dst.ptr != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/addons/flecs_cpp.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                647 as ::core::ffi::c_uint,
+                b"ecs_cpp_get_mut_t ecs_cpp_assign(ecs_world_t *, ecs_entity_t, ecs_id_t, const void *, size_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    result.ptr = dst.ptr;
+    result.world = world;
+    result.stage = stage;
+    if id < FLECS_HI_COMPONENT_ID as ecs_id_t {
+        if (*world).non_trivial_set[id as usize] == 0 {
+            result.call_modified = false_0 != 0;
+            current_block = 5849776045943460505;
+        } else {
+            current_block = 7172762164747879670;
+        }
+    } else {
+        current_block = 7172762164747879670;
+    }
+    match current_block {
+        7172762164747879670 => {
+            result.call_modified = true_0 != 0;
+            if (*dst.ti).hooks.on_replace.is_some() {
+                flecs_invoke_replace_hook(world, (*r).table, entity, id, dst.ptr, new_ptr, dst.ti);
+            }
+        }
+        _ => {}
+    }
+    return result;
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn ecs_cpp_new(
+    mut world: *mut ecs_world_t,
+    mut parent: ecs_entity_t,
+    mut name: *const ::core::ffi::c_char,
+    mut sep: *const ::core::ffi::c_char,
+    mut root_sep: *const ::core::ffi::c_char,
+) -> ecs_entity_t {
+    let mut stage: *mut ecs_stage_t = flecs_stage_from_world(&raw mut world);
+    if parent == 0 && name.is_null() {
+        if (*stage).scope == 0 {
+            let mut result: ecs_entity_t = flecs_new_id(world);
+            flecs_add_to_root_table(world, result);
+            return result;
+        }
+    }
+    let mut desc: ecs_entity_desc_t = ecs_entity_desc_t {
+        _canary: 0 as int32_t,
+        id: 0,
+        parent: 0,
+        name: ::core::ptr::null::<::core::ffi::c_char>(),
+        sep: ::core::ptr::null::<::core::ffi::c_char>(),
+        root_sep: ::core::ptr::null::<::core::ffi::c_char>(),
+        symbol: ::core::ptr::null::<::core::ffi::c_char>(),
+        use_low_id: false,
+    };
+    desc.parent = parent;
+    desc.name = name;
+    desc.sep = sep;
+    desc.root_sep = root_sep;
+    return ecs_entity_init(world, &raw mut desc);
 }

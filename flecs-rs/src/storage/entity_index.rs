@@ -1775,6 +1775,68 @@ pub unsafe extern "C" fn flecs_entity_index_get(
     return r;
 }
 #[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn flecs_entities_get(
+    mut world: *const ecs_world_t,
+    mut entity: ecs_entity_t,
+) -> *mut ecs_record_t {
+    if world.is_null() {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"world != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/entity_index.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            97 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label: {
+        if !world.is_null() {
+        } else {
+            __assert_fail(
+                b"world != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/entity_index.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                97 as ::core::ffi::c_uint,
+                b"ecs_record_t *flecs_entities_get(const ecs_world_t *, ecs_entity_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    let mut hdr: *const ecs_header_t = world as *const ecs_header_t;
+    let mut type_name: *const ::core::ffi::c_char = (*(*hdr).mixins).type_name;
+    if !((*hdr).type_0 == 0x65637377 as int32_t) {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"hdr->type == ecs_world_t_magic\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/storage/entity_index.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            97 as int32_t,
+            b"%s\0" as *const u8 as *const ::core::ffi::c_char,
+            type_name,
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label_0: {
+        if (*hdr).type_0 == 0x65637377 as int32_t {
+        } else {
+            __assert_fail(
+                b"hdr->type == (0x65637377)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/storage/entity_index.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                97 as ::core::ffi::c_uint,
+                b"ecs_record_t *flecs_entities_get(const ecs_world_t *, ecs_entity_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    return flecs_entity_index_get(
+        &raw const (*world).store.entity_index,
+        entity as uint64_t as uint64_t,
+    );
+}
+#[no_mangle]
 pub unsafe extern "C" fn flecs_entity_index_try_get_any(
     mut index: *const ecs_entity_index_t,
     mut entity: uint64_t,

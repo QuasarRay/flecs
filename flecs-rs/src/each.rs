@@ -10,15 +10,20 @@ extern "C" {
         __line: ::core::ffi::c_uint,
         __function: *const ::core::ffi::c_char,
     ) -> !;
+    fn ecs_vec_count(vec: *const ecs_vec_t) -> int32_t;
+    fn ecs_vec_first(vec: *const ecs_vec_t) -> *mut ::core::ffi::c_void;
     fn flecs_sparse_count(sparse: *const ecs_sparse_t) -> int32_t;
     fn flecs_sparse_ids(sparse: *const ecs_sparse_t) -> *const uint64_t;
     static mut ecs_os_api: ecs_os_api_t;
     fn flecs_check_exclusive_world_access_write(world: *const ecs_world_t);
+    fn flecs_check_exclusive_world_access_read(world: *const ecs_world_t);
     fn flecs_components_get(world: *const ecs_world_t, id: ecs_id_t)
         -> *mut ecs_component_record_t;
     static ECS_PAIR: ecs_id_t;
     static ECS_VALUE_PAIR: ecs_id_t;
     static EcsWildcard: ecs_entity_t;
+    static EcsAny: ecs_entity_t;
+    static EcsChildOf: ecs_entity_t;
     fn ecs_get_world(poly: *const ::core::ffi::c_void) -> *const ecs_world_t;
     fn ecs_id_is_wildcard(component: ecs_id_t) -> bool;
     fn ecs_table_count(table: *const ecs_table_t) -> int32_t;
@@ -1462,6 +1467,8 @@ pub const EcsIdDontFragment: ::core::ffi::c_uint =
     (1 as ::core::ffi::c_uint) << 22 as ::core::ffi::c_int;
 pub const EcsIdMatchDontFragment: ::core::ffi::c_uint =
     (1 as ::core::ffi::c_uint) << 23 as ::core::ffi::c_int;
+pub const EcsIdOrderedChildren: ::core::ffi::c_uint =
+    (1 as ::core::ffi::c_uint) << 24 as ::core::ffi::c_int;
 pub const EcsIterIsValid: ::core::ffi::c_uint =
     (1 as ::core::ffi::c_uint) << 0 as ::core::ffi::c_uint;
 pub const EcsTableNotEmpty: ::core::ffi::c_uint =
@@ -1926,6 +1933,300 @@ pub unsafe extern "C" fn ecs_each_next(mut it: *mut ecs_iter_t) -> bool {
 }
 unsafe extern "C" fn flecs_children_next_ordered(mut it: *mut ecs_iter_t) -> bool {
     return ecs_children_next(it);
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn ecs_children_w_rel(
+    mut stage: *const ecs_world_t,
+    mut relationship: ecs_entity_t,
+    mut parent: ecs_entity_t,
+) -> ecs_iter_t {
+    if stage.is_null() {
+        ecs_assert_log_(
+            2 as int32_t,
+            b"stage != NULL\0" as *const u8 as *const ::core::ffi::c_char,
+            b"/home/runner/work/flecs/flecs/src/each.c\0" as *const u8
+                as *const ::core::ffi::c_char,
+            242 as int32_t,
+            ::core::ptr::null::<::core::ffi::c_char>(),
+        );
+        ecs_os_api.abort_.expect("non-null function pointer")();
+    }
+    '_c2rust_label: {
+        if !stage.is_null() {
+        } else {
+            __assert_fail(
+                b"stage != ((void*)0)\0" as *const u8 as *const ::core::ffi::c_char,
+                b"/home/runner/work/flecs/flecs/src/each.c\0" as *const u8
+                    as *const ::core::ffi::c_char,
+                242 as ::core::ffi::c_uint,
+                b"ecs_iter_t ecs_children_w_rel(const ecs_world_t *, ecs_entity_t, ecs_entity_t)\0"
+                    as *const u8 as *const ::core::ffi::c_char,
+            );
+        }
+    };
+    let mut world: *const ecs_world_t = ecs_get_world(stage as *const ::core::ffi::c_void);
+    flecs_check_exclusive_world_access_read(world);
+    let mut it: ecs_iter_t = ecs_iter_t {
+        stage: stage as uintptr_t as *mut ecs_world_t,
+        world: world as uintptr_t as *mut ecs_world_t,
+        offset: 0,
+        count: 0,
+        entities: ::core::ptr::null::<ecs_entity_t>(),
+        ptrs: ::core::ptr::null_mut::<*mut ::core::ffi::c_void>(),
+        trs: ::core::ptr::null_mut::<*const ecs_table_record_t>(),
+        columns: ::core::ptr::null::<int16_t>(),
+        sizes: ::core::ptr::null::<ecs_size_t>(),
+        table: ::core::ptr::null_mut::<ecs_table_t>(),
+        other_table: ::core::ptr::null_mut::<ecs_table_t>(),
+        ids: ::core::ptr::null_mut::<ecs_id_t>(),
+        sources: ::core::ptr::null_mut::<ecs_entity_t>(),
+        constrained_vars: 0,
+        set_fields: 0,
+        ref_fields: 0,
+        row_fields: 0,
+        up_fields: 0,
+        system: 0,
+        event: 0,
+        event_id: 0,
+        event_cur: 0,
+        field_count: 1 as int8_t,
+        term_index: 0,
+        query: ::core::ptr::null::<ecs_query_t>(),
+        param: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+        ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+        binding_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+        callback_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+        run_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+        delta_time: 0.,
+        delta_system_time: 0.,
+        frame_offset: 0,
+        flags: 0,
+        interrupted_by: 0,
+        priv_: ecs_iter_private_t {
+            iter: C2RustUnnamed_1 {
+                query: ecs_query_iter_t {
+                    vars: ::core::ptr::null_mut::<ecs_var_t>(),
+                    query_vars: ::core::ptr::null::<ecs_query_var_t>(),
+                    ops: ::core::ptr::null::<ecs_query_op_t>(),
+                    op_ctx: ::core::ptr::null_mut::<ecs_query_op_ctx_t>(),
+                    written: ::core::ptr::null_mut::<uint64_t>(),
+                    profile: ::core::ptr::null_mut::<ecs_query_op_profile_t>(),
+                    op: 0,
+                    group: ::core::ptr::null_mut::<ecs_query_cache_group_t>(),
+                    tables: ::core::ptr::null_mut::<ecs_vec_t>(),
+                    all_tables: ::core::ptr::null_mut::<ecs_vec_t>(),
+                    elem: ::core::ptr::null_mut::<ecs_query_cache_match_t>(),
+                    cur: 0,
+                    all_cur: 0,
+                    iter_single_group: false,
+                    trivial: ecs_query_trivial_ctx_t {
+                        it: ecs_table_cache_iter_t {
+                            elems: ::core::ptr::null::<ecs_table_cache_elem_t>(),
+                            remaining: 0,
+                            cur: ::core::ptr::null::<ecs_table_cache_elem_t>(),
+                            flags: 0,
+                        },
+                        tr: ::core::ptr::null::<ecs_table_record_t>(),
+                        start_from: 0,
+                        first_to_eval: 0,
+                    },
+                },
+            },
+            entity_iter: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            stack_cursor: ::core::ptr::null_mut::<ecs_stack_cursor_t>(),
+        },
+        next: Some(ecs_children_next as unsafe extern "C" fn(*mut ecs_iter_t) -> bool),
+        callback: None,
+        fini: None,
+        chain_it: ::core::ptr::null_mut::<ecs_iter_t>(),
+    };
+    if parent == EcsWildcard || parent == EcsAny {
+        return ecs_iter_t {
+            stage: ::core::ptr::null_mut::<ecs_world_t>(),
+            world: ::core::ptr::null_mut::<ecs_world_t>(),
+            offset: 0,
+            count: 0,
+            entities: ::core::ptr::null::<ecs_entity_t>(),
+            ptrs: ::core::ptr::null_mut::<*mut ::core::ffi::c_void>(),
+            trs: ::core::ptr::null_mut::<*const ecs_table_record_t>(),
+            columns: ::core::ptr::null::<int16_t>(),
+            sizes: ::core::ptr::null::<ecs_size_t>(),
+            table: ::core::ptr::null_mut::<ecs_table_t>(),
+            other_table: ::core::ptr::null_mut::<ecs_table_t>(),
+            ids: ::core::ptr::null_mut::<ecs_id_t>(),
+            sources: ::core::ptr::null_mut::<ecs_entity_t>(),
+            constrained_vars: 0,
+            set_fields: 0,
+            ref_fields: 0,
+            row_fields: 0,
+            up_fields: 0,
+            system: 0,
+            event: 0,
+            event_id: 0,
+            event_cur: 0,
+            field_count: 0,
+            term_index: 0,
+            query: ::core::ptr::null::<ecs_query_t>(),
+            param: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            binding_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            callback_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            run_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            delta_time: 0.,
+            delta_system_time: 0.,
+            frame_offset: 0,
+            flags: 0,
+            interrupted_by: 0,
+            priv_: ecs_iter_private_t {
+                iter: C2RustUnnamed_1 {
+                    query: ecs_query_iter_t {
+                        vars: ::core::ptr::null_mut::<ecs_var_t>(),
+                        query_vars: ::core::ptr::null::<ecs_query_var_t>(),
+                        ops: ::core::ptr::null::<ecs_query_op_t>(),
+                        op_ctx: ::core::ptr::null_mut::<ecs_query_op_ctx_t>(),
+                        written: ::core::ptr::null_mut::<uint64_t>(),
+                        profile: ::core::ptr::null_mut::<ecs_query_op_profile_t>(),
+                        op: 0,
+                        group: ::core::ptr::null_mut::<ecs_query_cache_group_t>(),
+                        tables: ::core::ptr::null_mut::<ecs_vec_t>(),
+                        all_tables: ::core::ptr::null_mut::<ecs_vec_t>(),
+                        elem: ::core::ptr::null_mut::<ecs_query_cache_match_t>(),
+                        cur: 0,
+                        all_cur: 0,
+                        iter_single_group: false,
+                        trivial: ecs_query_trivial_ctx_t {
+                            it: ecs_table_cache_iter_t {
+                                elems: ::core::ptr::null::<ecs_table_cache_elem_t>(),
+                                remaining: 0,
+                                cur: ::core::ptr::null::<ecs_table_cache_elem_t>(),
+                                flags: 0,
+                            },
+                            tr: ::core::ptr::null::<ecs_table_record_t>(),
+                            start_from: 0,
+                            first_to_eval: 0,
+                        },
+                    },
+                },
+                entity_iter: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+                stack_cursor: ::core::ptr::null_mut::<ecs_stack_cursor_t>(),
+            },
+            next: None,
+            callback: None,
+            fini: None,
+            chain_it: ::core::ptr::null_mut::<ecs_iter_t>(),
+        };
+    }
+    let mut cr: *mut ecs_component_record_t = flecs_components_get(
+        world,
+        ECS_PAIR
+            | ((relationship as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(parent as uint32_t as ecs_id_t),
+    );
+    if cr.is_null() {
+        return ecs_iter_t {
+            stage: ::core::ptr::null_mut::<ecs_world_t>(),
+            world: ::core::ptr::null_mut::<ecs_world_t>(),
+            offset: 0,
+            count: 0,
+            entities: ::core::ptr::null::<ecs_entity_t>(),
+            ptrs: ::core::ptr::null_mut::<*mut ::core::ffi::c_void>(),
+            trs: ::core::ptr::null_mut::<*const ecs_table_record_t>(),
+            columns: ::core::ptr::null::<int16_t>(),
+            sizes: ::core::ptr::null::<ecs_size_t>(),
+            table: ::core::ptr::null_mut::<ecs_table_t>(),
+            other_table: ::core::ptr::null_mut::<ecs_table_t>(),
+            ids: ::core::ptr::null_mut::<ecs_id_t>(),
+            sources: ::core::ptr::null_mut::<ecs_entity_t>(),
+            constrained_vars: 0,
+            set_fields: 0,
+            ref_fields: 0,
+            row_fields: 0,
+            up_fields: 0,
+            system: 0,
+            event: 0,
+            event_id: 0,
+            event_cur: 0,
+            field_count: 0,
+            term_index: 0,
+            query: ::core::ptr::null::<ecs_query_t>(),
+            param: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            binding_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            callback_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            run_ctx: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+            delta_time: 0.,
+            delta_system_time: 0.,
+            frame_offset: 0,
+            flags: 0,
+            interrupted_by: 0,
+            priv_: ecs_iter_private_t {
+                iter: C2RustUnnamed_1 {
+                    query: ecs_query_iter_t {
+                        vars: ::core::ptr::null_mut::<ecs_var_t>(),
+                        query_vars: ::core::ptr::null::<ecs_query_var_t>(),
+                        ops: ::core::ptr::null::<ecs_query_op_t>(),
+                        op_ctx: ::core::ptr::null_mut::<ecs_query_op_ctx_t>(),
+                        written: ::core::ptr::null_mut::<uint64_t>(),
+                        profile: ::core::ptr::null_mut::<ecs_query_op_profile_t>(),
+                        op: 0,
+                        group: ::core::ptr::null_mut::<ecs_query_cache_group_t>(),
+                        tables: ::core::ptr::null_mut::<ecs_vec_t>(),
+                        all_tables: ::core::ptr::null_mut::<ecs_vec_t>(),
+                        elem: ::core::ptr::null_mut::<ecs_query_cache_match_t>(),
+                        cur: 0,
+                        all_cur: 0,
+                        iter_single_group: false,
+                        trivial: ecs_query_trivial_ctx_t {
+                            it: ecs_table_cache_iter_t {
+                                elems: ::core::ptr::null::<ecs_table_cache_elem_t>(),
+                                remaining: 0,
+                                cur: ::core::ptr::null::<ecs_table_cache_elem_t>(),
+                                flags: 0,
+                            },
+                            tr: ::core::ptr::null::<ecs_table_record_t>(),
+                            start_from: 0,
+                            first_to_eval: 0,
+                        },
+                    },
+                },
+                entity_iter: ::core::ptr::null_mut::<::core::ffi::c_void>(),
+                stack_cursor: ::core::ptr::null_mut::<ecs_stack_cursor_t>(),
+            },
+            next: None,
+            callback: None,
+            fini: None,
+            chain_it: ::core::ptr::null_mut::<ecs_iter_t>(),
+        };
+    }
+    if (*cr).flags & EcsIdOrderedChildren as ecs_flags32_t != 0 {
+        let mut v: *mut ecs_vec_t = &raw mut (*(*cr).pair).ordered_children;
+        it.entities = ecs_vec_first(v) as *mut ecs_entity_t;
+        it.count = ecs_vec_count(v);
+        it.next = Some(flecs_children_next_ordered as unsafe extern "C" fn(*mut ecs_iter_t) -> bool)
+            as ecs_iter_next_action_t;
+        return it;
+    } else if (*cr).flags & EcsIdSparse as ecs_flags32_t != 0 {
+        it.entities = flecs_sparse_ids((*cr).sparse as *const ecs_sparse_t) as *const ecs_entity_t;
+        it.count = flecs_sparse_count((*cr).sparse as *const ecs_sparse_t);
+        it.next = Some(flecs_children_next_ordered as unsafe extern "C" fn(*mut ecs_iter_t) -> bool)
+            as ecs_iter_next_action_t;
+        return it;
+    }
+    return ecs_each_id(
+        stage,
+        ECS_PAIR
+            | ((relationship as ecs_id_t) << 32 as ::core::ffi::c_int)
+                .wrapping_add(parent as uint32_t as ecs_id_t),
+    );
+}
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn ecs_children(
+    mut stage: *const ecs_world_t,
+    mut parent: ecs_entity_t,
+) -> ecs_iter_t {
+    return ecs_children_w_rel(stage, EcsChildOf, parent);
 }
 #[no_mangle]
 pub unsafe extern "C" fn ecs_children_next(mut it: *mut ecs_iter_t) -> bool {
