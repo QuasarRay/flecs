@@ -76,8 +76,17 @@ unsafe extern "C" fn rust_cold_used_attrs
     // void inline inline_nonstatic(void) {}
     assert!(src.contains(
         r#"
+#[no_mangle]
 #[inline(always)]
-unsafe extern "C" fn rust_always_inline_nonstatic
+pub unsafe extern "C" fn rust_always_inline_nonstatic
+"#
+        .trim(),
+    ));
+    assert!(src.contains(
+        r#"
+#[no_mangle]
+#[inline(always)]
+pub unsafe extern "C" fn rust_always_inline_on_prototype
 "#
         .trim(),
     ));

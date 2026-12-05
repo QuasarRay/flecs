@@ -6,6 +6,10 @@ static void __inline__ alt_kw_inline_static(void) {}
 static void inline __attribute__((__gnu_inline__)) gnu_inline_static(void) {}
 static void __attribute__((used, __cold__)) cold_used_attrs(void) {}
 void __attribute__((__always_inline__)) always_inline_nonstatic(void) {}
+
+/* Match an attributed public API declared in a header but defined without inline. */
+__attribute__((always_inline)) int always_inline_on_prototype(int x);
+int always_inline_on_prototype(int x) { return x + 1; }
 void inline __attribute__((gnu_inline)) gnu_inline_nonstatic(void) {}
 void __attribute__((noinline)) noinline_nonstatic(void) {}
 void inline inline_nonstatic(void) {}

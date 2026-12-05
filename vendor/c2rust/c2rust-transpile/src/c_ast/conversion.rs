@@ -1966,7 +1966,9 @@ impl ConversionContext {
 
                     let is_global =
                         from_value(node.extras[1].clone()).expect("Expected to find visibility");
-                    let mut is_inline =
+                    // Preserve Clang's C inline specifier for linkage. AlwaysInline
+                    // is a code-generation hint, not a C inline declaration.
+                    let is_inline =
                         from_value(node.extras[2].clone()).expect("Expected to find inline");
 
                     let is_main =
@@ -1984,10 +1986,6 @@ impl ConversionContext {
                     let attributes = from_value::<Vec<Value>>(node.extras[7].clone())
                         .expect("Expected to find attributes");
                     let attrs = parse_attributes(attributes);
-
-                    // The always_inline attribute implies inline even if the
-                    // inline keyword is not present.
-                    is_inline |= attrs.contains(&Attribute::AlwaysInline);
 
                     let typ_old = node
                         .type_id
