@@ -4881,47 +4881,29 @@ impl<'c> Translation<'c> {
                 ));
             }
 
-            // Zero initialize the first field
-            CDeclKind::Union { ref fields, .. } => {
-                let name = self
-                    .type_converter
-                    .borrow()
-                    .resolve_decl_name(decl_id)
-                    .unwrap();
+            CDeclKind::Union {
+                fields: Some(_), ..
+            } => {
+                // Implicit C zero initialization of an aggregate also clears
+                // the storage of omitted union members. Initializing only the
+                // first Rust union field can leave bytes uninitialized when
+                // another field is wider. Use the complete representation,
+                // without adding a field that could change the union's ABI.
+                // All-zero bytes represent C zero values on supported targets.
+                // This form is also const-compatible on the generated toolchain.
+                let ty = self.convert_type(type_id)?;
+                let mut init = self.mk_size_of_ty_expr(ty.clone())?.map(|size| {
+                    let bytes = mk().repeat_expr(mk().lit_expr(mk().int_lit(0, "u8")), size);
+                    transmute_expr(mk().infer_ty(), ty, bytes)
+                });
+                init.set_unsafe();
+                init
+            }
 
-                let fields = match *fields {
-                    Some(ref fields) => fields,
-                    None => {
-                        return Err(TranslationError::generic(
-                            "Attempted to zero-initialize forward-declared struct",
-                        ));
-                    }
-                };
-
-                let &field_id = fields
-                    .first()
-                    .ok_or_else(|| format_err!("A union should have a field"))?;
-
-                let field = match self.ast_context.index(field_id).kind {
-                    CDeclKind::Field { typ, .. } => self
-                        .implicit_default_expr(typ.ctype, is_static)?
-                        .map(|field_init| {
-                            let name = self
-                                .type_converter
-                                .borrow()
-                                .resolve_field_name(Some(decl_id), field_id)
-                                .unwrap();
-
-                            mk().field(name, field_init)
-                        }),
-                    _ => {
-                        return Err(TranslationError::generic(
-                            "Found non-field in record field list",
-                        ));
-                    }
-                };
-
-                field.map(|field| mk().struct_expr(vec![name], vec![field]))
+            CDeclKind::Union { fields: None, .. } => {
+                return Err(TranslationError::generic(
+                    "Attempted to zero-initialize forward-declared union",
+                ));
             }
 
             // Transmute the number `0` into the enum type
