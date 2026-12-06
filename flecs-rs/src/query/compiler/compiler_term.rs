@@ -2014,9 +2014,15 @@ unsafe extern "C" fn flecs_query_begin_block(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     op.kind = flecs_ito_(
@@ -2044,9 +2050,15 @@ unsafe extern "C" fn flecs_query_end_block(mut ctx: *mut ecs_query_compile_ctx_t
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     new_op.kind = EcsQueryEnd as ::core::ffi::c_int as uint8_t;
@@ -2211,9 +2223,15 @@ unsafe extern "C" fn flecs_query_begin_block_cond_eval(
             next: 0,
             other: 0,
             match_flags: 0,
-            src: ecs_query_ref_t { var: 0 },
-            first: ecs_query_ref_t { var: 0 },
-            second: ecs_query_ref_t { var: 0 },
+            src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
+            first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
+            second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
             written: 0,
         };
         jmp_op.kind = EcsQueryIfVar as ::core::ffi::c_int as uint8_t;
@@ -2286,9 +2304,15 @@ unsafe extern "C" fn flecs_query_end_block_cond_eval(mut ctx: *mut ecs_query_com
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     end_op.kind = EcsQueryEnd as ::core::ffi::c_int as uint8_t;
@@ -2345,9 +2369,15 @@ unsafe extern "C" fn flecs_query_end_block_or(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     op.kind = EcsQueryEnd as ::core::ffi::c_int as uint8_t;
@@ -2431,9 +2461,15 @@ unsafe extern "C" fn flecs_query_end_block_or(
                         next: 0,
                         other: 0,
                         match_flags: 0,
-                        src: ecs_query_ref_t { var: 0 },
-                        first: ecs_query_ref_t { var: 0 },
-                        second: ecs_query_ref_t { var: 0 },
+                        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+                        ),
+                        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+                        ),
+                        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+                        ),
                         written: 0,
                     };
                     reset_op.kind = EcsQueryReset as ::core::ffi::c_int as uint8_t;
@@ -2464,9 +2500,15 @@ pub unsafe extern "C" fn flecs_query_insert_each(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     each.kind = EcsQueryEach as ::core::ffi::c_int as uint8_t;
@@ -2492,9 +2534,15 @@ unsafe extern "C" fn flecs_query_insert_lookup(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     lookup.kind = EcsQueryLookup as ::core::ffi::c_int as uint8_t;
@@ -2528,9 +2576,15 @@ unsafe extern "C" fn flecs_query_insert_unconstrained_transitive(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     find_ids.kind = EcsQueryIdsRight as ::core::ffi::c_int as uint8_t;
@@ -2554,9 +2608,15 @@ unsafe extern "C" fn flecs_query_insert_unconstrained_transitive(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     and_op.kind = EcsQueryAnd as ::core::ffi::c_int as uint8_t;
@@ -2801,9 +2861,15 @@ unsafe extern "C" fn flecs_query_insert_contains(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     if src_var as ::core::ffi::c_int != other_var as ::core::ffi::c_int
@@ -2832,9 +2898,15 @@ unsafe extern "C" fn flecs_query_insert_pair_eq(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     contains.kind = EcsQueryPairEq as ::core::ffi::c_int as uint8_t;
@@ -3026,9 +3098,15 @@ unsafe extern "C" fn flecs_query_ensure_scope_vars(
             next: 0,
             other: 0,
             match_flags: 0,
-            src: ecs_query_ref_t { var: 0 },
-            first: ecs_query_ref_t { var: 0 },
-            second: ecs_query_ref_t { var: 0 },
+            src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
+            first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
+            second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
             written: 0,
         };
         flecs_query_compile_term_ref(
@@ -3198,9 +3276,15 @@ unsafe extern "C" fn flecs_query_select_all(
             next: 0,
             other: 0,
             match_flags: 0,
-            src: ecs_query_ref_t { var: 0 },
-            first: ecs_query_ref_t { var: 0 },
-            second: ecs_query_ref_t { var: 0 },
+            src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
+            first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
+            second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+            ),
             written: 0,
         };
         match_any.kind = EcsQueryAll as ::core::ffi::c_int as uint8_t;
@@ -3726,9 +3810,15 @@ pub unsafe extern "C" fn flecs_query_compile_term(
         next: 0,
         other: 0,
         match_flags: 0,
-        src: ecs_query_ref_t { var: 0 },
-        first: ecs_query_ref_t { var: 0 },
-        second: ecs_query_ref_t { var: 0 },
+        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
+        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+        ),
         written: 0,
     };
     if is_or {
@@ -4204,9 +4294,15 @@ pub unsafe extern "C" fn flecs_query_compile_term(
                                         next: 0,
                                         other: 0,
                                         match_flags: 0,
-                                        src: ecs_query_ref_t { var: 0 },
-                                        first: ecs_query_ref_t { var: 0 },
-                                        second: ecs_query_ref_t { var: 0 },
+                                        src: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                                            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+                                        ),
+                                        first: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                                            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+                                        ),
+                                        second: ::core::mem::transmute::<_, ecs_query_ref_t>(
+                                            [0u8; ::core::mem::size_of::<ecs_query_ref_t>()],
+                                        ),
                                         written: 0,
                                     };
                                     set_id.kind = EcsQuerySetId as ::core::ffi::c_int as uint8_t;

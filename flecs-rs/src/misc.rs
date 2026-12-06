@@ -312,7 +312,9 @@ pub unsafe extern "C" fn flecs_ito_(
     mut u: uint64_t,
     mut err: *const ::core::ffi::c_char,
 ) -> uint64_t {
-    let mut v: C2RustUnnamed_0 = C2RustUnnamed_0 { u: 0 };
+    let mut v: C2RustUnnamed_0 = ::core::mem::transmute::<_, C2RustUnnamed_0>(
+        [0u8; ::core::mem::size_of::<C2RustUnnamed_0>()],
+    );
     v.u = u;
     if is_signed {
         if !(v.s >= flecs_s_min[size as usize]) {

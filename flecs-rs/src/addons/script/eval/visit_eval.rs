@@ -7763,12 +7763,9 @@ pub unsafe extern "C" fn flecs_script_eval_entity(
         frame_storage: [flecs_script_frame_t {
             node: ::core::ptr::null_mut::<ecs_script_node_t>(),
             pc: 0,
-            state: C2RustUnnamed_6 {
-                scope: flecs_script_scope_state_t {
-                    parent: 0,
-                    scope_slot: 0,
-                },
-            },
+            state: ::core::mem::transmute::<_, C2RustUnnamed_6>(
+                [0u8; ::core::mem::size_of::<C2RustUnnamed_6>()],
+            ),
         }; 16],
         frame_count: 0,
         last_entity: 0,
@@ -8212,12 +8209,9 @@ pub unsafe extern "C" fn flecs_script_eval(
         frame_storage: [flecs_script_frame_t {
             node: ::core::ptr::null_mut::<ecs_script_node_t>(),
             pc: 0,
-            state: C2RustUnnamed_6 {
-                scope: flecs_script_scope_state_t {
-                    parent: 0,
-                    scope_slot: 0,
-                },
-            },
+            state: ::core::mem::transmute::<_, C2RustUnnamed_6>(
+                [0u8; ::core::mem::size_of::<C2RustUnnamed_6>()],
+            ),
         }; 16],
         frame_count: 0,
         last_entity: 0,

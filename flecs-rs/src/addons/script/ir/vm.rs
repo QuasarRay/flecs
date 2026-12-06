@@ -8256,7 +8256,9 @@ unsafe extern "C" fn flecs_ir_exec(
                     &raw mut (*vm).strbufs,
                     ::core::mem::size_of::<ecs_strbuf_t>() as ecs_size_t,
                 ) as *mut ecs_strbuf_t;
-                let mut value_1: C2RustUnnamed_15 = C2RustUnnamed_15 { i: 0 };
+                let mut value_1: C2RustUnnamed_15 = ::core::mem::transmute::<_, C2RustUnnamed_15>(
+                    [0u8; ::core::mem::size_of::<C2RustUnnamed_15>()],
+                );
                 if (*op).flags as ::core::ffi::c_int == EcsExprNumChar as ::core::ffi::c_int {
                     ecs_strbuf_append(
                         buf_0,

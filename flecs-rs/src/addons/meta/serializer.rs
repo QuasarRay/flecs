@@ -1860,9 +1860,9 @@ unsafe extern "C" fn flecs_meta_serialize_scope(
                     member_index: 0,
                     type_0: (*m).type_0,
                     type_info: ::core::ptr::null::<ecs_type_info_t>(),
-                    is: C2RustUnnamed_6 {
-                        members: ::core::ptr::null_mut::<ecs_hashmap_t>(),
-                    },
+                    is: ::core::mem::transmute::<_, C2RustUnnamed_6>(
+                        [0u8; ::core::mem::size_of::<C2RustUnnamed_6>()],
+                    ),
                 };
                 ret = flecs_meta_serialize_scope(world, array, (*m).type_0, (*m).count, ops);
             } else {
@@ -1943,9 +1943,9 @@ unsafe extern "C" fn flecs_meta_serialize_scope(
         } else {
             op.type_info
         },
-        is: C2RustUnnamed_6 {
-            members: ::core::ptr::null_mut::<ecs_hashmap_t>(),
-        },
+        is: ::core::mem::transmute::<_, C2RustUnnamed_6>(
+            [0u8; ::core::mem::size_of::<C2RustUnnamed_6>()],
+        ),
     };
     (*(ecs_vec_get(
         ops,
@@ -1998,9 +1998,9 @@ unsafe extern "C" fn flecs_meta_serialize_type(
         member_index: 0,
         type_0: type_0,
         type_info: ecs_get_type_info(world, type_0 as ecs_id_t as ecs_id_t),
-        is: C2RustUnnamed_6 {
-            members: ::core::ptr::null_mut::<ecs_hashmap_t>(),
-        },
+        is: ::core::mem::transmute::<_, C2RustUnnamed_6>(
+            [0u8; ::core::mem::size_of::<C2RustUnnamed_6>()],
+        ),
     };
     if op.type_info.is_null() {
         ecs_assert_log_(

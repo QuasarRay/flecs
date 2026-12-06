@@ -1775,9 +1775,9 @@ unsafe extern "C" fn flecs_json_typeinfo_ser_op(
                 member_index: 0,
                 type_0: 0,
                 type_info: ::core::ptr::null::<ecs_type_info_t>(),
-                is: C2RustUnnamed_6 {
-                    members: ::core::ptr::null_mut::<ecs_hashmap_t>(),
-                },
+                is: ::core::mem::transmute::<_, C2RustUnnamed_6>(
+                    [0u8; ::core::mem::size_of::<C2RustUnnamed_6>()],
+                ),
             };
             if key.kind as ::core::ffi::c_uint
                 == EcsOpEnum as ::core::ffi::c_int as ::core::ffi::c_uint

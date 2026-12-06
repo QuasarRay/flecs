@@ -586,9 +586,8 @@ unsafe extern "C" fn posix_dlproc(
     mut lib: ecs_os_dl_t,
     mut procname: *const ::core::ffi::c_char,
 ) -> ecs_os_proc_t {
-    let mut u: C2RustUnnamed = C2RustUnnamed {
-        obj: ::core::ptr::null_mut::<::core::ffi::c_void>(),
-    };
+    let mut u: C2RustUnnamed =
+        ::core::mem::transmute::<_, C2RustUnnamed>([0u8; ::core::mem::size_of::<C2RustUnnamed>()]);
     u.obj = dlsym(lib as uintptr_t as *mut ::core::ffi::c_void, procname);
     return u.fn_0;
 }
