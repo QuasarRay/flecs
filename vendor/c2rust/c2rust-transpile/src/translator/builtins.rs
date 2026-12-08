@@ -641,6 +641,42 @@ impl<'c> Translation<'c> {
                 })
             }
 
+            "__atomic_thread_fence"
+            | "__atomic_signal_fence"
+            | "__c11_atomic_thread_fence"
+            | "__c11_atomic_signal_fence" => {
+                let order = self.convert_expr(ctx.used(), args[0], None)?;
+                let fence = if builtin_name.ends_with("_signal_fence") {
+                    "compiler_fence"
+                } else {
+                    "fence"
+                };
+                order.and_then(|order| {
+                    let order_pat = |value| mk().lit_pat(mk().int_lit(value, ""));
+                    let mut arms = [
+                        (mk().or_pat(vec![order_pat(1), order_pat(2)]), "Acquire"),
+                        (order_pat(3), "Release"),
+                        (order_pat(4), "AcqRel"),
+                        (order_pat(5), "SeqCst"),
+                    ]
+                    .into_iter()
+                    .map(|(pat, ordering)| {
+                        let ordering = mk()
+                            .abs_path_expr(vec!["core", "sync", "atomic", "Ordering", ordering]);
+                        let func = mk().abs_path_expr(vec!["core", "sync", "atomic", fence]);
+                        mk().arm(pat, None, mk().call_expr(func, vec![ordering]))
+                    })
+                    .collect::<Vec<_>>();
+                    // Clang emits no fence for relaxed or unrecognized orders.
+                    arms.push(mk().arm(mk().wild_pat(), None, mk().tuple_expr(vec![])));
+                    self.convert_side_effects_expr(
+                        ctx,
+                        WithStmts::new_val(mk().match_expr(order, arms)),
+                        "Builtin is not supposed to be used",
+                    )
+                })
+            }
+
             "__sync_synchronize" => {
                 self.use_feature("core_intrinsics");
 
