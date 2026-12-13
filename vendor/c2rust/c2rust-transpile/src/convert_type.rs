@@ -19,6 +19,7 @@ enum FieldKey {
 pub struct TypeConverter {
     pub translate_valist: bool,
     pub modern_x86_va_list: bool,
+    pub stable_x86_va_list: bool,
     renamer: Renamer<CDeclId>,
     fields: HashMap<CDeclId, Renamer<FieldKey>>,
     suffix_names: HashMap<(CDeclId, &'static str), String>,
@@ -150,6 +151,7 @@ impl TypeConverter {
         TypeConverter {
             translate_valist: false,
             modern_x86_va_list: false,
+            stable_x86_va_list: false,
             renamer: Renamer::new(&RESERVED_NAMES),
             fields: HashMap::new(),
             suffix_names: HashMap::new(),
@@ -333,6 +335,13 @@ impl TypeConverter {
         ctype: CTypeId,
     ) -> TranslationResult<Box<Type>> {
         if self.translate_valist && ctxt.is_va_list(ctype) {
+            if self.stable_x86_va_list {
+                return Ok(if matches!(ctxt.resolve_type(ctype).kind, CTypeKind::Pointer(_)) {
+                    syn::parse_quote!(*mut crate::__c2rust_stable_va::VaCursor)
+                } else {
+                    syn::parse_quote!(crate::__c2rust_stable_va::VaCursor)
+                });
+            }
             if self.modern_x86_va_list {
                 return Ok(if matches!(ctxt.resolve_type(ctype).kind, CTypeKind::Pointer(_)) {
                     syn::parse_quote!(*mut ::core::ffi::VaList<'_>)
@@ -476,6 +485,9 @@ impl TypeConverter {
             return Err(format_err!("incomplete C tag cannot cross the ABI by value").into());
         }
         if ctxt.is_va_list(ctype) {
+            if self.stable_x86_va_list {
+                return Ok(syn::parse_quote!(*mut crate::__c2rust_stable_va::VaCursor));
+            }
             if self.modern_x86_va_list {
                 return Ok(syn::parse_quote!(*mut ::core::ffi::VaList<'_>));
             }

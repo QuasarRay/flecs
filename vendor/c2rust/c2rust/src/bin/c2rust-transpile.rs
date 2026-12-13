@@ -155,9 +155,9 @@ struct Args {
     #[clap(long)]
     modern_x86_va_list: bool,
 
-    /// Emit experimental Linux x86-64 native shims for variadic functions
-    /// that do not inspect their argument list. Compile the companion
-    /// *.c2rust-variadic.c files with the translated objects.
+    /// Emit experimental Linux x86-64 native variadic shims and borrowed
+    /// cursors (without direct va_arg extraction). Requires --emit-build-files;
+    /// compile the companion *.c2rust-variadic.c files with translated objects.
     #[clap(long)]
     stable_x86_va_list: bool,
 
@@ -314,6 +314,10 @@ fn main() {
     // binaries imply emit-build-files
     if !tcfg.binaries.is_empty() {
         tcfg.emit_build_files = true
+    }
+    if tcfg.stable_x86_va_list && (!tcfg.emit_build_files || tcfg.modern_x86_va_list) {
+        eprintln!("--stable-x86-va-list requires --emit-build-files and cannot be combined with --modern-x86-va-list");
+        std::process::exit(2);
     };
     // emit-build-files implies emit-modules
     if tcfg.emit_build_files {

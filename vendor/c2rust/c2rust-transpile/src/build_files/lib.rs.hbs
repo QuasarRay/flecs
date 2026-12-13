@@ -19,6 +19,10 @@ extern crate c2rust_xcheck_backend_{{cross_check_backend}};
 static C2RUST_ALLOC: ::std::alloc::System = ::std::alloc::System;
 {{~/if}}
 
+{{#if stable_x86_va_list}}
+pub(crate) mod __c2rust_stable_va;
+{{/if}}
+
 {{#each modules~}}
 {{~#if this.rust_path_literal~}}
 #[path = {{{this.rust_path_literal}}}]

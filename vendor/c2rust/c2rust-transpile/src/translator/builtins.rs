@@ -548,8 +548,12 @@ impl<'c> Translation<'c> {
                             let fn_ctx = self.function_context.borrow();
                             let src = fn_ctx.get_va_list_arg_name();
 
-                            let call_expr =
-                                mk().method_call_expr(mk().ident_expr(src), "clone", vec![]);
+                            let src = mk().ident_expr(src);
+                            let call_expr = if self.stable_x86_va_list() {
+                                syn::parse_quote!(crate::__c2rust_stable_va::VaCursor::copy_from(#src))
+                            } else {
+                                mk().method_call_expr(src, "clone", vec![])
+                            };
                             let assign_expr = mk().assign_expr(dst.to_expr(), call_expr);
                             let stmt = mk().semi_stmt(assign_expr);
 
@@ -565,7 +569,12 @@ impl<'c> Translation<'c> {
             "__builtin_va_copy" => {
                 if ctx.is_unused() && args.len() == 2 {
                     if self.match_vacopy_destination(args[0], args[1]).is_some() {
-                        let (dst, src) = if self.modern_x86_va_list() {
+                        let (dst, src) = if self.stable_x86_va_list() {
+                            (
+                                self.convert_modern_va_list_place(ctx.used(), args[0])?,
+                                self.convert_expr(ctx.used(), args[1], None)?,
+                            )
+                        } else if self.modern_x86_va_list() {
                             let dst = self.convert_modern_va_list_place(ctx.used(), args[0])?;
                             let src = self.convert_expr(ctx.used(), args[1], None)?.map(
                                 |value| mk().unary_expr(UnOp::Deref(Default::default()), value),
@@ -578,7 +587,12 @@ impl<'c> Translation<'c> {
                             )
                         };
 
-                        let call_expr = mk().method_call_expr(src.to_expr(), "clone", vec![]);
+                        let src = src.to_expr();
+                        let call_expr = if self.stable_x86_va_list() {
+                            syn::parse_quote!(crate::__c2rust_stable_va::VaCursor::copy_from(#src))
+                        } else {
+                            mk().method_call_expr(src, "clone", vec![])
+                        };
                         let assign_expr = mk().assign_expr(dst.to_expr(), call_expr);
                         let stmt = mk().semi_stmt(assign_expr);
 

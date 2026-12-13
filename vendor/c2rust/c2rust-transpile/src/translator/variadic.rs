@@ -26,7 +26,12 @@ impl<'c> Translation<'c> {
     /// Modern Rust owns each va_list, whereas SysV's array parameter borrows
     /// the original cursor through C array decay. Model that borrow explicitly.
     pub fn modern_x86_va_list(&self) -> bool {
-        self.type_converter.borrow().modern_x86_va_list
+        let types = self.type_converter.borrow();
+        types.modern_x86_va_list || types.stable_x86_va_list
+    }
+
+    pub fn stable_x86_va_list(&self) -> bool {
+        self.type_converter.borrow().stable_x86_va_list
     }
 
     pub fn convert_modern_va_list_place(
@@ -192,6 +197,9 @@ impl<'c> Translation<'c> {
         ty: CQualTypeId,
         val_id: CExprId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
+        if self.stable_x86_va_list() {
+            return Err(TranslationError::generic("stable variadic bridge does not yet support va_arg extraction"));
+        }
         if self.tcfg.translate_valist {
             let mut val = self.convert_expr(ctx.used(), val_id, None)?;
             if self.modern_x86_va_list() {
@@ -286,7 +294,9 @@ impl<'c> Translation<'c> {
     /// building a list of variable declarations to be translated into `VaListImpl`s. Returns the
     /// name of the `VaList` function argument for convenience.
     pub fn register_va_decls(&self, body: CStmtId) -> String {
-        self.use_feature("c_variadic");
+        if !self.stable_x86_va_list() {
+            self.use_feature("c_variadic");
+        }
 
         let va_list_arg_name = self.renamer.borrow_mut().pick_name("args");
 
@@ -346,24 +356,6 @@ impl Translation<'_> {
                 "stable variadic bridge requires an ordinary external definition on Linux x86-64 LP64",
             ));
         }
-        let uses_cursor = DFExpr::new(&self.ast_context, body.into()).any(|node| match node {
-            SomeId::Expr(e) => {
-                self.match_vapart(e).is_some()
-                    || matches!(self.ast_context[e].kind, CExprKind::VAArg(..))
-                    || self.ast_context[e].kind.get_type().is_some_and(|ty| self.ast_context.is_va_list(ty))
-            }
-            SomeId::Decl(d) => matches!(
-                self.ast_context[d].kind,
-                CDeclKind::Variable { typ, .. } if self.ast_context.is_va_list(typ.ctype)
-            ),
-            _ => false,
-        });
-        if uses_cursor {
-            return Err(TranslationError::generic(
-                "stable variadic bridge does not yet support reading the argument list",
-            ));
-        }
-
         let abi = |ty: CQualTypeId| match self.ast_context.resolve_type(ty.ctype).kind {
             CTypeKind::Void => Ok(AbiType::Void),
             CTypeKind::Int => Ok(AbiType::Int),
@@ -390,20 +382,15 @@ impl Translation<'_> {
         }
         let shim = emit_shim(symbol, &callback, result_abi, &fixed)
             .map_err(TranslationError::generic)?;
-        let ConvertedDecl::Item(mut rust_body) = self.convert_function(
+        let ConvertedDecl::Item(rust_body) = self.convert_function(
             ctx, span, decl, public, false, false, false, false, &callback, &callback,
-            arguments, result, Some(body), attrs,
+            arguments, result, Some(body), attrs, true,
         )? else {
             return Err(TranslationError::generic("native variadic body did not produce an item"));
         };
-        let Item::Fn(fun) = &mut *rust_body else {
-            return Err(TranslationError::generic("native variadic body did not produce a function"));
-        };
-        fun.sig.inputs.push(syn::parse_quote!(_: *mut ::core::ffi::c_void));
-
         let ConvertedDecl::ForeignItem(mut decl) = self.convert_function(
             ctx, span, decl, public, false, false, true, true, rust_name, symbol,
-            arguments, result, None, attrs,
+            arguments, result, None, attrs, false,
         )? else {
             return Err(TranslationError::generic("native variadic wrapper lacks a declaration"));
         };

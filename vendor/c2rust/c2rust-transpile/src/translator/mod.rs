@@ -1434,6 +1434,7 @@ impl<'c> Translation<'c> {
 
         if tcfg.translate_valist {
             type_converter.translate_valist = true;
+            type_converter.stable_x86_va_list = tcfg.stable_x86_va_list;
             type_converter.modern_x86_va_list = tcfg.modern_x86_va_list
                 && ast_context.va_list_kind == BuiltinVaListKind::X86_64ABIBuiltinVaList;
         }
@@ -2384,6 +2385,7 @@ impl<'c> Translation<'c> {
                     ret,
                     body,
                     attrs,
+                    false,
                 );
 
                 converted_function.or_else(|e| match self.tcfg.replace_unsupported_decls {
@@ -2402,6 +2404,7 @@ impl<'c> Translation<'c> {
                         ret,
                         None,
                         attrs,
+                        false,
                     ),
                     _ => Err(e),
                 })
@@ -3124,6 +3127,7 @@ impl<'c> Translation<'c> {
         return_type: Option<CQualTypeId>,
         body: Option<CStmtId>,
         attrs: &IndexSet<c_ast::Attribute>,
+        native_cursor: bool,
     ) -> TranslationResult<ConvertedDecl> {
         if let Some(body) = body.filter(|_| is_variadic && self.tcfg.stable_x86_va_list) {
             return self.convert_native_variadic_definition(
@@ -3222,6 +3226,13 @@ impl<'c> Translation<'c> {
                 let name = mk().ident(self.renamer.borrow_mut().pick_name("C2RUST_ASM_SITE"));
                 asm_generics.push(syn::parse_quote!(const #name: usize));
                 self.function_context.borrow_mut().symbolic_asm = Some((name, plan));
+            }
+
+            if native_cursor {
+                let name = mk().ident(self.register_va_decls(
+                    body.expect("native variadic callback requires a body"),
+                ));
+                args.push(syn::parse_quote!(#name: *mut crate::__c2rust_stable_va::VaCursor));
             }
 
             let variadic = if is_variadic {
