@@ -289,12 +289,11 @@ impl<'c> Translation<'c> {
         }
     }
 
-    /// Update the current function context by i) enabling the C variadics feature, ii) naming the
-    /// Rust function argument that corresponds to the ellipsis in the original C function, and iii)
-    /// building a list of variable declarations to be translated into `VaListImpl`s. Returns the
-    /// name of the `VaList` function argument for convenience.
+    /// Name the argument corresponding to the C ellipsis and collect the cursor declarations.
     pub fn register_va_decls(&self, body: CStmtId) -> String {
-        if !self.stable_x86_va_list() {
+        // The modern mode requires Rust 1.99+, which stabilized the VaList API.
+        // Keep the historical gate only for the historical VaListImpl API.
+        if !self.modern_x86_va_list() {
             self.use_feature("c_variadic");
         }
 

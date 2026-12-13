@@ -1820,6 +1820,33 @@ fn opaque_forward_tags_are_not_emitted_by_value() {
 }
 
 #[test]
+fn modern_variadic_cursors_match_the_native_c_abi_on_stable() {
+    // Includes both a C caller and a generated Rust caller. C reads a copied
+    // and an original cursor across register and stack argument slots.
+    let fixture = Fixture::new("stable_variadic_cursor");
+    let generated = fixture.compare(
+        "entry.c",
+        OPTIMIZED,
+        &["--modern-x86-va-list"],
+    );
+    let rust = fs::read_to_string(&generated).expect("read native Rust variadic output");
+    assert!(rust.contains("ffi::VaList"));
+    assert!(!rust.contains("feature(c_variadic"));
+    assert!(!generated.with_extension("c2rust-variadic.c").exists());
+
+    let source = fixture.work.path().join("entry.c");
+    fixture.translated_source(
+        &source,
+        OPTIMIZED,
+        &["--modern-x86-va-list", "--emit-build-files"],
+        "project",
+    );
+    let toolchain = fs::read_to_string(fixture.work.path().join("project/rust-toolchain.toml"))
+        .expect("generated toolchain selection");
+    assert!(toolchain.contains("channel = \"stable\""), "{toolchain}");
+}
+
+#[test]
 fn stable_native_variadic_definition_links_both_c_and_rust_callers() {
     check_stable_native_variadic("stable_variadic_definition");
 }

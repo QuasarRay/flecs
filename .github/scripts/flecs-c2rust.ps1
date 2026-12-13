@@ -23,6 +23,7 @@ $report = [ordered]@{
     baseline_sha = $baseline
     translator = 'c2rust 0.22.1'
     rust_toolchain = 'stable'
+    variadic_backend = 'rust-va-list'
     shell = 'pwsh'
     translation = 'not-run'
     compilation = 'not-run'
@@ -72,7 +73,7 @@ try {
 
     $stage = 'c2rust-transpile'
     $report.translation = 'running'
-    & c2rust transpile --fail-on-error --emit-build-files --stable-x86-va-list --output-dir $rawDir $dbPath
+    & c2rust transpile --fail-on-error --emit-build-files --modern-x86-va-list --output-dir $rawDir $dbPath
     $transpileExitCode = $LASTEXITCODE
     if ($transpileExitCode -ne 0) { throw "C2Rust transpilation failed ($transpileExitCode)" }
 
