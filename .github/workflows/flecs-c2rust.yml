@@ -41,7 +41,7 @@ jobs:
       CMAKE_LLVM_DIR: /usr/lib/llvm-19/lib/cmake/llvm
       CMAKE_CLANG_DIR: /usr/lib/llvm-19/lib/cmake/clang
       C2RUST_TEST_CLANG: /usr/bin/clang-19
-      RUSTUP_TOOLCHAIN: "1.100.1"
+      RUSTUP_TOOLCHAIN: stable
 
     steps:
       - name: Check out the v4.2.0-derived branch
@@ -57,7 +57,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "apt-get update failed ($LASTEXITCODE)" }
           & sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config libssl-dev zlib1g-dev clang-19 llvm-19-dev libclang-19-dev libclang-cpp19-dev
           if ($LASTEXITCODE -ne 0) { throw "apt-get install failed ($LASTEXITCODE)" }
-          & rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rust-src
+          & rustup toolchain install stable --profile minimal --component rust-src --component rustfmt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & rustc +stable --version --verbose
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & clang-19 --version
           & llvm-config-19 --version
@@ -77,7 +79,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $vendorManifest = Join-Path $PWD 'vendor/c2rust/Cargo.toml'
           $cargoTarget = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target'
-          & cargo build --locked --manifest-path $vendorManifest -p c2rust --release --target-dir $cargoTarget
+          & cargo +stable build --locked --manifest-path $vendorManifest -p c2rust --release --target-dir $cargoTarget
           if ($LASTEXITCODE -ne 0) { throw "Vendored C2Rust build failed ($LASTEXITCODE)" }
           $exeDir = Join-Path $cargoTarget 'release'
           $env:PATH = $exeDir + [IO.Path]::PathSeparator + $env:PATH
@@ -97,13 +99,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install uv for the refactoring engine's AST generator
-        if: ${{ success() }}
+        id: refactor-uv
+        if: ${{ !cancelled() }}
         uses: astral-sh/setup-uv@eac588ad8def6316056a12d4907a9d4d84ff7a3b # v7.3.0
         with:
           version: "0.8.24"
           enable-cache: false
 
-      - name: Build and run the vendored refactoring engine on a copy
+      - name: Build the vendored refactoring engine on stable Rust
+        if: ${{ !cancelled() && steps.refactor-uv.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo +stable build --locked --manifest-path ./vendor/c2rust/Cargo.toml --target-dir "$env:RUNNER_TEMP/c2rust-refactor-target" -p c2rust-refactor
+
+      - name: Run the vendored refactoring engine on a copy
         if: ${{ success() }}
         run: |
           & ./.github/scripts/refactor-flecs-rust.ps1
@@ -122,9 +132,9 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $manifest = Join-Path $PWD 'vendor/c2rust/Cargo.toml'
           $target = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target'
-          cargo test --locked --manifest-path $manifest -p c2rust-transpile --lib --target-dir $target
-          cargo test --locked --manifest-path $manifest -p c2rust-asm-casts --lib --target-dir $target
-          cargo test --locked --manifest-path $manifest -p c2rust --features modern-linux-varargs-tests --target-dir $target
+          cargo +stable test --locked --manifest-path $manifest -p c2rust-transpile --lib --target-dir $target
+          cargo +stable test --locked --manifest-path $manifest -p c2rust-asm-casts --lib --target-dir $target
+          cargo +stable test --locked --manifest-path $manifest -p c2rust --features modern-linux-varargs-tests --target-dir $target
 
       - name: Preserve raw Rust and diagnostic report
         if: ${{ always() }}

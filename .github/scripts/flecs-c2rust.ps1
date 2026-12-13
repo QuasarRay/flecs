@@ -22,6 +22,7 @@ $report = [ordered]@{
     baseline_tag = 'v4.2.0'
     baseline_sha = $baseline
     translator = 'c2rust 0.22.1'
+    rust_toolchain = 'stable'
     shell = 'pwsh'
     translation = 'not-run'
     compilation = 'not-run'
@@ -94,22 +95,10 @@ try {
     }
     # Pin both validation builds to the same dependency versions as refactor discovery.
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'flecs-validation.Cargo.lock') -Destination (Join-Path $compileDir 'Cargo.lock')
-    # C2Rust emits its own rust-toolchain.toml. Cargo's manifest-path argument
-    # does not select that toolchain when the current directory is elsewhere.
-    $toolchainFile = Join-Path $rawDir 'rust-toolchain.toml'
-    if (-not (Test-Path -LiteralPath $toolchainFile)) {
-        throw 'C2Rust did not emit its required Rust toolchain specification'
-    }
-    $toolchainText = Get-Content -LiteralPath $toolchainFile -Raw
-    if ($toolchainText -notmatch '(?m)^\s*channel\s*=\s*"([^"]+)"') {
-        throw 'Generated rust-toolchain.toml has no channel declaration'
-    }
-    $toolchain = $Matches[1]
-    & rustup toolchain install $toolchain --profile minimal
-    if ($LASTEXITCODE -ne 0) { throw "Required Rust toolchain $toolchain could not be installed ($LASTEXITCODE)" }
-
+    # Do not honor the translator's historical nightly toolchain hint.
+    # Preserve it in the raw artifact while testing what the current stable compiler accepts.
     $report.compilation = 'running'
-    & cargo "+$toolchain" build --locked --manifest-path (Join-Path $compileDir 'Cargo.toml') --target-dir $targetDir
+    & cargo +stable build --locked --manifest-path (Join-Path $compileDir 'Cargo.toml') --target-dir $targetDir
     $compileExitCode = $LASTEXITCODE
 
     $altered = @()
