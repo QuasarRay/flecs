@@ -4,7 +4,7 @@ use syn::{
     spanned::Spanned, Expr, Fields, Item, ItemFn, ItemStruct, Member, ReturnType, Stmt, Type,
 };
 
-fn canonical_null(expr: &Expr, pointer: &syn::TypePtr) -> bool {
+pub(super) fn canonical_null(expr: &Expr, pointer: &syn::TypePtr) -> bool {
     let Expr::Call(call) = expr else {
         return false;
     };

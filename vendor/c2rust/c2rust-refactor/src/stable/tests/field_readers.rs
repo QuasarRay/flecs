@@ -502,3 +502,112 @@ fn owned_default_matches_the_original_initializer() {
     );
     Ok(())
 }
+
+#[test]
+fn borrows_inline_table_type_without_changing_nullable_c_interface() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust borrowed record {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"#![allow(non_camel_case_types)]
+#[repr(C)]
+pub struct ecs_type_t { pub count: i32 }
+#[repr(C)]
+pub struct ecs_table_t { pub type_0: ecs_type_t }
+#[no_mangle]
+pub unsafe extern "C" fn ecs_table_get_type(table: *const ecs_table_t) -> *const ecs_type_t {
+    if !table.is_null() {
+        return &raw const (*table).type_0;
+    } else {
+        return ::core::ptr::null::<ecs_type_t>();
+    };
+}
+"#;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    fs::write(&source, before)?;
+    let first = pass(&scratch)?;
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let after = fs::read_to_string(&source)?;
+    assert!(after.starts_with(before));
+    assert!(after.contains("pub fn table_type(&self) -> &ecs_type_t"));
+    let again_dir = fixture.0.join("again");
+    fs::create_dir(&again_dir)?;
+    assert!(pass(&again_dir)?.status.success());
+    assert_eq!(fs::read_to_string(&source)?, after);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"use fixture::*;
+#[test]
+fn borrowed_pointer_is_the_inline_storage() {
+    let table = ecs_table_t { type_0: ecs_type_t { count: 8 } };
+    let get: for<'a> fn(&'a ecs_table_t) -> &'a ecs_type_t = ecs_table_t::table_type;
+    assert_eq!(get(&table).count, 8);
+    assert_eq!(std::ptr::from_ref(get(&table)), unsafe { ecs_table_get_type(&table) });
+    assert!(unsafe { ecs_table_get_type(std::ptr::null()) }.is_null());
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    fs::remove_dir_all(dir.join("tests"))?;
+
+    let rejected = [
+        before.replace("pub struct ecs_table_t", "#[repr(packed)]\npub struct ecs_table_t"),
+        before.replace("if !table.is_null()", "if table.is_null()"),
+        before.replace(
+            "return &raw const (*table).type_0;",
+            "return std::ptr::from_ref(&(*table).type_0).wrapping_add(1);",
+        ),
+        before.replace(
+            "return ::core::ptr::null::<ecs_type_t>();",
+            "return std::ptr::without_provenance::<ecs_type_t>(4);",
+        ),
+    ];
+    for (i, code) in rejected.into_iter().enumerate() {
+        fs::write(&source, &code)?;
+        let scratch = fixture.0.join(format!("negative-{i}"));
+        fs::create_dir(&scratch)?;
+        let result = pass(&scratch)?;
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(fs::read_to_string(&source)?, code);
+    }
+    Ok(())
+}

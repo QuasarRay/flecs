@@ -166,3 +166,9 @@ fn shared_query_terms_support_safe_predicates_on_both_paths() {
     assert!(term.is_initialized());
     assert!(!term.match_0());
 }
+
+#[test]
+fn table_type_api_returns_a_borrow_tied_to_the_table() {
+    use flecs_rs::src::storage::table::ecs_type_t;
+    let _: for<'a> fn(&'a ecs_table_t) -> &'a ecs_type_t = ecs_table_t::table_type;
+}
