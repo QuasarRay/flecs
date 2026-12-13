@@ -1,0 +1,229 @@
+use super::{c_record, simple_name, Changes};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
+use syn::{
+    spanned::Spanned, Fields, Item, ItemMod, ItemStruct, Meta, PathArguments, Type, Visibility,
+};
+
+const RECORD: &str = "ecs_vec_t";
+const CANONICAL: &str = "src/datastructures/vec.rs";
+const REEXPORT: &str = "pub use crate::src::datastructures::vec::ecs_vec_t;";
+
+fn public_module<'a>(items: &'a [Item], name: &str) -> Option<&'a ItemMod> {
+    items.iter().find_map(|item| {
+        let Item::Mod(item) = item else { return None };
+        (item.ident == name && item.attrs.is_empty() && matches!(item.vis, Visibility::Public(_)))
+            .then_some(item)
+    })
+}
+
+/// Verify the ordinary module declarations that determine the canonical path.
+/// Don't infer Rust module names from filenames alone.
+fn has_canonical_module(root: &syn::File) -> Option<()> {
+    let (_, src) = public_module(&root.items, "src")?.content.as_ref()?;
+    let (_, ds) = public_module(src, "datastructures")?.content.as_ref()?;
+    public_module(ds, "vec")?.content.is_none().then_some(())
+}
+
+fn record(items: &[Item]) -> Option<&ItemStruct> {
+    let record = items.iter().find_map(|item| match item {
+        Item::Struct(it) if it.ident == RECORD => Some(it),
+        _ => None,
+    })?;
+    if !c_record(record) || record.attrs.len() != 2 {
+        return None;
+    }
+    let derive = record
+        .attrs
+        .iter()
+        .find(|attr| attr.path().is_ident("derive"))?;
+    let derives = derive
+        .parse_args_with(
+            syn::punctuated::Punctuated::<syn::Ident, syn::Token![,]>::parse_terminated,
+        )
+        .ok()?;
+    if derives.len() != 2 || derives[0] != "Copy" || derives[1] != "Clone" {
+        return None;
+    }
+    Some(record)
+}
+
+fn qualified_core_type(ty: &Type, name: &str) -> bool {
+    let Type::Path(path) = ty else { return false };
+    let p = &path.path;
+    path.qself.is_none()
+        && p.leading_colon.is_some()
+        && p.segments.len() == 3
+        && p.segments[0].ident == "core"
+        && p.segments[1].ident == "ffi"
+        && p.segments[2].ident == name
+        && p.segments
+            .iter()
+            .all(|s| matches!(s.arguments, PathArguments::None))
+}
+
+fn integer<'a>(mut ty: &'a Type, aliases: &BTreeMap<String, &'a Type>) -> Option<&'static str> {
+    let mut seen = BTreeSet::new();
+    loop {
+        if qualified_core_type(ty, "c_int") {
+            return Some("::core::ffi::c_int");
+        }
+        let name = simple_name(ty)?;
+        if let Some(alias) = aliases.get(&name) {
+            if !seen.insert(name) {
+                return None;
+            }
+            ty = alias;
+        } else {
+            return (name == "i32").then_some("i32");
+        }
+    }
+}
+
+/// Strict subset of the legacy definition reorganization: this vector
+/// has one opaque pointer followed by two integers, and the pass
+/// admits no user-specified layout, trait, or field-type differences.
+fn vector_layout(items: &[Item], record: &ItemStruct) -> Option<[&'static str; 2]> {
+    let aliases: BTreeMap<_, _> = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Type(t)
+                if t.attrs.is_empty()
+                    && t.generics.params.is_empty()
+                    && t.generics.where_clause.is_none() =>
+            {
+                Some((t.ident.to_string(), t.ty.as_ref()))
+            }
+            _ => None,
+        })
+        .collect();
+    let Fields::Named(fields) = &record.fields else {
+        return None;
+    };
+    if fields.named.len() != 3 {
+        return None;
+    }
+    let mut fields = fields.named.iter();
+    let mut next = |name| {
+        let f = fields.next()?;
+        (f.attrs.is_empty()
+            && f.ident.as_ref().is_some_and(|id| id == name)
+            && matches!(f.vis, Visibility::Public(_)))
+        .then_some(&f.ty)
+    };
+    let Type::Ptr(array) = next("array")? else {
+        return None;
+    };
+    if array.mutability.is_none() || !qualified_core_type(&array.elem, "c_void") {
+        return None;
+    }
+    Some([
+        integer(next("count")?, &aliases)?,
+        integer(next("size")?, &aliases)?,
+    ])
+}
+
+fn parse(source: &str) -> Option<syn::File> {
+    if source.starts_with('\u{feff}')
+        || source.contains("\r\n")
+        || source.starts_with("#!") && !source.starts_with("#![")
+    {
+        return None;
+    }
+    syn::parse_file(source).ok()
+}
+
+fn is_public_c_export(item: &Item, name: &str) -> bool {
+    let Item::Fn(f) = item else { return false };
+    let [attr] = f.attrs.as_slice() else {
+        return false;
+    };
+    matches!(f.vis, Visibility::Public(_))
+        && f.sig.ident == name
+        && f.sig
+            .abi
+            .as_ref()
+            .and_then(|a| a.name.as_ref())
+            .is_some_and(|n| n.value() == "C")
+        && matches!(&attr.meta, Meta::Path(p) if p.is_ident("no_mangle"))
+}
+
+/// The canonical and duplicate Rust types differ only in which file
+/// declared them. Keep the old public paths as re-exports, leaving C
+/// exports, extern declarations, and consumers' function bodies alone.
+pub(super) fn plan(
+    crate_dir: &Path,
+    inputs: &HashSet<PathBuf>,
+    changes: &mut Changes,
+) -> io::Result<usize> {
+    let root = crate_dir.join("lib.rs");
+    let canonical = crate_dir.join(CANONICAL);
+    if !inputs.contains(&root) || !inputs.contains(&canonical) {
+        return Ok(0);
+    }
+    let root_file = fs::read_to_string(&root)?;
+    if parse(&root_file)
+        .as_ref()
+        .and_then(has_canonical_module)
+        .is_none()
+    {
+        return Ok(0);
+    }
+    let canonical_source = fs::read_to_string(&canonical)?;
+    let Some(canonical_file) = parse(&canonical_source) else {
+        return Ok(0);
+    };
+    let items = &canonical_file.items;
+    if !["ecs_vec_count", "ecs_vec_size", "ecs_vec_clear"]
+        .iter()
+        .all(|name| items.iter().any(|item| is_public_c_export(item, name)))
+    {
+        return Ok(0);
+    }
+    let Some(layout) = record(items).and_then(|r| vector_layout(items, r)) else {
+        return Ok(0);
+    };
+    let mut count = 0;
+    for file in inputs {
+        if file == &canonical || file == &root {
+            continue;
+        }
+        let source = fs::read_to_string(file)?;
+        // Avoid parsing modules that cannot contain the duplicate.
+        if !source.contains("struct ecs_vec_t") {
+            continue;
+        }
+        let candidate = changes
+            .get(file)
+            .map_or(source.as_str(), |(_, current)| current.as_str());
+        let Some(parsed) = parse(candidate) else {
+            continue;
+        };
+        let Some(decl) = record(&parsed.items) else {
+            continue;
+        };
+        if vector_layout(&parsed.items, decl) != Some(layout) {
+            continue;
+        }
+        if parsed.items.iter().any(|item| {
+            matches!(item, Item::Impl(i) if matches!(i.self_ty.as_ref(), Type::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == RECORD)))
+        }) {
+            continue;
+        }
+        let replace = decl.span().byte_range();
+        let Some(previous) = candidate.get(replace.clone()) else {
+            continue;
+        };
+        if !previous.starts_with("#[") || previous.contains("//") || previous.contains("/*") {
+            continue;
+        }
+        let mut rewritten = candidate.to_owned();
+        rewritten.replace_range(replace, REEXPORT);
+        changes.insert(file.clone(), (source, rewritten));
+        count += 1;
+    }
+    Ok(count)
+}

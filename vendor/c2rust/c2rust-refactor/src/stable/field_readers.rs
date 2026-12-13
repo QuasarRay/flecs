@@ -1,4 +1,5 @@
 mod owned_defaults;
+mod vector_records;
 
 use super::{
     apply_changes, prepare,
@@ -651,15 +652,15 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, us
     Ok((out, count, resets_count, defaults_count))
 }
 
-pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize, usize)> {
+pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize, usize, usize)> {
     let (candidate, scratch) = prepare(candidate, scratch)?;
     let (inputs, _) = run_analysis(&candidate, &scratch, "before", false)?;
     let mut changes = Changes::new();
     let mut count = 0;
     let mut resets_count = 0;
     let mut defaults_count = 0;
-    for file in inputs {
-        let source = fs::read_to_string(&file)?;
+    for file in &inputs {
+        let source = fs::read_to_string(file)?;
         // syn spans refer to normalized text for these inputs.
         if source.starts_with('\u{feff}')
             || source.contains("\r\n")
@@ -671,15 +672,16 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize,
             .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
         let (rewritten, n, resets, defaults) = rewrite(&source, &parsed.items)?;
         if n != 0 || resets != 0 || defaults != 0 {
-            changes.insert(file, (source, rewritten));
+            changes.insert(file.clone(), (source, rewritten));
             count += n;
             resets_count += resets;
             defaults_count += defaults;
         }
     }
+    let reexports = vector_records::plan(&candidate, &inputs, &mut changes)?;
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
     })?;
-    Ok((count, resets_count, defaults_count))
+    Ok((count, resets_count, defaults_count, reexports))
 }

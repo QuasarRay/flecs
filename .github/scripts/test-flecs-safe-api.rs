@@ -114,3 +114,17 @@ fn bitset_has_a_safe_owned_initial_value() {
         (original.data, original.count, original.size)
     );
 }
+
+#[test]
+fn vector_methods_are_available_across_generated_modules() {
+    use flecs_rs::src::{commands, world};
+    let mut vec: commands::ecs_vec_t = ecs_vec_t {
+        array: std::ptr::null_mut(),
+        count: 6,
+        size: 12,
+    };
+    assert_eq!(vec.count(), 6);
+    vec.clear();
+    let same_vec: world::ecs_vec_t = vec;
+    assert_eq!((same_vec.count(), same_vec.size()), (0, 12));
+}
