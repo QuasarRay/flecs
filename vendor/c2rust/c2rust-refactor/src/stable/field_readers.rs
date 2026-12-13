@@ -256,27 +256,32 @@ fn scalar_constants(items: &[Item], aliases: &BTreeSet<String>) -> BTreeSet<Stri
     }
 }
 
+type Callees = BTreeMap<String, (String, String)>;
+type Edit = (Range<usize>, String);
+
 struct BorrowProof<'a> {
     record: &'a ItemStruct,
     records: &'a Records<'a>,
     aliases: &'a BTreeSet<String>,
     constants: &'a BTreeSet<String>,
     param: &'a syn::Ident,
+    source: &'a str,
+    callees: &'a Callees,
 }
 
 impl BorrowProof<'_> {
-    fn predicate(&self, expr: &Expr, bases: &mut Vec<Range<usize>>) -> bool {
+    fn predicate(&self, expr: &Expr, edits: &mut Vec<Edit>) -> bool {
         match expr {
             Expr::Lit(e) => literal(e),
             Expr::Path(e) => known_const(e, self.constants),
-            Expr::Paren(e) => e.attrs.is_empty() && self.predicate(&e.expr, bases),
+            Expr::Paren(e) => e.attrs.is_empty() && self.predicate(&e.expr, edits),
             Expr::Unary(e) => {
-                e.attrs.is_empty() && matches!(e.op, UnOp::Not(_)) && self.predicate(&e.expr, bases)
+                e.attrs.is_empty() && matches!(e.op, UnOp::Not(_)) && self.predicate(&e.expr, edits)
             }
             Expr::Cast(e) => {
                 e.attrs.is_empty()
                     && signature_scalar(&e.ty, self.aliases)
-                    && self.predicate(&e.expr, bases)
+                    && self.predicate(&e.expr, edits)
             }
             Expr::Binary(e) => {
                 e.attrs.is_empty()
@@ -294,16 +299,18 @@ impl BorrowProof<'_> {
                             | BinOp::Gt(_)
                             | BinOp::Ge(_)
                     )
-                    && self.predicate(&e.left, bases)
-                    && self.predicate(&e.right, bases)
+                    && self.predicate(&e.left, edits)
+                    && self.predicate(&e.right, edits)
             }
             Expr::Field(f) => {
                 projection(f, self.record, self.records, self.param).is_some_and(|(ty, range)| {
                     if !signature_scalar(ty, self.aliases) {
                         return false;
                     }
-                    bases.push(range);
-                    true
+                    self.read_base(range).is_some_and(|edit| {
+                        edits.push(edit);
+                        true
+                    })
                 })
             }
             Expr::MethodCall(e)
@@ -319,12 +326,58 @@ impl BorrowProof<'_> {
                     if !matches!(ty, Type::Ptr(_)) {
                         return false;
                     }
-                    bases.push(range);
-                    true
+                    self.read_base(range).is_some_and(|edit| {
+                        edits.push(edit);
+                        true
+                    })
                 })
             }
+            Expr::Call(call) => self.proven_call(call).is_some_and(|edit| {
+                edits.push(edit);
+                true
+            }),
             _ => false,
         }
+    }
+
+    fn read_base(&self, range: Range<usize>) -> Option<Edit> {
+        (self.source.get(range.clone())? == format!("(*{})", self.param))
+            .then(|| (range, "self".to_owned()))
+    }
+
+    /// Compose only with an exact predicate that this same invocation has
+    /// already proven and emitted. Borrow a named embedded record, never
+    /// a pointee, foreign or user-provided method, or mutable address.
+    fn proven_call(&self, call: &syn::ExprCall) -> Option<Edit> {
+        if !call.attrs.is_empty() || call.args.len() != 1 {
+            return None;
+        }
+        let Expr::Path(callee) = call.func.as_ref() else {
+            return None;
+        };
+        if !callee.attrs.is_empty() || callee.qself.is_some() {
+            return None;
+        }
+        let (record, method) = self.callees.get(&callee.path.get_ident()?.to_string())?;
+        let Expr::RawAddr(addr) = call.args.first()? else {
+            return None;
+        };
+        if !addr.attrs.is_empty() || !matches!(addr.mutability, syn::PointerMutability::Const(_)) {
+            return None;
+        }
+        let Expr::Field(field) = addr.expr.as_ref() else {
+            return None;
+        };
+        let (ty, base) = projection(field, self.record, self.records, self.param)?;
+        if simple_name(ty).as_ref()? != record {
+            return None;
+        }
+        let rendered = render(self.source, &addr.expr, vec![self.read_base(base)?])?;
+        // Use the exact inherent method rather than a same-named trait method.
+        Some((
+            call.span().byte_range(),
+            format!("{record}::{method}(&{rendered})"),
+        ))
     }
 
     fn scalar_reader(
@@ -373,24 +426,20 @@ impl BorrowProof<'_> {
     }
 }
 
-fn render(
-    source: &str,
-    expr: &Expr,
-    param: &syn::Ident,
-    mut bases: Vec<Range<usize>>,
-) -> Option<String> {
+fn render(source: &str, expr: &Expr, mut edits: Vec<Edit>) -> Option<String> {
     let span = expr.span().byte_range();
     let mut out = source.get(span.clone())?.to_owned();
-    let expected = format!("(*{param})");
     let mut cursor = span.end;
-    bases.sort_unstable_by_key(|r| r.start);
-    for range in bases.into_iter().rev() {
-        if range.start < span.start || range.end > cursor || source.get(range.clone())? != expected
-        {
+    edits.sort_unstable_by_key(|(r, _)| r.start);
+    for (range, replacement) in edits.into_iter().rev() {
+        if range.start < span.start || range.end > cursor || source.get(range.clone()).is_none() {
             return None;
         }
         cursor = range.start;
-        out.replace_range(range.start - span.start..range.end - span.start, "self");
+        out.replace_range(
+            range.start - span.start..range.end - span.start,
+            &replacement,
+        );
     }
     Some(out)
 }
@@ -419,50 +468,70 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize)> {
 
     let constants = scalar_constants(items, &aliases);
     let mut generated: BTreeMap<String, BTreeMap<String, (&str, String)>> = BTreeMap::new();
-    for item in items {
-        let Item::Fn(f) = item else { continue };
-        let Some((record, method, output, value, param)) = c_reader(f) else {
-            continue;
-        };
-        if !signature_scalar(output, &aliases)
-            || present.contains(&(record.clone(), method.clone()))
-        {
-            continue;
+    let mut callees = Callees::new();
+    loop {
+        let mut progress = false;
+        for item in items {
+            let Item::Fn(f) = item else { continue };
+            let Some((record, method, output, value, param)) = c_reader(f) else {
+                continue;
+            };
+            if !signature_scalar(output, &aliases)
+                || present.contains(&(record.clone(), method.clone()))
+                || generated
+                    .get(&record)
+                    .is_some_and(|members| members.contains_key(&method))
+            {
+                continue;
+            }
+            let Some(decl) = records.get(&record) else {
+                continue;
+            };
+            let proof = BorrowProof {
+                record: decl,
+                records: &records,
+                aliases: &aliases,
+                constants: &constants,
+                param,
+                source,
+                callees: &callees,
+            };
+            let bool_output = simple_name(output).as_deref() == Some("bool");
+            let mut edits = Vec::new();
+            if let Some(base) = proof.scalar_reader(value, output, &method, source) {
+                let Some(edit) = proof.read_base(base) else {
+                    continue;
+                };
+                edits.push(edit);
+            } else if !bool_output
+                || !["is_", "has_", "match_"]
+                    .iter()
+                    .any(|prefix| method.starts_with(prefix))
+                || !proof.predicate(value, &mut edits)
+                || edits.is_empty()
+            {
+                continue;
+            }
+            let Some(rendered) = render(source, value, edits) else {
+                continue;
+            };
+            let output = source
+                .get(output.span().byte_range())
+                .ok_or_else(|| io::Error::other("invalid reader return type span"))?;
+            if bool_output {
+                callees.insert(f.sig.ident.to_string(), (record.clone(), method.clone()));
+            }
+            progress = true;
+            generated
+                .entry(record)
+                .or_default()
+                .insert(method, (output, rendered));
         }
-        let Some(decl) = records.get(&record) else {
-            continue;
-        };
-        let proof = BorrowProof {
-            record: decl,
-            records: &records,
-            aliases: &aliases,
-            constants: &constants,
-            param,
-        };
-        let mut bases = Vec::new();
-        if let Some(base) = proof.scalar_reader(value, output, &method, source) {
-            bases.push(base);
-        } else if simple_name(output).as_deref() != Some("bool")
-            || !["is_", "has_", "match_"]
-                .iter()
-                .any(|prefix| method.starts_with(prefix))
-            || !proof.predicate(value, &mut bases)
-            || bases.is_empty()
-        {
-            continue;
-        }
-        let Some(rendered) = render(source, value, param, bases) else {
-            continue;
-        };
-        let output = source
-            .get(output.span().byte_range())
-            .ok_or_else(|| io::Error::other("invalid reader return type span"))?;
-        generated
-            .entry(record)
-            .or_default()
-            .insert(method, (output, rendered));
-    }
 
+        if !progress {
+            break;
+        }
+    }
     let mut out = source.to_owned();
     let mut count = 0;
     for (record, members) in generated {

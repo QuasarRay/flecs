@@ -157,6 +157,10 @@ pub struct ecs_term_ref_t { pub id: Word, pub name: *const u8 }
 #[repr(C)]
 pub struct ecs_term_t { pub src: ecs_term_ref_t, pub column_count: i16 }
 #[no_mangle]
+pub unsafe extern "C" fn ecs_term_is_initialized(t: *const ecs_term_t) -> bool {
+    return (*t).column_count != 0 || ecs_term_ref_is_set(&raw const (*t).src);
+}
+#[no_mangle]
 pub unsafe extern "C" fn ecs_term_ref_is_set(r: *const ecs_term_ref_t) -> bool {
     return (*r).id & !FLAGS != 0 || !(*r).name.is_null() || (*r).id & FLAG != 0;
 }
@@ -180,6 +184,10 @@ pub unsafe extern "C" fn ecs_term_is_deref(t: *const ecs_term_t) -> bool {
 pub unsafe extern "C" fn ecs_term_ref_is_external(r: *const ecs_term_ref_t) -> bool {
     return (*r).name.offset(1).is_null();
 }
+#[no_mangle]
+pub unsafe extern "C" fn ecs_term_is_unproven(t: *const ecs_term_t) -> bool {
+    return ecs_term_ref_is_external(&raw const (*t).src);
+}
 "#;
     fs::write(&source, before)?;
     let output = Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
@@ -193,9 +201,9 @@ pub unsafe extern "C" fn ecs_term_ref_is_external(r: *const ecs_term_ref_t) -> b
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(
-        String::from_utf8_lossy(&output.stdout).contains("generated 3 safe scalar field readers")
+        String::from_utf8_lossy(&output.stdout).contains("generated 4 safe scalar field readers")
     );
-    let expected = format!("{before}\nimpl ecs_term_ref_t {{\n    pub fn is_set(&self) -> bool {{\n        self.id & !FLAGS != 0 || !self.name.is_null() || self.id & FLAG != 0\n    }}\n}}\n\nimpl ecs_term_t {{\n    pub fn column_count(&self) -> Count {{\n        self.column_count as Count\n    }}\n    pub fn match_0(&self) -> bool {{\n        self.src.id & !FLAGS == 0 && self.src.id & FLAG != 0\n    }}\n}}\n");
+    let expected = format!("{before}\nimpl ecs_term_ref_t {{\n    pub fn is_set(&self) -> bool {{\n        self.id & !FLAGS != 0 || !self.name.is_null() || self.id & FLAG != 0\n    }}\n}}\n\nimpl ecs_term_t {{\n    pub fn column_count(&self) -> Count {{\n        self.column_count as Count\n    }}\n    pub fn is_initialized(&self) -> bool {{\n        self.column_count != 0 || ecs_term_ref_t::is_set(&self.src)\n    }}\n    pub fn match_0(&self) -> bool {{\n        self.src.id & !FLAGS == 0 && self.src.id & FLAG != 0\n    }}\n}}\n");
     assert_eq!(fs::read_to_string(source)?, expected);
 
     let tests = dir.join("tests");
@@ -204,13 +212,14 @@ pub unsafe extern "C" fn ecs_term_ref_is_external(r: *const ecs_term_ref_t) -> b
         tests.join("consumer.rs"),
         r#"#[test]
 fn uses_shared_references_and_matches_the_c_getters() {
-    for case in [(0, std::ptr::null()), (1 << 57, std::ptr::null()), (0, std::ptr::dangling())] {
+    for case in [(0, std::ptr::null::<u8>()), (1 << 57, std::ptr::null::<u8>()), (0, std::ptr::dangling())] {
         let term = fixture::ecs_term_t {
             src: fixture::ecs_term_ref_t { id: case.0, name: case.1 },
-            column_count: -12,
+            column_count: if case.1.is_null() { 0 } else { -12 },
         };
         assert_eq!(term.src.is_set(), unsafe { fixture::ecs_term_ref_is_set(&term.src) });
         assert_eq!(term.match_0(), unsafe { fixture::ecs_term_match_0(&term) });
+        assert_eq!(term.is_initialized(), unsafe { fixture::ecs_term_is_initialized(&term) });
         assert_eq!(term.column_count(), unsafe { fixture::ecs_term_column_count(&term) });
     }
 }
