@@ -2,6 +2,11 @@
 fn main() {
 {{#each libraries}}    println!("cargo:rustc-link-lib={{{this}}}");
 {{/each}}
+{{#if native_shims}}
+    build_c2rust_variadic_shims(&[
+{{#each native_shims}}        {{{this}}},
+{{/each}}    ]);
+{{/if}}
     // add unix dependencies below
     // println!("cargo:rustc-flags=-l readline");
 }
@@ -13,3 +18,42 @@ fn main() {
     // add macos dependencies below
     // println!("cargo:rustc-flags=-l edit");
 }
+
+
+{{#if native_shims}}
+#[cfg(all(unix, not(target_os = "macos")))]
+fn build_c2rust_variadic_shims(files: &[&str]) {
+    use std::{env, path::PathBuf, process::Command};
+
+    fn checked(mut cmd: Command) {
+        let status = cmd.status().unwrap_or_else(|e| panic!("{cmd:?}: {e}"));
+        assert!(status.success(), "{cmd:?}: {status}");
+    }
+
+    assert_eq!(env::var("TARGET").unwrap(), env::var("HOST").unwrap(),
+        "native variadic bridge does not yet support cross compiling");
+    println!("cargo:rerun-if-env-changed=CC");
+    println!("cargo:rerun-if-env-changed=AR");
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let cc = env::var_os("CC").unwrap_or_else(|| "cc".into());
+    let mut ar = Command::new(env::var_os("AR").unwrap_or_else(|| "ar".into()));
+    let archive = out.join("libc2rust_native_variadics.a");
+    match std::fs::remove_file(&archive) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => panic!("{}: {e}", archive.display()),
+    }
+    ar.arg("crs").arg(&archive);
+    for (index, file) in files.iter().enumerate() {
+        println!("cargo:rerun-if-changed={file}");
+        let obj = out.join(format!("variadic_{index}.o"));
+        let mut compiler = Command::new(&cc);
+        compiler.args(["-std=c11", "-O2", "-fPIC", "-c", file]).arg("-o").arg(&obj);
+        checked(compiler);
+        ar.arg(obj);
+    }
+    checked(ar);
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=c2rust_native_variadics");
+}
+{{/if}}

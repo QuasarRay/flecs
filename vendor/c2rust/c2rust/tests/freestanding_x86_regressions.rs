@@ -1848,3 +1848,36 @@ fn check_stable_native_variadic(fixture_name: &str) {
         .arg(fixture.source.join("check.c")).args(["translated.o", "-o", "translated"]));
     fixture.run("translated");
 }
+
+#[test]
+fn stable_native_variadic_cargo_build_keeps_local_symbols_separate() {
+    let fixture = Fixture::new("stable_variadic_static_link");
+    let inputs = [fixture.copy_source("a.c"), fixture.copy_source("b.c")];
+    let cv = fixture.source.join("check.c");
+    fixture.checked(fixture.command(&fixture.clang).args(OPTIMIZED)
+        .args(inputs.iter()).arg(&cv).args(["-o", "native"]));
+    fixture.run("native");
+
+    let db = fixture.work.path().join("compile_commands.json");
+    let commands: Vec<_> = inputs.iter().map(|p| json!({
+        "directory": fixture.work.path(),
+        "file": p,
+        "arguments": [fixture.clang.to_str().unwrap(), "-O2", "-c", p.to_str().unwrap()],
+    })).collect();
+    fs::write(&db, serde_json::to_string(&commands).unwrap()).unwrap();
+    fixture.checked(fixture.command(env!("CARGO_BIN_EXE_c2rust-transpile"))
+        .args(["--emit-build-files", "--stable-x86-va-list", "--fail-on-error",
+            "--overwrite-existing", "-o", "generated"]).arg(&db));
+    let generated = fixture.work.path().join("generated");
+    let cargo = "cargo";
+    fixture.checked(fixture.command(&cargo).current_dir(&generated)
+        .env_remove("RUSTC_BOOTSTRAP").args(["+stable", "generate-lockfile", "--offline"]));
+    fixture.checked(fixture.command(&cargo).current_dir(&generated).env("CC", &fixture.clang)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "build", "--locked", "--offline", "--target-dir", "target"]));
+    let archive = generated.join("target/debug/libgenerated.a");
+    assert!(archive.is_file(), "native bridge archive not exported: {archive:?}");
+    fixture.checked(fixture.command(&fixture.clang).args(OPTIMIZED).arg(&cv)
+        .arg(&archive).args(["-ldl", "-lpthread", "-lm", "-o", "translated"]));
+    fixture.run("translated");
+}

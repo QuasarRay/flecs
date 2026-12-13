@@ -61,6 +61,7 @@ pub struct CrateConfig<'lcmd> {
     pub modules: Vec<PathBuf>,
     pub pragmas: PragmaSet,
     pub crates: CrateSet,
+    pub native_shims: Vec<PathBuf>,
     pub link_cmd: &'lcmd LinkCmd,
 }
 
@@ -92,7 +93,7 @@ pub fn emit_build_files<'lcmd>(
         emit_rust_toolchain(tcfg, build_dir);
     }
     crate_cfg.and_then(|ccfg| {
-        emit_build_rs(tcfg, &reg, build_dir, ccfg.link_cmd);
+        emit_build_rs(tcfg, &reg, build_dir, ccfg.link_cmd, &ccfg.native_shims);
         emit_lib_rs(
             tcfg,
             &reg,
@@ -253,8 +254,12 @@ fn convert_dependencies_list(
 pub(crate) fn build_metadata_rust_paths(
     tcfg: &TranspilerConfig,
     build_dir: &Path,
-) -> [PathBuf; 2] {
-    [build_dir.join("build.rs"), build_dir.join(get_lib_rs_file_name(tcfg))]
+) -> Vec<PathBuf> {
+    let mut paths = vec![build_dir.join("build.rs"), build_dir.join(get_lib_rs_file_name(tcfg))];
+    if tcfg.stable_x86_va_list {
+        paths.push(build_dir.join("__c2rust_stable_va.rs"));
+    }
+    paths
 }
 
 fn get_lib_rs_file_name(tcfg: &TranspilerConfig) -> &str {
@@ -271,9 +276,15 @@ fn emit_build_rs(
     reg: &Handlebars,
     build_dir: &Path,
     link_cmd: &LinkCmd,
+    native_shims: &[PathBuf],
 ) -> Option<PathBuf> {
+    let native_shims: Vec<_> = native_shims.iter().map(|path| {
+        let relative = path.strip_prefix(build_dir).expect("native shim outside generated crate");
+        format!("{:?}", relative.to_str().expect("non-UTF-8 native shim path"))
+    }).collect();
     let json = json!({
         "libraries": link_cmd.libs,
+        "native_shims": native_shims,
     });
     let output = reg.render("build.rs", &json).unwrap();
     let output_path = build_dir.join("build.rs");

@@ -45,7 +45,7 @@ use std::prelude::v1::Vec;
 type PragmaVec = Vec<(&'static str, Vec<&'static str>)>;
 type PragmaSet = indexmap::IndexSet<(&'static str, &'static str)>;
 type CrateSet = indexmap::IndexSet<ExternCrate>;
-type TranspileResult = Result<(PathBuf, PragmaVec, CrateSet), ()>;
+type TranspileResult = Result<(PathBuf, PragmaVec, CrateSet, Option<PathBuf>), ()>;
 
 #[derive(Default, Debug)]
 pub enum TranslateMacros {
@@ -522,13 +522,15 @@ pub fn transpile(tcfg: TranspilerConfig, cc_db: &Path, extra_clang_args: &[&str]
             })
             .collect::<Vec<TranspileResult>>();
         let mut modules = vec![];
+        let mut native_shims = vec![];
         let mut modules_skipped = false;
         let mut pragmas = PragmaSet::new();
         let mut crates = CrateSet::new();
         for res in results {
             match res {
-                Ok((module, pragma_vec, crate_set)) => {
+                Ok((module, pragma_vec, crate_set, shim)) => {
                     modules.push(module);
+                    native_shims.extend(shim);
                     crates.extend(crate_set);
 
                     num_transpiled_files += 1;
@@ -566,6 +568,7 @@ pub fn transpile(tcfg: TranspilerConfig, cc_db: &Path, extra_clang_args: &[&str]
                 modules,
                 pragmas,
                 crates,
+                native_shims,
                 link_cmd: lcmd,
             };
             if lcmd.top_level {
@@ -789,8 +792,10 @@ fn transpile_single(
     }
 
     // Perform the translation
+    let namespace = output_path.strip_prefix(build_dir).unwrap_or(&output_path);
+    let namespace: String = namespace.to_string_lossy().bytes().map(|b| format!("{b:02x}")).collect();
     let (translated_string, maybe_decl_map, pragmas, crates, stable_shims) =
-        translator::translate(typed_context, tcfg, input_path);
+        translator::translate(typed_context, tcfg, input_path, namespace);
 
     if tcfg.output_dir.is_some() {
         let parent = output_path.parent().unwrap();
@@ -799,12 +804,15 @@ fn transpile_single(
         });
     }
 
-    if !stable_shims.is_empty() {
+    let native_shim = if !stable_shims.is_empty() {
         let shim_path = output_path.with_extension("c2rust-variadic.c");
         fs::write(&shim_path, stable_shims.join("\n")).unwrap_or_else(|e| {
             panic!("Couldn't write native variadic bridge {}: {e}", shim_path.display());
         });
-    }
+        Some(shim_path)
+    } else {
+        None
+    };
 
     if let Some(decl_map) = maybe_decl_map {
         let decl_map_path = output_path.with_extension("c_decls.json");
@@ -849,7 +857,7 @@ fn transpile_single(
         rustfmt(&output_path, build_dir);
     }
 
-    Ok((output_path, pragmas, crates))
+    Ok((output_path, pragmas, crates, native_shim))
 }
 
 fn get_output_path(

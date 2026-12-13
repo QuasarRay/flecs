@@ -72,7 +72,7 @@ try {
 
     $stage = 'c2rust-transpile'
     $report.translation = 'running'
-    & c2rust transpile --fail-on-error --emit-build-files --output-dir $rawDir $dbPath
+    & c2rust transpile --fail-on-error --emit-build-files --stable-x86-va-list --output-dir $rawDir $dbPath
     $transpileExitCode = $LASTEXITCODE
     if ($transpileExitCode -ne 0) { throw "C2Rust transpilation failed ($transpileExitCode)" }
 

@@ -266,6 +266,7 @@ pub struct Translation<'c> {
     sectioned_static_initializers: RefCell<Vec<Stmt>>,
     extern_crates: RefCell<CrateSet>,
     stable_shims: RefCell<Vec<String>>,
+    stable_shim_namespace: String,
 
     // Translation state and utilities
     type_converter: RefCell<TypeConverter>,
@@ -557,8 +558,9 @@ pub fn translate(
     ast_context: TypedAstContext,
     tcfg: &TranspilerConfig,
     main_file: &Path,
+    stable_shim_namespace: String,
 ) -> (String, Option<DeclMap>, PragmaVec, CrateSet, Vec<String>) {
-    let mut t = Translation::new(ast_context, tcfg, main_file);
+    let mut t = Translation::new(ast_context, tcfg, main_file, stable_shim_namespace);
     let ctx = ExprContext {
         used: true,
         is_static: false,
@@ -1428,6 +1430,7 @@ impl<'c> Translation<'c> {
         mut ast_context: TypedAstContext,
         tcfg: &'c TranspilerConfig,
         main_file: &Path,
+        stable_shim_namespace: String,
     ) -> Self {
         let comment_context = CommentContext::new(&mut ast_context);
         let mut type_converter = TypeConverter::new();
@@ -1476,6 +1479,7 @@ impl<'c> Translation<'c> {
             main_file,
             extern_crates: RefCell::new(IndexSet::new()),
             stable_shims: RefCell::new(Vec::new()),
+            stable_shim_namespace,
             cur_file: Default::default(),
         }
     }

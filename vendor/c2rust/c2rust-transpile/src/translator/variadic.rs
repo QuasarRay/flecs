@@ -348,7 +348,6 @@ impl Translation<'_> {
             || !self.ast_context.target.contains("-linux")
             || self.ast_context.target.ends_with("x32")
             || !matches!(self.ast_context.va_list_kind, BuiltinVaListKind::X86_64ABIBuiltinVaList)
-            || !public
             || inline
             || attrs.iter().any(|a| matches!(a, c_ast::Attribute::Weak | c_ast::Attribute::Section(_) | c_ast::Attribute::Alias(_)))
         {
@@ -374,28 +373,37 @@ impl Translation<'_> {
         ))?)?;
         let fixed: Vec<_> = arguments.iter().map(|(_, _, ty)| abi(*ty))
             .collect::<TranslationResult<_>>()?;
-        let callback = format!("__c2rust_stable_variadic_body_{symbol}");
+        // Each C translation unit can have its own static function with this
+        // spelling. Put the shim and callback in a disjoint linker namespace.
+        let wrapper = if public {
+            symbol.to_owned()
+        } else {
+            format!("__c2rust_variadic_tu_{}_{symbol}", self.stable_shim_namespace)
+        };
+        let callback = format!("__c2rust_stable_variadic_body_{wrapper}");
         if self.ast_context.iter_decls().any(|(_, decl)| {
             matches!(&decl.kind, CDeclKind::Function { name, .. } if name == &callback)
         }) {
             return Err(TranslationError::generic("native variadic callback symbol already exists"));
         }
-        let shim = emit_shim(symbol, &callback, result_abi, &fixed)
+        let shim = emit_shim(&wrapper, &callback, result_abi, &fixed)
             .map_err(TranslationError::generic)?;
         let ConvertedDecl::Item(rust_body) = self.convert_function(
-            ctx, span, decl, public, false, false, false, false, &callback, &callback,
+            ctx, span, decl, true, false, false, false, false, &callback, &callback,
             arguments, result, Some(body), attrs, true,
         )? else {
             return Err(TranslationError::generic("native variadic body did not produce an item"));
         };
         let ConvertedDecl::ForeignItem(mut decl) = self.convert_function(
-            ctx, span, decl, public, false, false, true, true, rust_name, symbol,
+            ctx, span, decl, public, false, false, true, true, rust_name, &wrapper,
             arguments, result, None, attrs, false,
         )? else {
             return Err(TranslationError::generic("native variadic wrapper lacks a declaration"));
         };
-        if let ForeignItem::Fn(decl) = &mut *decl {
-            decl.vis = syn::parse_quote!(pub);
+        if public {
+            if let ForeignItem::Fn(decl) = &mut *decl {
+                decl.vis = syn::parse_quote!(pub);
+            }
         }
         let foreign: Item = syn::parse_quote!(extern "C" { #decl });
         self.stable_shims.borrow_mut().push(shim);
