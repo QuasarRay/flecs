@@ -705,6 +705,12 @@ class TranslateASTVisitor final
     const bool linkTimeOptimization;
 #if CLANG_VERSION_MAJOR >= 19
     DenseMap<const FunctionDecl *, const ParmVarDecl *> provedInlineBoundParams;
+    struct PrivateConstantPlan {
+        const ParmVarDecl *scalar = nullptr;
+        bool valid = false;
+        DenseMap<const CallExpr *, bool> knownAtCall;
+    };
+    DenseMap<const FunctionDecl *, PrivateConstantPlan> privateConstantPlans;
     struct FunctionReferences {
         std::unordered_map<const FunctionDecl *, std::vector<const DeclRefExpr *>> functions;
         std::unordered_set<const VarDecl *> variables;
@@ -3099,6 +3105,93 @@ class TranslateASTVisitor final
         return Pointer;
     }
 
+    // Only the already audited private always-inline word helper can
+    // receive this extra Rust argument. Never assume a dynamic integer
+    // is unknown unless the native entry and the preceding guard prove it.
+    const PrivateConstantPlan *inferPrivateConstantPlan(const FunctionDecl *Fn) {
+        const auto *Pointer = inferPrivateInlineBound(Fn);
+        if (!Pointer || !isPrivateInlineWordPointer(Pointer->getType()) ||
+            Fn->getNumParams() != 2)
+            return nullptr;
+        if (auto It = privateConstantPlans.find(Fn); It != privateConstantPlans.end())
+            return It->second.valid ? &It->second : nullptr;
+        auto &Plan = privateConstantPlans[Fn];
+        const auto *Scalar = Fn->getParamDecl(Pointer == Fn->getParamDecl(0) ? 1 : 0);
+        if (!Scalar->getType()->isIntegerType() || Scalar->getType().isVolatileQualified())
+            return nullptr;
+        Plan.scalar = Scalar;
+        struct ScalarAudit : RecursiveASTVisitor<ScalarAudit> {
+            ASTContext &Context;
+            const ParmVarDecl *Scalar;
+            bool Observed = false;
+            ScalarAudit(ASTContext &Context, const ParmVarDecl *Scalar)
+                : Context(Context), Scalar(Scalar) {}
+            bool VisitDeclRefExpr(DeclRefExpr *Ref) {
+                if (Ref->getDecl() != Scalar)
+                    return true;
+                const Expr *Use = Ref;
+                while (true) {
+                    const auto Parents = Context.getParents(*Use);
+                    if (Parents.size() != 1)
+                        return false;
+                    if (const auto *Paren = Parents[0].get<ParenExpr>()) {
+                        Use = Paren;
+                        continue;
+                    }
+                    const auto *Read = Parents[0].get<ImplicitCastExpr>();
+                    return Read && Read->getCastKind() == CK_LValueToRValue;
+                }
+            }
+            bool VisitCallExpr(CallExpr *Call) {
+                if (Call->getBuiltinCallee() != Builtin::BI__builtin_constant_p)
+                    return true;
+                if (Call->getNumArgs() != 1)
+                    return false;
+                const auto *Ref = dyn_cast<DeclRefExpr>(Call->getArg(0)->IgnoreParenImpCasts());
+                if (!Ref || Ref->getDecl() != Scalar)
+                    return false;
+                Observed = true;
+                return true;
+            }
+        } ScalarUses(*Context, Scalar);
+        if (!ScalarUses.TraverseStmt(const_cast<Stmt *>(Fn->getBody())) || !ScalarUses.Observed)
+            return nullptr;
+        struct CallerAudit : RecursiveASTVisitor<CallerAudit> {
+            TranslateASTVisitor &Exporter;
+            ASTContext &Context;
+            const FunctionDecl *Fn;
+            unsigned PointerIndex;
+            PrivateConstantPlan &Plan;
+            CallerAudit(TranslateASTVisitor &Exporter, ASTContext &Context,
+                        const FunctionDecl *Fn, unsigned PointerIndex, PrivateConstantPlan &Plan)
+                : Exporter(Exporter), Context(Context), Fn(Fn), PointerIndex(PointerIndex), Plan(Plan) {}
+            bool VisitCallExpr(CallExpr *Call) {
+                if (Call->getDirectCallee() != Fn)
+                    return true;
+                if (Call->getNumArgs() != 2)
+                    return false;
+                const auto *Arg = Call->getArg(1 - PointerIndex);
+                if (Arg->isIntegerConstantExpr(Context) && !Arg->HasSideEffects(Context)) {
+                    Plan.knownAtCall[Call] = true;
+                    return true;
+                }
+                const auto *Ref = dyn_cast<DeclRefExpr>(Arg->IgnoreParenImpCasts());
+                const auto *Param = Ref ? dyn_cast<ParmVarDecl>(Ref->getDecl()) : nullptr;
+                if (!Param || Param->hasAttrs() || !Param->getType()->isIntegerType() ||
+                    Param->getType().isVolatileQualified() || Arg->HasSideEffects(Context) ||
+                    !Context.hasSameUnqualifiedType(Param->getType(), Plan.scalar->getType()) ||
+                    !Context.hasSameUnqualifiedType(Arg->getType(), Param->getType()) ||
+                    Param->getDeclContext() != Exporter.enclosingFunction(Call) ||
+                    !Exporter.isGuardedOpaqueInlineWordActual(Call, Call->getArg(PointerIndex)))
+                    return false;
+                Plan.knownAtCall[Call] = false;
+                return true;
+            }
+        } Callers(*this, *Context, Fn, Fn->getParamDecl(0) == Pointer ? 0 : 1, Plan);
+        Plan.valid = Callers.TraverseDecl(Context->getTranslationUnitDecl()) && !Plan.knownAtCall.empty();
+        return Plan.valid ? &Plan : nullptr;
+    }
+
     // A forwarding step must consist solely of returning another call.
     // The caller of this helper separately proves each forwarded argument.
     CallExpr *inlineObjectSizeForwardingStep(CallExpr *CE, FunctionDecl *&Def) {
@@ -3431,6 +3524,7 @@ class TranslateASTVisitor final
             std::optional<ConditionalArrayBounds> choice;
         };
         std::vector<ObjectSizeArg> objectSizeArgs;
+        std::optional<bool> privateConstant;
         // A direct builtin can use the same narrow runtime recipe as a
         // hidden object-size argument. Preserve its evaluated scalar index,
         // not an evaluation of the pointer expression itself.
@@ -3452,6 +3546,10 @@ class TranslateASTVisitor final
         }
         if (const auto *Callee = CE->getDirectCallee()) {
             const auto *InferredParam = inferPrivateInlineBound(Callee);
+            if (const auto *Plan = inferPrivateConstantPlan(Callee)) {
+                if (auto It = Plan->knownAtCall.find(CE); It != Plan->knownAtCall.end())
+                    privateConstant = It->second;
+            }
             for (unsigned i = 0; i < CE->getNumArgs() && i < Callee->getNumParams(); ++i) {
                 const auto *Param = Callee->getParamDecl(i);
                 const auto *Attr = Param->getAttr<PassObjectSizeAttr>();
@@ -3492,8 +3590,11 @@ class TranslateASTVisitor final
                                           Choice});
             }
         }
-        if (!objectSizeArgs.empty()) {
-            encode_entry(CE, TagCallExpr, childIds, [&objectSizeArgs](CborEncoder *array) {
+        if (privateConstant.has_value() || !objectSizeArgs.empty()) {
+            encode_entry(CE, TagCallExpr, childIds, [&objectSizeArgs, privateConstant](CborEncoder *array) {
+                // Older call encodings start with an integer argument index.
+                if (privateConstant.has_value())
+                    cbor_encode_boolean(array, *privateConstant);
                 for (const auto &ARG : objectSizeArgs) {
                     cbor_encode_uint(array, ARG.index);
                     cbor_encode_uint(array, ARG.mode);
@@ -3831,15 +3932,19 @@ class TranslateASTVisitor final
         auto loc = is_defn ? def->getSourceRange() : VD->getSourceRange();
 
         bool InferredInlineBound = false;
+        bool InferredInlineConstant = false;
 #if CLANG_VERSION_MAJOR >= 19
         if (auto *Param = dyn_cast<ParmVarDecl>(VD)) {
-            if (auto *Fn = dyn_cast<FunctionDecl>(Param->getDeclContext()))
+            if (auto *Fn = dyn_cast<FunctionDecl>(Param->getDeclContext())) {
                 InferredInlineBound = Param == inferPrivateInlineBound(Fn);
+                if (const auto *Plan = inferPrivateConstantPlan(Fn))
+                    InferredInlineConstant = Param == Plan->scalar;
+            }
         }
 #endif
         encode_entry(
             VD, TagVarDecl, loc, childIds, T,
-            [VD, is_defn, def, is_externally_visible, InferredInlineBound](CborEncoder *array) {
+            [VD, is_defn, def, is_externally_visible, InferredInlineBound, InferredInlineConstant](CborEncoder *array) {
                 auto name = VD->getNameAsString();
                 cbor_encode_string(array, name);
 
@@ -3896,6 +4001,8 @@ class TranslateASTVisitor final
 
                 if (InferredInlineBound)
                     cbor_encode_text_stringz(&attr_info, "c2rust_private_inline_object_size");
+                if (InferredInlineConstant)
+                    cbor_encode_text_stringz(&attr_info, "c2rust_private_inline_constant");
 
                 cbor_encoder_close_container(array, &attr_info);
             });

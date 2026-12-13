@@ -225,6 +225,7 @@ pub struct FuncContext {
     enclosing_decl: Option<CDeclId>,
     object_bound_parameters: HashMap<CDeclId, (u8, Ident)>,
     value_integer_parameters: IndexSet<CDeclId>,
+    private_constant_argument: Option<(CDeclId, Ident)>,
     symbolic_asm: Option<(Ident, Rc<SymbolicAsmPlan>)>,
 }
 
@@ -3062,6 +3063,14 @@ impl<'c> Translation<'c> {
         }
     }
 
+    fn private_constant_parameter(&self, parameter: CDeclId) -> bool {
+        self.tcfg.emit_no_std && matches!(
+            self.ast_context[parameter].kind,
+            CDeclKind::Variable { ref attrs, .. }
+                if attrs.contains(&c_ast::Attribute::PrivateInlineConstant)
+        )
+    }
+
     fn incoming_object_bound_with_mode(&self, pointer: CExprId) -> Option<(u8, Ident)> {
         let parameter = self.direct_object_bound_reference(pointer)?;
         self.function_context.borrow().object_bound_parameters.get(&parameter).cloned()
@@ -3328,6 +3337,19 @@ impl<'c> Translation<'c> {
                     self.function_context.borrow_mut().object_bound_parameters
                         .insert(decl_id, (mode, hidden));
                 }
+            }
+
+            if let Some(&(parameter, _, _)) = arguments.iter()
+                .find(|&&(parameter, _, _)| self.private_constant_parameter(parameter))
+            {
+                if is_global || is_variadic || body.is_none() ||
+                    !asm_generics.is_empty() || symbolic_asm.is_some()
+                {
+                    return Err(TranslationError::generic("invalid private constant_p ABI"));
+                }
+                let known = mk().ident(self.renamer.borrow_mut().pick_name("c2rust_constant_p"));
+                args.push(syn::parse_quote!(#known: bool));
+                self.function_context.borrow_mut().private_constant_argument = Some((parameter, known));
             }
 
             if let Some(plan) = symbolic_asm {
@@ -4966,8 +4988,13 @@ impl<'c> Translation<'c> {
             Call(call_expr_ty, func, ref args) => {
                 let direct_decl = self.asm_direct_callee(func);
                 let mut fixed_bounds = HashMap::new();
+                let mut private_constant = None;
                 if let Some(decl) = direct_decl {
                     if let CDeclKind::Function { ref name, ref parameters, .. } = self.ast_context[decl].kind {
+                        if parameters.iter().any(|&p| self.private_constant_parameter(p)) {
+                            private_constant = Some(*self.ast_context.private_constant_args.get(&expr_id)
+                                .ok_or_else(|| TranslationError::generic("missing native private constant_p proof"))?);
+                        }
                         let call_bounds = self.ast_context.call_object_size_args.get(&expr_id);
                         for (index, &parameter) in parameters.iter().enumerate() {
                             if let Some(mode) = self.dynamic_bound_mode(parameter) {
@@ -5124,6 +5151,9 @@ impl<'c> Translation<'c> {
                                 if let Some(bound) = fixed_bounds.get(&i) {
                                     expanded.push(bound.clone());
                                 }
+                            }
+                            if let Some(known) = private_constant {
+                                expanded.push(syn::parse_quote!(#known));
                             }
                             return mk().call_expr(func, expanded);
                         }

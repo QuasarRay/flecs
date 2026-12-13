@@ -191,6 +191,9 @@ fn parse_attributes(attributes: Vec<Value>) -> IndexSet<Attribute> {
             "c2rust_private_inline_object_size" => {
                 attrs.insert(Attribute::PrivateInlineObjectSize);
             }
+            "c2rust_private_inline_constant" => {
+                attrs.insert(Attribute::PrivateInlineConstant);
+            }
             "alias" => expect_alias_value = true,
             "weak" | "__weak__" => {
                 attrs.insert(Attribute::Weak);
@@ -1496,7 +1499,7 @@ impl ConversionContext {
 
                     self.expr_possibly_as_stmt(expected_ty, new_id, node, call);
                     if !node.extras.is_empty() {
-                        assert_eq!(node.extras.len() % 3, 0, "invalid call bound metadata");
+
                         let expr = if expected_ty & STMT != 0 {
                             let CStmtKind::Expr(id) = self.typed_context[CStmtId(new_id)].kind else {
                                 unreachable!()
@@ -1505,7 +1508,15 @@ impl ConversionContext {
                         } else {
                             CExprId(new_id)
                         };
-                        let bounds = node.extras.chunks_exact(3).map(|values| {
+                        let extras = match node.extras.split_first() {
+                            Some((Value::Bool(known), rest)) => {
+                                self.typed_context.private_constant_args.insert(expr, *known);
+                                rest
+                            }
+                            _ => node.extras.as_slice(),
+                        };
+                        assert_eq!(extras.len() % 3, 0, "invalid call bound metadata");
+                        let bounds = extras.chunks_exact(3).map(|values| {
                             let index = from_value::<usize>(values[0].clone()).expect("bound argument index");
                             let mode = from_value::<u8>(values[1].clone()).expect("bound mode");
                             let bound = if let Ok(recipe) = from_value::<Vec<u64>>(values[2].clone()) {
@@ -1538,7 +1549,9 @@ impl ConversionContext {
                             };
                             (index, mode, bound)
                         }).collect();
-                        self.typed_context.call_object_size_args.insert(expr, bounds);
+                        if !extras.is_empty() {
+                            self.typed_context.call_object_size_args.insert(expr, bounds);
+                        }
                     }
                 }
 

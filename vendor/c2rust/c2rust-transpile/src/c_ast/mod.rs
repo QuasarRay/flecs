@@ -98,6 +98,8 @@ pub struct TypedAstContext {
     /// A direct object-size builtin uses this for its pointer at index zero;
     /// other calls use it for the original hidden object-size arguments.
     pub call_object_size_args: IndexMap<CExprId, Vec<(usize, u8, CObjectBound)>>,
+    /// Clang's proof for the private helper's unevaluated scalar operand.
+    pub private_constant_args: IndexMap<CExprId, bool>,
 
     pub comments: Vec<Located<String>>,
 
@@ -2623,6 +2625,7 @@ pub enum Attribute {
     PassDynamicObjectSize(u8),
     /// A C2Rust-only private inline bound, never part of the C ABI.
     PrivateInlineObjectSize,
+    PrivateInlineConstant,
     /// __attribute__((always_inline, __always_inline__))
     AlwaysInline,
     /// __attribute__((cold, __cold__))

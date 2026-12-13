@@ -421,6 +421,13 @@ impl<'c> Translation<'c> {
                     {
                         return Ok(WithStmts::new_val(mk().lit_expr(mk().int_lit(1, ""))));
                     }
+                    if let Some(known) = self.immediate_parameter_ref(*arg).and_then(|param| {
+                        self.function_context.borrow().private_constant_argument.as_ref()
+                            .filter(|(id, _)| *id == param)
+                            .map(|(_, ident)| ident.clone())
+                    }) {
+                        return Ok(WithStmts::new_val(syn::parse_quote!(#known as ::core::ffi::c_int)));
+                    }
                     // Let LLVM recognize facts exposed by inlining, as Clang
                     // does. The C operand is unevaluated, so use this only for
                     // a plain by-value integer or enum parameter (possibly cast).

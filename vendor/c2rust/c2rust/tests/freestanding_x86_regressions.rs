@@ -1406,7 +1406,11 @@ fn dynamic_word_inline_helper_preserves_the_native_bound_after_inlining() {
     for optimization in ["-O2", "-Os"] {
         let mut flags = GNU_KERNEL.to_vec();
         flags[0] = optimization;
-        Fixture::new("x86-freestanding-dynamic-word-helper").compare("known.c", &flags, &[]);
+        let fixture = Fixture::new("x86-freestanding-dynamic-word-helper");
+        let generated = fixture.compare("known.c", &flags, &[]);
+        let rust = fs::read_to_string(generated).expect("read proven constant_p lowering");
+        assert!(rust.contains("c2rust_constant_p"));
+        assert!(!rust.contains("is_val_statically_known"));
     }
 }
 
@@ -1432,8 +1436,11 @@ fn dynamic_guarded_word_helper_carries_native_known_and_opaque_bounds() {
     for optimization in ["-O2", "-Os"] {
         let mut flags = GNU_KERNEL.to_vec();
         flags[0] = optimization;
-        Fixture::new("x86-freestanding-dynamic-guarded-word-helper")
-            .compare("clear.c", &flags, &[]);
+        let fixture = Fixture::new("x86-freestanding-dynamic-guarded-word-helper");
+        let generated = fixture.compare("clear.c", &flags, &[]);
+        let rust = fs::read_to_string(generated).expect("read proven constant_p lowering");
+        assert!(rust.contains("c2rust_constant_p"));
+        assert!(!rust.contains("is_val_statically_known"));
     }
 }
 

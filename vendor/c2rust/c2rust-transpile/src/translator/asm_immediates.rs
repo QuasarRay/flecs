@@ -462,7 +462,7 @@ impl<'c> Translation<'c> {
     }
 
     /// The scalar C parameter read by an asm expression, before any harmless cast.
-    fn immediate_parameter_ref(&self, mut expr: CExprId) -> Option<CDeclId> {
+    pub(super) fn immediate_parameter_ref(&self, mut expr: CExprId) -> Option<CDeclId> {
         loop {
             match self.ast_context[expr].kind {
                 CExprKind::DeclRef(_, id, _) => return Some(id),
