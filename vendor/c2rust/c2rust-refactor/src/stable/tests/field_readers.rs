@@ -244,3 +244,129 @@ fn uses_shared_references_and_matches_the_c_getters() {
     );
     Ok(())
 }
+
+#[test]
+fn generates_a_safe_count_reset_without_touching_other_fields() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust count reset {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"pub type Count = i32;
+#[repr(C)]
+pub struct ecs_vec_t { pub array: *mut u8, pub count: Count, pub size: Count }
+#[no_mangle]
+pub unsafe extern "C" fn ecs_vec_clear(mut v: *mut ecs_vec_t) {
+    (*v).count = 0 as ::core::ffi::c_int as Count;
+}
+#[repr(C)]
+pub struct private_t { count: Count }
+#[no_mangle]
+pub unsafe extern "C" fn private_clear(v: *mut private_t) { (*v).count = 0; }
+#[repr(C)]
+pub struct side_effect_t { pub count: Count, pub size: Count }
+#[no_mangle]
+pub unsafe extern "C" fn side_effect_clear(v: *mut side_effect_t) {
+    (*v).count = 0;
+    (*v).size = 0;
+}
+#[repr(C)]
+pub struct nonzero_t { pub count: Count }
+#[no_mangle]
+pub unsafe extern "C" fn nonzero_clear(v: *mut nonzero_t) { (*v).count = 1; }
+#[repr(C)]
+pub struct pointer_t { pub count: *mut u8 }
+#[no_mangle]
+pub unsafe extern "C" fn pointer_clear(v: *mut pointer_t) { (*v).count = 0 as *mut u8; }
+#[repr(C)]
+pub struct wrapped_t { pub inner: ecs_vec_t }
+#[no_mangle]
+pub unsafe extern "C" fn wrapped_clear(v: *mut wrapped_t) { (*v).inner.count = 0; }
+#[repr(C)]
+pub struct wrong_field_t { pub count: Count, pub size: Count }
+#[no_mangle]
+pub unsafe extern "C" fn wrong_field_clear(v: *mut wrong_field_t) { (*v).size = 0; }
+#[repr(C, packed)]
+pub struct packed_t { pub count: Count }
+#[no_mangle]
+pub unsafe extern "C" fn packed_clear(v: *mut packed_t) { (*v).count = 0; }
+"#;
+    fs::write(&source, before)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    let first = pass(&scratch)?;
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let expected = format!("{before}\nimpl ecs_vec_t {{\n    pub fn clear(&mut self) {{\n        self.count = 0 as ::core::ffi::c_int as Count;\n    }}\n}}\n");
+    assert_eq!(
+        fs::read_to_string(&source)?,
+        expected,
+        "generate only the safe clear without changing any C entrypoint"
+    );
+
+    let second_scratch = fixture.0.join("second");
+    fs::create_dir(&second_scratch)?;
+    let second = pass(&second_scratch)?;
+    assert!(
+        second.status.success(),
+        "{}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    assert_eq!(fs::read_to_string(&source)?, expected);
+
+    let tests = dir.join("tests");
+    fs::create_dir(&tests)?;
+    fs::write(
+        tests.join("consumer.rs"),
+        r#"#[test]
+fn same_reset_through_the_safe_path() {
+    let array = &mut 1_u8 as *mut u8;
+    let new = || fixture::ecs_vec_t { array, count: 7, size: 1024 };
+    let (mut safe, mut c) = (new(), new());
+    safe.clear();
+    unsafe { fixture::ecs_vec_clear(&mut c) };
+    assert_eq!((safe.array, safe.count, safe.size), (array, 0, 1024));
+    assert_eq!((safe.array, safe.count, safe.size), (c.array, c.count, c.size));
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args([
+            "+stable",
+            "test",
+            "--offline",
+            "--locked",
+            "--test",
+            "consumer",
+        ])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    Ok(())
+}

@@ -1,7 +1,7 @@
 // External Rust consumer of the C2Rust-produced Flecs library.
 // This source is never copied into or used to change the generated crate.
 use flecs_rs::src::{
-    datastructures::vec::{ecs_vec_count, ecs_vec_size, ecs_vec_t},
+    datastructures::vec::{ecs_vec_clear, ecs_vec_count, ecs_vec_size, ecs_vec_t},
     query::validator::{
         ecs_term_is_initialized, ecs_term_match_0, ecs_term_ref_is_set, ecs_term_ref_t, ecs_term_t,
         EcsIsEntity,
@@ -72,4 +72,25 @@ fn nested_query_predicates_agree_with_the_c_abi() {
 fn table_column_reader_has_a_safe_shared_reference_signature() {
     // Constructing and owning a table is not part of this safe API yet.
     let _: fn(&ecs_table_t) -> i32 = ecs_table_t::column_count;
+}
+
+#[test]
+fn vector_clear_is_safe_and_only_resets_count() {
+    let mut storage = [0_u8; 12];
+    let array = storage.as_mut_ptr().cast();
+    let make = || ecs_vec_t {
+        array,
+        count: 4,
+        size: 12,
+    };
+    let (mut safe, mut c) = (make(), make());
+    let clear: fn(&mut ecs_vec_t) = ecs_vec_t::clear;
+    clear(&mut safe);
+    // SAFETY: c is a live, initialized record with exclusive access.
+    unsafe { ecs_vec_clear(&mut c) };
+    assert_eq!((safe.array, safe.count(), safe.size()), (array, 0, 12));
+    assert_eq!(
+        (safe.array, safe.count(), safe.size()),
+        (c.array, c.count(), c.size())
+    );
 }

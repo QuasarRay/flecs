@@ -33,9 +33,8 @@ fn c_record(item: &ItemStruct) -> bool {
         && matches!(item.fields, Fields::Named(_))
 }
 
-/// One raw shared-pointer input and one value expression. The original C
-/// entrypoint will remain byte-for-byte unchanged.
-fn c_reader(function: &ItemFn) -> Option<(String, String, &Type, &Expr, &syn::Ident)> {
+/// One raw record pointer in an unadorned C ABI entrypoint.
+fn c_receiver(function: &ItemFn, exclusive: bool) -> Option<(String, String, &syn::Ident)> {
     let sig = &function.sig;
     let [attr] = function.attrs.as_slice() else {
         return None;
@@ -66,13 +65,26 @@ fn c_reader(function: &ItemFn) -> Option<(String, String, &Type, &Expr, &syn::Id
         || !param.attrs.is_empty()
         || param.subpat.is_some()
         || param.by_ref.is_some()
-        || ptr.const_token.is_none()
-        || ptr.mutability.is_some()
+        || ptr.mutability.is_some() != exclusive
+        || ptr.const_token.is_some() == exclusive
     {
         return None;
     }
     let record = simple_name(&ptr.elem)?;
-    let ReturnType::Type(_, output) = &sig.output else {
+    let function = sig.ident.to_string();
+    let method = function
+        .strip_prefix(record.strip_suffix("_t")?)?
+        .strip_prefix('_')?
+        .to_owned();
+    syn::parse_str::<syn::Ident>(&method).ok()?;
+    Some((record, method, &param.ident))
+}
+
+/// One raw shared-pointer input and one value expression. The original C
+/// entrypoint will remain byte-for-byte unchanged.
+fn c_reader(function: &ItemFn) -> Option<(String, String, &Type, &Expr, &syn::Ident)> {
+    let (record, method, param) = c_receiver(function, false)?;
+    let ReturnType::Type(_, output) = &function.sig.output else {
         return None;
     };
     let [Stmt::Expr(expr, semi)] = function.block.stmts.as_slice() else {
@@ -83,13 +95,7 @@ fn c_reader(function: &ItemFn) -> Option<(String, String, &Type, &Expr, &syn::Id
         other if semi.is_none() => other,
         _ => return None,
     };
-    let function = sig.ident.to_string();
-    let method = function
-        .strip_prefix(record.strip_suffix("_t")?)?
-        .strip_prefix('_')?
-        .to_owned();
-    syn::parse_str::<syn::Ident>(&method).ok()?;
-    Some((record, method, output, value, &param.ident))
+    Some((record, method, output, value, param))
 }
 
 type Records<'a> = BTreeMap<String, &'a ItemStruct>;
@@ -444,7 +450,65 @@ fn render(source: &str, expr: &Expr, mut edits: Vec<Edit>) -> Option<String> {
     Some(out)
 }
 
-fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize)> {
+fn zero_value(expr: &Expr, aliases: &BTreeSet<String>) -> bool {
+    match expr {
+        Expr::Lit(e) => {
+            e.attrs.is_empty()
+                && matches!(&e.lit, Lit::Int(n) if n.base10_parse::<u128>().is_ok_and(|value| value == 0))
+        }
+        Expr::Cast(e) => {
+            e.attrs.is_empty() && signature_scalar(&e.ty, aliases) && zero_value(&e.expr, aliases)
+        }
+        _ => false,
+    }
+}
+
+/// A safe clear adds no new writes: initialized Rust callers can already
+/// assign to this public scalar field. Do not copy pointer writes, multiple
+/// statements, nested projections, or calls into a safe method.
+fn count_reset(
+    function: &ItemFn,
+    record: &ItemStruct,
+    param: &syn::Ident,
+    aliases: &BTreeSet<String>,
+    source: &str,
+) -> Option<String> {
+    if !matches!(function.sig.output, ReturnType::Default) {
+        return None;
+    }
+    let [Stmt::Expr(expr @ Expr::Assign(assign), Some(_))] = function.block.stmts.as_slice() else {
+        return None;
+    };
+    let Expr::Field(field) = assign.left.as_ref() else {
+        return None;
+    };
+    let Member::Named(name) = &field.member else {
+        return None;
+    };
+    let Fields::Named(fields) = &record.fields else {
+        return None;
+    };
+    if !assign.attrs.is_empty()
+        || !field.attrs.is_empty()
+        || name != "count"
+        || !fields.named.iter().any(|field| {
+            field.ident.as_ref() == Some(name)
+                && field.attrs.is_empty()
+                && matches!(field.vis, Visibility::Public(_))
+                && signature_scalar(&field.ty, aliases)
+        })
+        || !zero_value(&assign.right, aliases)
+    {
+        return None;
+    }
+    let base = raw_base(&field.base, param)?;
+    if source.get(base.clone())? != format!("(*{param})") {
+        return None;
+    }
+    render(source, expr, vec![(base, "self".to_owned())])
+}
+
+fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize)> {
     let aliases = scalar_aliases(items);
     let records: BTreeMap<_, _> = items
         .iter()
@@ -532,6 +596,28 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize)> {
             break;
         }
     }
+    let mut resets = BTreeMap::new();
+    for item in items {
+        let Item::Fn(f) = item else { continue };
+        let Some((record, method, param)) = c_receiver(f, true) else {
+            continue;
+        };
+        if method != "clear"
+            || present.contains(&(record.clone(), method.clone()))
+            || generated
+                .get(&record)
+                .is_some_and(|members| members.contains_key(&method))
+        {
+            continue;
+        }
+        let Some(decl) = records.get(&record) else {
+            continue;
+        };
+        if let Some(rendered) = count_reset(f, decl, param, &aliases, source) {
+            resets.insert(record, rendered);
+        }
+    }
+
     let mut out = source.to_owned();
     let mut count = 0;
     for (record, members) in generated {
@@ -545,14 +631,22 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize)> {
         }
         out.push_str("}\n");
     }
-    Ok((out, count))
+    let resets_count = resets.len();
+    for (record, rendered) in resets {
+        let rendered = rendered.replace('\n', "\n    ");
+        out.push_str(&format!(
+            "\nimpl {record} {{\n    pub fn clear(&mut self) {{\n        {rendered};\n    }}\n}}\n"
+        ));
+    }
+    Ok((out, count, resets_count))
 }
 
-pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<usize> {
+pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize)> {
     let (candidate, scratch) = prepare(candidate, scratch)?;
     let (inputs, _) = run_analysis(&candidate, &scratch, "before", false)?;
     let mut changes = Changes::new();
     let mut count = 0;
+    let mut resets_count = 0;
     for file in inputs {
         let source = fs::read_to_string(&file)?;
         // syn spans refer to normalized text for these inputs.
@@ -564,15 +658,16 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<usize> {
         }
         let parsed = syn::parse_file(&source)
             .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
-        let (rewritten, n) = rewrite(&source, &parsed.items)?;
-        if n != 0 {
+        let (rewritten, n, resets) = rewrite(&source, &parsed.items)?;
+        if n != 0 || resets != 0 {
             changes.insert(file, (source, rewritten));
             count += n;
+            resets_count += resets;
         }
     }
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
     })?;
-    Ok(count)
+    Ok((count, resets_count))
 }
