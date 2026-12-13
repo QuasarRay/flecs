@@ -230,7 +230,7 @@ fn main() -> io::Result<()> {
             println!("generated {resets} safe scalar count resets");
             println!("generated {defaults} safe owned defaults");
             println!("re-exported {reexports} equivalent vector records");
-            println!("rewrote {reads} vector reads on typed Rust stack places");
+            println!("rewrote {reads} vector field operations on typed Rust stack places");
             println!("re-exported {bitsets} equivalent bitset records");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),

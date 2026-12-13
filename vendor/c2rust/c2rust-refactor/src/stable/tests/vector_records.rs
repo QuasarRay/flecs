@@ -47,11 +47,26 @@ pub type Count = Counts;
 #[derive(Copy, Clone)]
 #[repr(C)]
 pub struct ecs_vec_t { pub array: *mut ::core::ffi::c_void, pub count: Count, pub size: Count }
-extern "C" { fn ecs_vec_count(v: *const ecs_vec_t) -> Count; }
+extern "C" {
+    fn ecs_vec_count(v: *const ecs_vec_t) -> Count;
+    fn ecs_vec_clear(v: *mut ecs_vec_t);
+}
 pub unsafe fn original(v: *const ecs_vec_t) -> Count { ecs_vec_count(v) }
 pub unsafe fn stack_local(initial: ecs_vec_t) -> Count {
     let mut local: ecs_vec_t = initial;
     ecs_vec_count(&raw mut local)
+}
+pub unsafe fn nested_local(initial: ecs_vec_t) -> Count {
+    if initial.size > 0 {
+        let mut nested: ecs_vec_t = initial;
+        ecs_vec_clear(&raw mut nested);
+        return ecs_vec_count(&raw const nested);
+    }
+    initial.count
+}
+pub unsafe fn tail_clear(initial: ecs_vec_t) {
+    let mut untouched: ecs_vec_t = initial;
+    ecs_vec_clear(&raw mut untouched)
 }
 pub unsafe fn shadowed(initial: ecs_vec_t) -> Count {
     let mut local: ecs_vec_t = initial;
@@ -97,6 +112,12 @@ pub unsafe fn local_function(initial: ecs_vec_t) -> Count {
         "pub unsafe fn stack_local(initial: ecs_vec_t) -> Count {\n    let mut local: ecs_vec_t = initial;\n    ecs_vec_count(&raw mut local)\n}",
         "pub unsafe fn stack_local(initial: ecs_vec_t) -> Count {\n    let mut local: ecs_vec_t = initial;\n    local.count\n}",
     );
+    let merged = merged
+        .replace("ecs_vec_clear(&raw mut nested)", "nested.count = 0")
+        .replace(
+            "return ecs_vec_count(&raw const nested);",
+            "return nested.count;",
+        );
     assert_eq!(
         fs::read_to_string(dir.join("src/commands.rs"))?,
         merged,
@@ -127,6 +148,8 @@ fn safe_methods_work_through_both_module_paths() {
     assert_eq!(value.count(), 7);
     assert_eq!(unsafe { commands::original(&value) }, value.count());
     assert_eq!(unsafe { commands::stack_local(value) }, value.count());
+    assert_eq!(unsafe { commands::nested_local(value) }, 0);
+    unsafe { commands::tail_clear(value) };
     assert_eq!(unsafe { commands::shadowed(value) }, value.count());
     assert_eq!(unsafe { commands::complicated(value) }, value.count());
     assert_eq!(unsafe { commands::local_function(value) }, 44);

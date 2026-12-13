@@ -9,7 +9,6 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
 };
-use syn::spanned::Spanned;
 use syn::{Fields, Item, ItemStruct, Type, Visibility};
 
 const RECORD: &str = "ecs_bitset_t";
