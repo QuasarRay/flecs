@@ -403,3 +403,162 @@ fn query_records_cross_modules_without_casts() {
     );
     Ok(())
 }
+
+#[test]
+fn allocator_family_is_merged_only_as_one_closed_type_group() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust allocator records {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src/datastructures"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    fs::write(
+        dir.join("lib.rs"),
+        "#![allow(non_camel_case_types)]\npub mod src { pub mod datastructures { pub mod vec; pub mod sparse; pub mod block_allocator; } pub mod producer; pub mod mismatch; pub mod foreign_vec; }",
+    )?;
+    let vector = r#"#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_vec_t {
+    pub array: *mut ::core::ffi::c_void,
+    pub count: i32,
+    pub size: i32,
+}
+#[no_mangle]
+pub unsafe extern "C" fn ecs_vec_count(v: *const ecs_vec_t) -> i32 { (*v).count }
+#[no_mangle]
+pub unsafe extern "C" fn ecs_vec_size(v: *const ecs_vec_t) -> i32 { (*v).size }
+#[no_mangle]
+pub unsafe extern "C" fn ecs_vec_clear(v: *mut ecs_vec_t) { (*v).count = 0; }
+"#;
+    let group = r#"pub use crate::src::datastructures::vec::ecs_vec_t;
+pub type Count = i32;
+pub type MaxId = u64;
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_allocator_t {
+    pub chunks: ecs_block_allocator_t,
+    pub sizes: ecs_sparse_t,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_sparse_t {
+    pub dense: ecs_vec_t,
+    pub pages: ecs_vec_t,
+    pub size: Count,
+    pub count: Count,
+    pub max_id: MaxId,
+    pub allocator: *mut ecs_allocator_t,
+    pub page_allocator: *mut ecs_block_allocator_t,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_block_allocator_t {
+    pub data_size: Count,
+    pub chunk_size: Count,
+    pub chunks_per_block: Count,
+    pub block_size: Count,
+    pub head: *mut ecs_block_allocator_chunk_header_t,
+    pub block_head: *mut ecs_block_allocator_block_t,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_block_allocator_block_t {
+    pub memory: *mut ::core::ffi::c_void,
+    pub next: *mut ecs_block_allocator_block_t,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_block_allocator_chunk_header_t {
+    pub next: *mut ecs_block_allocator_chunk_header_t,
+}
+"#;
+    let mismatch = group.replace(
+        "pub next: *mut ecs_block_allocator_chunk_header_t,",
+        "pub next: *const ecs_block_allocator_chunk_header_t,",
+    );
+    let foreign_vec = group.replace(
+        "pub use crate::src::datastructures::vec::ecs_vec_t;",
+        "pub type ecs_vec_t = i64;",
+    );
+    fs::write(dir.join("src/datastructures/vec.rs"), vector)?;
+    fs::write(dir.join("src/datastructures/sparse.rs"), group)?;
+    fs::write(dir.join("src/producer.rs"), group)?;
+    let block_offset = group.find("#[derive(Copy, Clone)]\n#[repr(C)]\npub struct ecs_block_allocator_t").unwrap();
+    let closed = format!("pub type Count = i32;\n{}", &group[block_offset..]);
+    fs::write(dir.join("src/datastructures/block_allocator.rs"), &closed)?;
+
+    fs::write(dir.join("src/mismatch.rs"), &mismatch)?;
+    fs::write(dir.join("src/foreign_vec.rs"), &foreign_vec)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    let first = pass(&scratch)?;
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let merged = fs::read_to_string(dir.join("src/producer.rs"))?;
+    for name in [
+        "ecs_allocator_t",
+        "ecs_sparse_t",
+        "ecs_block_allocator_t",
+        "ecs_block_allocator_block_t",
+        "ecs_block_allocator_chunk_header_t",
+    ] {
+        assert!(merged.contains(&format!("pub use crate::src::datastructures::sparse::{name};")));
+        assert!(!merged.contains(&format!("pub struct {name}")));
+    }
+    let block = fs::read_to_string(dir.join("src/datastructures/block_allocator.rs"))?;
+    assert!(block.contains("pub use crate::src::datastructures::sparse::ecs_block_allocator_t;"));
+    assert!(!block.contains("pub struct ecs_block_allocator"));
+    assert_eq!(fs::read_to_string(dir.join("src/mismatch.rs"))?, mismatch);
+    assert_eq!(fs::read_to_string(dir.join("src/foreign_vec.rs"))?, foreign_vec);
+    assert_eq!(fs::read_to_string(dir.join("src/datastructures/sparse.rs"))?, group);
+    let after = fixture.0.join("after");
+    fs::create_dir(&after)?;
+    let again = pass(&after)?;
+    assert!(again.status.success(), "{}", String::from_utf8_lossy(&again.stderr));
+    assert_eq!(fs::read_to_string(dir.join("src/producer.rs"))?, merged);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"#[test]
+fn recursive_edges_are_nominally_identical_without_casts() {
+    use fixture::src::{datastructures::{block_allocator, sparse}, producer};
+    let pass_sparse: fn(&sparse::ecs_sparse_t) -> &producer::ecs_sparse_t = |s| s;
+    let pass_allocator: fn(*mut producer::ecs_allocator_t) -> *mut sparse::ecs_allocator_t = |a| a;
+    let member: fn(&producer::ecs_sparse_t) -> *mut sparse::ecs_allocator_t = |s| s.allocator;
+    let chunks: fn(&producer::ecs_allocator_t) -> &block_allocator::ecs_block_allocator_t = |a| &a.chunks;
+    let _ = (pass_sparse, pass_allocator, member, chunks);
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    Ok(())
+}

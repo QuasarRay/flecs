@@ -172,3 +172,16 @@ fn table_type_api_returns_a_borrow_tied_to_the_table() {
     use flecs_rs::src::storage::table::ecs_type_t;
     let _: for<'a> fn(&'a ecs_table_t) -> &'a ecs_type_t = ecs_table_t::table_type;
 }
+
+#[test]
+fn allocator_records_are_interoperable_without_pointer_casts() {
+    use flecs_rs::src::{
+        datastructures::{allocator, block_allocator, sparse},
+        world,
+    };
+    let _: fn(&sparse::ecs_sparse_t) -> &world::ecs_sparse_t = |s| s;
+    let _: fn(*mut allocator::ecs_allocator_t) -> *mut sparse::ecs_allocator_t = |a| a;
+    let _: fn(&allocator::ecs_allocator_t) -> &block_allocator::ecs_block_allocator_t =
+        |a| &a.chunks;
+    let _: fn(&world::ecs_sparse_t) -> *mut allocator::ecs_allocator_t = |s| s.allocator;
+}

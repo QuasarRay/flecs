@@ -1,7 +1,9 @@
+mod allocator_group;
 mod bitset;
-mod stack_reads;
 mod query_terms;
+mod stack_reads;
 
+pub(super) use allocator_group::plan as plan_allocators;
 pub(super) use bitset::plan as plan_bitsets;
 pub(super) use query_terms::plan as plan_query_terms;
 
@@ -76,7 +78,7 @@ fn known_type_namespace(source: &str, items: &[Item]) -> bool {
     items.iter().all(|item| match item {
         Item::Use(it) => {
             it.attrs.is_empty()
-                && matches!(
+                && (matches!(
                     source.get(it.span().byte_range()),
                     Some("use ::c2rust_bitfields;")
                         | Some("use ::libc;")
@@ -84,7 +86,9 @@ fn known_type_namespace(source: &str, items: &[Item]) -> bool {
                         | Some(bitset::REEXPORT)
                         | Some(query_terms::TERM_USE)
                         | Some(query_terms::REF_USE)
-                )
+                ) || source
+                    .get(it.span().byte_range())
+                    .is_some_and(|s| allocator_group::REEXPORTS.contains(&s)))
         }
         // Unexpanded items or crate aliases can change the meaning of
         // primitive type names and canonical core paths.
