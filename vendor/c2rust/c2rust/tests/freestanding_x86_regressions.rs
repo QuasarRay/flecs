@@ -1829,6 +1829,11 @@ fn stable_native_variadic_cursor_copies_and_forwards_to_c() {
     check_stable_native_variadic("stable_variadic_cursor");
 }
 
+#[test]
+fn stable_native_variadic_preserves_fixed_width_typedef_values() {
+    check_stable_native_variadic("stable_variadic_typedef_widths");
+}
+
 fn check_stable_native_variadic(fixture_name: &str) {
     let fixture = Fixture::new(fixture_name);
     let source = fixture.copy_source("entry.c");

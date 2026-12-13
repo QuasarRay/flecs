@@ -357,16 +357,21 @@ impl Translation<'_> {
         }
         let abi = |ty: CQualTypeId| match self.ast_context.resolve_type(ty.ctype).kind {
             CTypeKind::Void => Ok(AbiType::Void),
-            CTypeKind::Int => Ok(AbiType::Int),
-            CTypeKind::UInt => Ok(AbiType::UInt),
-            CTypeKind::Long => Ok(AbiType::Long),
-            CTypeKind::ULong => Ok(AbiType::ULong),
+            // Clang's fixed-width typedefs have already been pulled back to
+            // dedicated CTypeKinds. The Linux x86-64 LP64 ABI passes these as
+            // the same sized and signed scalar values as the C spellings here.
+            CTypeKind::Int | CTypeKind::Int32 => Ok(AbiType::Int),
+            CTypeKind::UInt | CTypeKind::UInt32 => Ok(AbiType::UInt),
+            CTypeKind::Long | CTypeKind::Int64 => Ok(AbiType::Long),
+            CTypeKind::ULong | CTypeKind::UInt64 => Ok(AbiType::ULong),
             CTypeKind::LongLong => Ok(AbiType::LongLong),
             CTypeKind::ULongLong => Ok(AbiType::ULongLong),
             CTypeKind::Float => Ok(AbiType::Float),
             CTypeKind::Double => Ok(AbiType::Double),
             CTypeKind::Pointer(_) => Ok(AbiType::Ptr),
-            _ => Err(TranslationError::generic("unsupported fixed type for stable variadic bridge")),
+            ref kind => Err(format_err!(
+                "unsupported signature type for stable variadic bridge: {kind:?}"
+            ).into()),
         };
         let result_abi = abi(result.ok_or_else(|| TranslationError::generic(
             "stable variadic bridge does not yet support noreturn functions",
