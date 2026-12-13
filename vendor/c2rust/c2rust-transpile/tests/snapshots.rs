@@ -40,6 +40,7 @@ fn config() -> TranspilerConfig {
         replace_unsupported_decls: ReplaceMode::Extern,
         translate_valist: true,
         modern_x86_va_list: false,
+        stable_x86_va_list: false,
         overwrite_existing: true,
         reduce_type_annotations: false,
         reorganize_definitions: false,

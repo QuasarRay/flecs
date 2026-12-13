@@ -313,3 +313,105 @@ impl<'c> Translation<'c> {
         va_list_arg_name
     }
 }
+
+impl Translation<'_> {
+    /// Lower a restricted native entry point while preserving variadic calls
+    /// into it from both generated Rust and foreign C.
+    pub(super) fn convert_native_variadic_definition(
+        &self,
+        ctx: ExprContext,
+        span: Span,
+        symbol: &str,
+        rust_name: &str,
+        decl: CDeclId,
+        arguments: &[(CDeclId, String, CQualTypeId)],
+        result: Option<CQualTypeId>,
+        body: CStmtId,
+        public: bool,
+        inline: bool,
+        attrs: &IndexSet<c_ast::Attribute>,
+    ) -> TranslationResult<ConvertedDecl> {
+        use crate::stable_varargs::{emit_shim, AbiType};
+
+        if self.tcfg.modern_x86_va_list
+            || !self.ast_context.target.starts_with("x86_64-")
+            || !self.ast_context.target.contains("-linux")
+            || self.ast_context.target.ends_with("x32")
+            || !matches!(self.ast_context.va_list_kind, BuiltinVaListKind::X86_64ABIBuiltinVaList)
+            || !public
+            || inline
+            || attrs.iter().any(|a| matches!(a, c_ast::Attribute::Weak | c_ast::Attribute::Section(_) | c_ast::Attribute::Alias(_)))
+        {
+            return Err(TranslationError::generic(
+                "stable variadic bridge requires an ordinary external definition on Linux x86-64 LP64",
+            ));
+        }
+        let uses_cursor = DFExpr::new(&self.ast_context, body.into()).any(|node| match node {
+            SomeId::Expr(e) => {
+                self.match_vapart(e).is_some()
+                    || matches!(self.ast_context[e].kind, CExprKind::VAArg(..))
+                    || self.ast_context[e].kind.get_type().is_some_and(|ty| self.ast_context.is_va_list(ty))
+            }
+            SomeId::Decl(d) => matches!(
+                self.ast_context[d].kind,
+                CDeclKind::Variable { typ, .. } if self.ast_context.is_va_list(typ.ctype)
+            ),
+            _ => false,
+        });
+        if uses_cursor {
+            return Err(TranslationError::generic(
+                "stable variadic bridge does not yet support reading the argument list",
+            ));
+        }
+
+        let abi = |ty: CQualTypeId| match self.ast_context.resolve_type(ty.ctype).kind {
+            CTypeKind::Void => Ok(AbiType::Void),
+            CTypeKind::Int => Ok(AbiType::Int),
+            CTypeKind::UInt => Ok(AbiType::UInt),
+            CTypeKind::Long => Ok(AbiType::Long),
+            CTypeKind::ULong => Ok(AbiType::ULong),
+            CTypeKind::LongLong => Ok(AbiType::LongLong),
+            CTypeKind::ULongLong => Ok(AbiType::ULongLong),
+            CTypeKind::Float => Ok(AbiType::Float),
+            CTypeKind::Double => Ok(AbiType::Double),
+            CTypeKind::Pointer(_) => Ok(AbiType::Ptr),
+            _ => Err(TranslationError::generic("unsupported fixed type for stable variadic bridge")),
+        };
+        let result_abi = abi(result.ok_or_else(|| TranslationError::generic(
+            "stable variadic bridge does not yet support noreturn functions",
+        ))?)?;
+        let fixed: Vec<_> = arguments.iter().map(|(_, _, ty)| abi(*ty))
+            .collect::<TranslationResult<_>>()?;
+        let callback = format!("__c2rust_stable_variadic_body_{symbol}");
+        if self.ast_context.iter_decls().any(|(_, decl)| {
+            matches!(&decl.kind, CDeclKind::Function { name, .. } if name == &callback)
+        }) {
+            return Err(TranslationError::generic("native variadic callback symbol already exists"));
+        }
+        let shim = emit_shim(symbol, &callback, result_abi, &fixed)
+            .map_err(TranslationError::generic)?;
+        let ConvertedDecl::Item(mut rust_body) = self.convert_function(
+            ctx, span, decl, public, false, false, false, false, &callback, &callback,
+            arguments, result, Some(body), attrs,
+        )? else {
+            return Err(TranslationError::generic("native variadic body did not produce an item"));
+        };
+        let Item::Fn(fun) = &mut *rust_body else {
+            return Err(TranslationError::generic("native variadic body did not produce a function"));
+        };
+        fun.sig.inputs.push(syn::parse_quote!(_: *mut ::core::ffi::c_void));
+
+        let ConvertedDecl::ForeignItem(mut decl) = self.convert_function(
+            ctx, span, decl, public, false, false, true, true, rust_name, symbol,
+            arguments, result, None, attrs,
+        )? else {
+            return Err(TranslationError::generic("native variadic wrapper lacks a declaration"));
+        };
+        if let ForeignItem::Fn(decl) = &mut *decl {
+            decl.vis = syn::parse_quote!(pub);
+        }
+        let foreign: Item = syn::parse_quote!(extern "C" { #decl });
+        self.stable_shims.borrow_mut().push(shim);
+        Ok(ConvertedDecl::Items(vec![rust_body, Box::new(foreign)]))
+    }
+}

@@ -265,6 +265,7 @@ pub struct Translation<'c> {
     pub features: RefCell<IndexSet<&'static str>>,
     sectioned_static_initializers: RefCell<Vec<Stmt>>,
     extern_crates: RefCell<CrateSet>,
+    stable_shims: RefCell<Vec<String>>,
 
     // Translation state and utilities
     type_converter: RefCell<TypeConverter>,
@@ -556,7 +557,7 @@ pub fn translate(
     ast_context: TypedAstContext,
     tcfg: &TranspilerConfig,
     main_file: &Path,
-) -> (String, Option<DeclMap>, PragmaVec, CrateSet) {
+) -> (String, Option<DeclMap>, PragmaVec, CrateSet, Vec<String>) {
     let mut t = Translation::new(ast_context, tcfg, main_file);
     let ctx = ExprContext {
         used: true,
@@ -1012,7 +1013,8 @@ pub fn translate(
             .copied()
             .collect();
 
-        (translation, decl_map, pragmas, crates)
+        let stable_shims = std::mem::take(&mut *t.stable_shims.borrow_mut());
+        (translation, decl_map, pragmas, crates, stable_shims)
     }
 }
 
@@ -1472,6 +1474,7 @@ impl<'c> Translation<'c> {
             mod_names: RefCell::new(IndexMap::new()),
             main_file,
             extern_crates: RefCell::new(IndexSet::new()),
+            stable_shims: RefCell::new(Vec::new()),
             cur_file: Default::default(),
         }
     }
@@ -3122,6 +3125,12 @@ impl<'c> Translation<'c> {
         body: Option<CStmtId>,
         attrs: &IndexSet<c_ast::Attribute>,
     ) -> TranslationResult<ConvertedDecl> {
+        if let Some(body) = body.filter(|_| is_variadic && self.tcfg.stable_x86_va_list) {
+            return self.convert_native_variadic_definition(
+                ctx, span, name, new_name, decl, arguments, return_type, body,
+                is_global, is_inline, attrs,
+            );
+        }
         let asm_const_parameters: IndexSet<_> = body
             .map(|_| self.asm_const_parameters(decl).into_iter().map(|(_, id)| id).collect())
             .unwrap_or_default();

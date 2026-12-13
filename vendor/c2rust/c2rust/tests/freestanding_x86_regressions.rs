@@ -1818,3 +1818,24 @@ fn opaque_forward_tags_are_not_emitted_by_value() {
     assert!(Fixture::details(&output).contains("incomplete C tag cannot cross the ABI by value"),
         "{}", Fixture::details(&output));
 }
+
+#[test]
+fn stable_native_variadic_definition_links_both_c_and_rust_callers() {
+    let fixture = Fixture::new("stable_variadic_definition");
+    let source = fixture.copy_source("entry.c");
+    fixture.checked(fixture.command(&fixture.clang).args(OPTIMIZED)
+        .arg(&source).arg(fixture.source.join("check.c")).args(["-o", "native"]));
+    fixture.run("native");
+    let generated = fixture.translated_source(
+        &source, OPTIMIZED, &["--stable-x86-va-list"], "generated",
+    );
+    let shim = generated.with_extension("c2rust-variadic.c");
+    assert!(shim.is_file(), "native variadic shim was not emitted");
+    assert!(!fs::read_to_string(&generated).unwrap().contains("feature(c_variadic"));
+    fixture.checked(fixture.command(&fixture.rustc).env_remove("RUSTC_BOOTSTRAP")
+        .args(["--edition=2021", "--crate-type=lib", "-Copt-level=2", "-Cpanic=abort", "--emit=obj"])
+        .arg(&generated).args(["-o", "translated.o"]));
+    fixture.checked(fixture.command(&fixture.clang).args(OPTIMIZED).arg("-no-pie").arg(&shim)
+        .arg(fixture.source.join("check.c")).args(["translated.o", "-o", "translated"]));
+    fixture.run("translated");
+}

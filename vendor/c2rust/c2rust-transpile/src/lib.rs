@@ -9,9 +9,8 @@ mod compile_cmds;
 pub mod convert_type;
 pub mod renamer;
 pub mod rust_ast;
-pub #[cfg(test)]
 mod stable_varargs;
-mod translator;
+pub mod translator;
 pub mod with_stmts;
 
 use std::collections::{HashMap, HashSet};
@@ -98,6 +97,7 @@ pub struct TranspilerConfig {
     pub replace_unsupported_decls: ReplaceMode,
     pub translate_valist: bool,
     pub modern_x86_va_list: bool,
+    pub stable_x86_va_list: bool,
     pub overwrite_existing: bool,
     pub reduce_type_annotations: bool,
     pub reorganize_definitions: bool,
@@ -789,13 +789,20 @@ fn transpile_single(
     }
 
     // Perform the translation
-    let (translated_string, maybe_decl_map, pragmas, crates) =
+    let (translated_string, maybe_decl_map, pragmas, crates, stable_shims) =
         translator::translate(typed_context, tcfg, input_path);
 
     if tcfg.output_dir.is_some() {
         let parent = output_path.parent().unwrap();
         fs::create_dir_all(parent).unwrap_or_else(|e| {
             panic!("Couldn't create source directory {}: {e}", parent.display());
+        });
+    }
+
+    if !stable_shims.is_empty() {
+        let shim_path = output_path.with_extension("c2rust-variadic.c");
+        fs::write(&shim_path, stable_shims.join("\n")).unwrap_or_else(|e| {
+            panic!("Couldn't write native variadic bridge {}: {e}", shim_path.display());
         });
     }
 

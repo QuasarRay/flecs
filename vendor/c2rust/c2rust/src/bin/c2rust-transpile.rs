@@ -155,6 +155,12 @@ struct Args {
     #[clap(long)]
     modern_x86_va_list: bool,
 
+    /// Emit experimental Linux x86-64 native shims for variadic functions
+    /// that do not inspect their argument list. Compile the companion
+    /// *.c2rust-variadic.c files with the translated objects.
+    #[clap(long)]
+    stable_x86_va_list: bool,
+
     /// Disable running rustfmt after translation
     #[clap(long)]
     disable_rustfmt: bool,
@@ -301,6 +307,7 @@ fn main() {
         replace_unsupported_decls: ReplaceMode::Extern,
         emit_no_std: args.emit_no_std,
         modern_x86_va_list: args.modern_x86_va_list,
+        stable_x86_va_list: args.stable_x86_va_list,
         enabled_warnings: args.warn.into_iter().collect(),
         log_level: args.log_level,
     };
