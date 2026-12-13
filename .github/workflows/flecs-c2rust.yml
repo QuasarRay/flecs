@@ -57,7 +57,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "apt-get update failed ($LASTEXITCODE)" }
           & sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config libssl-dev zlib1g-dev clang-19 llvm-19-dev libclang-19-dev libclang-cpp19-dev
           if ($LASTEXITCODE -ne 0) { throw "apt-get install failed ($LASTEXITCODE)" }
-          & rustup toolchain install stable --profile minimal --component rust-src --component rustfmt
+          & rustup toolchain install stable --profile minimal --component rust-src --component rustfmt --component clippy
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & rustc +stable --version --verbose
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -107,7 +107,7 @@ jobs:
           $env:C2RUST_STABLE_RUSTC = (& rustup which --toolchain stable rustc).Trim()
           cargo +stable test --locked --manifest-path ./vendor/c2rust/c2rust-refactor/src/stable/Cargo.toml --target-dir "$env:RUNNER_TEMP/c2rust-stable-refactor-target"
 
-      - name: Run C2Rust's stable redundant-unsafe pass on a copy
+      - name: Run C2Rust's stable refactoring passes on a copy
         if: ${{ success() && steps.stable-refactor-tests.outcome == 'success' }}
         run: |
           & ./.github/scripts/refactor-flecs-rust.ps1

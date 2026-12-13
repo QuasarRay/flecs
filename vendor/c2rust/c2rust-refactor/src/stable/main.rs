@@ -1,3 +1,4 @@
+mod casts;
 mod module_inputs;
 
 use serde_json::Value;
@@ -10,9 +11,15 @@ use std::{
 
 type Changes = BTreeMap<PathBuf, (String, String)>;
 
-fn analyze(crate_dir: &Path, work: &Path, round: &str) -> io::Result<Changes> {
+fn run_analysis(
+    crate_dir: &Path,
+    work: &Path,
+    round: &str,
+    clippy: bool,
+) -> io::Result<(HashSet<PathBuf>, Vec<u8>)> {
     let dep_info = work.join(format!("{round}.d"));
-    let result = Command::new("cargo")
+    let mut cargo = Command::new("cargo");
+    cargo
         .current_dir(crate_dir)
         .env_remove("RUSTC_BOOTSTRAP")
         .env_remove("RUSTC_WRAPPER")
@@ -20,15 +27,19 @@ fn analyze(crate_dir: &Path, work: &Path, round: &str) -> io::Result<Changes> {
         .env("CARGO_TARGET_DIR", work.join("target"))
         .args([
             "+stable",
-            "rustc",
+            if clippy { "clippy" } else { "rustc" },
             "--lib",
             "--locked",
             "--message-format=json",
             "--",
         ])
-        .arg(format!("--emit=dep-info={}", dep_info.display()))
-        .args(["-W", "unused-unsafe"])
-        .output()?;
+        .arg(format!("--emit=dep-info={}", dep_info.display()));
+    if clippy {
+        cargo.args(["-A", "clippy::all", "-W", "clippy::unnecessary_cast"]);
+    } else {
+        cargo.args(["-W", "unused-unsafe"]);
+    }
+    let result = cargo.output()?;
     if !result.status.success() {
         let detail = String::from_utf8_lossy(&result.stdout)
             .lines()
@@ -49,8 +60,13 @@ fn analyze(crate_dir: &Path, work: &Path, round: &str) -> io::Result<Changes> {
         module_inputs::source_inputs(&fs::read_to_string(dep_info)?, crate_dir)?
             .into_iter()
             .collect();
+    Ok((inputs, result.stdout))
+}
+
+fn analyze(crate_dir: &Path, work: &Path, round: &str) -> io::Result<Changes> {
+    let (inputs, output) = run_analysis(crate_dir, work, round, false)?;
     let mut spans: BTreeMap<PathBuf, BTreeSet<(usize, usize)>> = BTreeMap::new();
-    for line in String::from_utf8_lossy(&result.stdout).lines() {
+    for line in String::from_utf8_lossy(&output).lines() {
         let Ok(item) = serde_json::from_str::<Value>(line) else {
             continue;
         };
@@ -127,7 +143,7 @@ fn analyze(crate_dir: &Path, work: &Path, round: &str) -> io::Result<Changes> {
     Ok(changes)
 }
 
-fn fix_unused_unsafe(crate_dir: &Path, scratch: &Path) -> io::Result<usize> {
+fn prepare(crate_dir: &Path, scratch: &Path) -> io::Result<(PathBuf, PathBuf)> {
     let crate_dir = crate_dir.canonicalize()?;
     let scratch = scratch.canonicalize()?;
     if scratch.read_dir()?.next().is_some() {
@@ -135,10 +151,13 @@ fn fix_unused_unsafe(crate_dir: &Path, scratch: &Path) -> io::Result<usize> {
             "refactoring requires an empty scratch directory",
         ));
     }
-    let changes = analyze(&crate_dir, &scratch, "before")?;
+    Ok((crate_dir, scratch))
+}
+
+fn apply_changes(changes: &Changes, validate: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
     let mut applied = Vec::new();
     let validation = (|| {
-        for (path, (old, new)) in &changes {
+        for (path, (old, new)) in changes {
             if fs::read_to_string(path)? != *old {
                 return Err(io::Error::other(format!(
                     "candidate changed: {}",
@@ -150,7 +169,7 @@ fn fix_unused_unsafe(crate_dir: &Path, scratch: &Path) -> io::Result<usize> {
         }
         if !applied.is_empty() {
             // Validate the edited crate using the same stable compiler before returning.
-            analyze(&crate_dir, &scratch, "after")?;
+            validate()?;
         }
         Ok(())
     })();
@@ -165,6 +184,16 @@ fn fix_unused_unsafe(crate_dir: &Path, scratch: &Path) -> io::Result<usize> {
         }
         return Err(failure);
     }
+    Ok(())
+}
+
+fn fix_unused_unsafe(crate_dir: &Path, scratch: &Path) -> io::Result<usize> {
+    let (crate_dir, scratch) = prepare(crate_dir, scratch)?;
+    let changes = analyze(&crate_dir, &scratch, "before")?;
+    apply_changes(&changes, || {
+        analyze(&crate_dir, &scratch, "after")?;
+        Ok(())
+    })?;
     Ok(changes
         .values()
         .map(|(old, new)| (old.len() - new.len()) / 6)
@@ -175,14 +204,21 @@ fn main() -> io::Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let [command, candidate, scratch] = args.as_slice() else {
         return Err(io::Error::other(
-            "usage: c2rust-refactor-stable fix_unused_unsafe CANDIDATE EMPTY_SCRATCH",
+            "usage: c2rust-refactor-stable {fix_unused_unsafe|fix_redundant_casts} CANDIDATE EMPTY_SCRATCH",
         ));
     };
-    if command != "fix_unused_unsafe" {
-        return Err(io::Error::other("unsupported stable refactoring command"));
+    let (candidate, scratch) = (Path::new(candidate), Path::new(scratch));
+    match command.to_str() {
+        Some("fix_unused_unsafe") => {
+            let count = fix_unused_unsafe(candidate, scratch)?;
+            println!("removed {count} compiler-proven redundant unsafe blocks");
+        }
+        Some("fix_redundant_casts") => {
+            let count = casts::fix_redundant_casts(candidate, scratch)?;
+            println!("rewrote {count} compiler-proven redundant casts");
+        }
+        _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }
-    let count = fix_unused_unsafe(Path::new(candidate), Path::new(scratch))?;
-    println!("removed {count} compiler-proven redundant unsafe blocks");
     Ok(())
 }
 

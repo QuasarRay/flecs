@@ -25,10 +25,12 @@ $CandidateLock = Join-Path $Candidate 'Cargo.lock'
 Copy-Item -LiteralPath $ValidationLock -Destination $CandidateLock
 $LockHash = (Get-FileHash -LiteralPath $ValidationLock -Algorithm SHA256).Hash
 try {
-    $Scratch = Join-Path $env:RUNNER_TEMP 'flecs-stable-refactor-scratch'
-    New-Item -ItemType Directory -ErrorAction Stop $Scratch | Out-Null
     try {
-        cargo +stable run --locked --manifest-path "$Vendor/c2rust-refactor/src/stable/Cargo.toml" --target-dir $Build -- fix_unused_unsafe $Candidate $Scratch *> "$Report/refactor-engine.log"
+        foreach ($Pass in @('fix_unused_unsafe', 'fix_redundant_casts')) {
+            $Scratch = Join-Path $env:RUNNER_TEMP "flecs-stable-refactor-$Pass"
+            New-Item -ItemType Directory -ErrorAction Stop $Scratch | Out-Null
+            cargo +stable run --locked --manifest-path "$Vendor/c2rust-refactor/src/stable/Cargo.toml" --target-dir $Build -- $Pass $Candidate $Scratch *>> "$Report/refactor-engine.log"
+        }
     } catch {
         if (Test-Path -LiteralPath "$Report/refactor-engine.log") {
             Get-Content -LiteralPath "$Report/refactor-engine.log" -Tail 120 | Write-Host
