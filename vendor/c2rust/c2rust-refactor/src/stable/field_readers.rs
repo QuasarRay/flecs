@@ -1,3 +1,4 @@
+mod checked_count;
 mod inline_borrow;
 mod owned_defaults;
 mod vector_records;
@@ -516,7 +517,7 @@ fn count_reset(
     render(source, expr, vec![(base, "self".to_owned())])
 }
 
-fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, usize, usize)> {
+fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, usize, usize, usize)> {
     let aliases = scalar_aliases(items);
     let records: BTreeMap<_, _> = items
         .iter()
@@ -630,6 +631,7 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, us
     }
 
     let mut out = source.to_owned();
+    let counts = checked_count::append(&mut out, items, &records, &present, &generated, source);
     let borrows = inline_borrow::append(&mut out, items, &records, &present, &generated);
     let mut count = 0;
     for (record, members) in generated {
@@ -651,13 +653,13 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, us
         ));
     }
     let defaults_count = owned_defaults::append(&mut out, items, &records, &aliases, source);
-    Ok((out, count, resets_count, defaults_count, borrows))
+    Ok((out, count, resets_count, defaults_count, borrows, counts))
 }
 
 pub(super) fn add(
     candidate: &Path,
     scratch: &Path,
-) -> io::Result<(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize)> {
+) -> io::Result<(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize)> {
     let (candidate, scratch) = prepare(candidate, scratch)?;
     let (inputs, _) = run_analysis(&candidate, &scratch, "before", false)?;
     let mut changes = Changes::new();
@@ -665,6 +667,7 @@ pub(super) fn add(
     let mut resets_count = 0;
     let mut defaults_count = 0;
     let mut borrows_count = 0;
+    let mut checked_counts = 0;
     for file in &inputs {
         let source = fs::read_to_string(file)?;
         // syn spans refer to normalized text for these inputs.
@@ -676,13 +679,14 @@ pub(super) fn add(
         }
         let parsed = syn::parse_file(&source)
             .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
-        let (rewritten, n, resets, defaults, borrows) = rewrite(&source, &parsed.items)?;
-        if n != 0 || resets != 0 || defaults != 0 || borrows != 0 {
+        let (rewritten, n, resets, defaults, borrows, counts) = rewrite(&source, &parsed.items)?;
+        if n != 0 || resets != 0 || defaults != 0 || borrows != 0 || counts != 0 {
             changes.insert(file.clone(), (source, rewritten));
             count += n;
             resets_count += resets;
             defaults_count += defaults;
             borrows_count += borrows;
+            checked_counts += counts;
         }
     }
     let (reexports, reads) = vector_records::plan(&candidate, &inputs, &mut changes)?;
@@ -704,5 +708,6 @@ pub(super) fn add(
         borrows_count,
         allocators,
         block_allocators,
+        checked_counts,
     ))
 }

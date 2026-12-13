@@ -74,7 +74,7 @@ fn qualified_core_type(ty: &Type, name: &str) -> bool {
             .all(|s| matches!(s.arguments, PathArguments::None))
 }
 
-fn known_type_namespace(source: &str, items: &[Item]) -> bool {
+pub(super) fn known_type_namespace(source: &str, items: &[Item]) -> bool {
     items.iter().all(|item| match item {
         Item::Use(it) => {
             it.attrs.is_empty()
@@ -101,7 +101,7 @@ fn known_type_namespace(source: &str, items: &[Item]) -> bool {
     })
 }
 
-fn resolve_alias<'a>(mut ty: &'a Type, aliases: &BTreeMap<String, &'a Type>) -> Option<&'a Type> {
+pub(super) fn resolve_alias<'a>(mut ty: &'a Type, aliases: &BTreeMap<String, &'a Type>) -> Option<&'a Type> {
     let mut seen = BTreeSet::new();
     while let Some(name) = simple_name(ty) {
         let Some(alias) = aliases.get(&name) else {
@@ -123,7 +123,7 @@ fn integer<'a>(ty: &'a Type, aliases: &BTreeMap<String, &'a Type>) -> Option<&'s
     (simple_name(ty).as_deref() == Some("i32")).then_some("i32")
 }
 
-fn aliases(items: &[Item]) -> BTreeMap<String, &Type> {
+pub(super) fn aliases(items: &[Item]) -> BTreeMap<String, &Type> {
     items
         .iter()
         .filter_map(|item| match item {

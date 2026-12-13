@@ -611,3 +611,97 @@ fn borrowed_pointer_is_the_inline_storage() {
     }
     Ok(())
 }
+
+#[test]
+fn generates_checked_sparse_length_only_for_proven_one_based_count() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust sparse count {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"#![allow(non_camel_case_types)]
+pub type Count = i32;
+#[repr(C)]
+pub struct ecs_sparse_t { pub count: Count }
+#[no_mangle]
+pub unsafe extern "C" fn flecs_sparse_count(p: *const ecs_sparse_t) -> Count {
+    if p.is_null() || (*p).count == 0 {
+        return 0 as Count;
+    }
+    return (*p).count - 1 as Count;
+}
+"#;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    fs::write(&source, before)?;
+    let first = pass(&scratch)?;
+    assert!(first.status.success(), "{}", String::from_utf8_lossy(&first.stderr));
+    let after = fs::read_to_string(&source)?;
+    assert!(after.starts_with(before));
+    assert!(after.contains("pub fn checked_len(&self) -> ::core::option::Option<usize>"));
+    let again_dir = fixture.0.join("again");
+    fs::create_dir(&again_dir)?;
+    assert!(pass(&again_dir)?.status.success());
+    assert_eq!(fs::read_to_string(&source)?, after);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"use fixture::*;
+#[test]
+fn safe_length_preserves_valid_inputs_and_checks_invalid_counts() {
+    for count in [0, 1, 2, 42, i32::MAX] {
+        let value = ecs_sparse_t { count };
+        let original = unsafe { flecs_sparse_count(&value) };
+        let expected = if count == 0 { 0 } else { count - 1 };
+        assert_eq!(original, expected);
+        assert_eq!(value.checked_len(), usize::try_from(original).ok());
+    }
+    assert_eq!(ecs_sparse_t { count: -1 }.checked_len(), None);
+    assert_eq!(ecs_sparse_t { count: i32::MIN }.checked_len(), None);
+    assert_eq!(unsafe { flecs_sparse_count(std::ptr::null()) }, 0);
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"])
+        .output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    fs::remove_dir_all(dir.join("tests"))?;
+    for (i, code) in [
+        before.replace("count - 1", "count - 2"),
+        before.replace("p.is_null() ||", "p.is_null() &&"),
+        before.replace("count == 0", "count == 1"),
+        before.replace("return 0 as Count;", "return 2 as Count;"),
+        before.replace("type Count = i32", "type Count = u32"),
+        before.replace("pub count: Count", "count: Count"),
+    ].into_iter().enumerate() {
+        fs::write(&source, &code)?;
+        let scratch = fixture.0.join(format!("negative-{i}"));
+        fs::create_dir(&scratch)?;
+        let result = pass(&scratch)?;
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+        assert_eq!(fs::read_to_string(&source)?, code);
+    }
+    Ok(())
+}

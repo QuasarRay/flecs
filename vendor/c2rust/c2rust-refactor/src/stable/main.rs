@@ -235,6 +235,7 @@ fn main() -> io::Result<()> {
                 borrows,
                 allocators,
                 block_allocators,
+                checked_counts,
             ) = field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
             println!("generated {resets} safe scalar count resets");
@@ -246,6 +247,7 @@ fn main() -> io::Result<()> {
             println!("generated {borrows} safe inline record borrows");
             println!("re-exported {allocators} equivalent allocator record groups");
             println!("re-exported {block_allocators} closed block allocator subgroups");
+            println!("generated {checked_counts} checked sparse lengths");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

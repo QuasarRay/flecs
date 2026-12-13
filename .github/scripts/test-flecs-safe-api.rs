@@ -185,3 +185,34 @@ fn allocator_records_are_interoperable_without_pointer_casts() {
         |a| &a.chunks;
     let _: fn(&world::ecs_sparse_t) -> *mut allocator::ecs_allocator_t = |s| s.allocator;
 }
+
+#[test]
+fn shared_sparse_records_expose_a_checked_length() {
+    use flecs_rs::src::{
+        datastructures::{sparse::flecs_sparse_count, vec::ecs_vec_t},
+        world::ecs_sparse_t,
+    };
+    let empty = ecs_vec_t {
+        array: std::ptr::null_mut(),
+        count: 0,
+        size: 0,
+    };
+    let record = |count| ecs_sparse_t {
+        dense: empty,
+        pages: empty,
+        size: 0,
+        count,
+        max_id: 0,
+        allocator: std::ptr::null_mut(),
+        page_allocator: std::ptr::null_mut(),
+    };
+    for count in [0, 1, 2, 42, i32::MAX] {
+        let value = record(count);
+        // The helper only accesses the live count field for these inputs.
+        let original = unsafe { flecs_sparse_count(&value) };
+        assert_eq!(value.checked_len(), usize::try_from(original).ok());
+    }
+    assert_eq!(record(-1).checked_len(), None);
+    assert_eq!(record(i32::MIN).checked_len(), None);
+    assert_eq!(unsafe { flecs_sparse_count(std::ptr::null()) }, 0);
+}
