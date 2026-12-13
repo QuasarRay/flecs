@@ -195,3 +195,79 @@ unsafe extern "C" fn derefs(p: WordPointer) -> Count {
     );
     Ok(())
 }
+
+#[test]
+fn accepts_exhaustive_scalar_matches_and_local_literal_constants() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust branch predicates {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"type BaseKind = ::core::ffi::c_uint;
+type Kind = BaseKind;
+pub const FALSE: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+pub const TRUE: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
+unsafe extern "C" fn has_context(kind: Kind) -> bool {
+    match kind as ::core::ffi::c_uint {
+        5 | 6 | 15 => { return FALSE != 0; }
+        _ => return TRUE != 0,
+    };
+}
+unsafe extern "C" fn scalar_branch(kind: Kind) -> bool {
+    if kind == 0 { return FALSE != 0; }
+    return TRUE != 0;
+}
+static mut EXTERNAL: i32 = 0;
+unsafe extern "C" fn reads_global(kind: Kind) -> bool {
+    match kind { 0 => return EXTERNAL != 0, _ => return false };
+}
+unsafe extern "C" fn guarded(kind: Kind) -> bool {
+    match kind { 0 if kind == 0 => false, _ => true }
+}
+#[cfg(all())]
+const CONDITIONAL: i32 = 0;
+unsafe extern "C" fn conditional_alias(kind: Kind) -> bool {
+    match kind { 0 => CONDITIONAL == 0, _ => false }
+}
+unsafe extern "C" fn binds_value(kind: Kind) -> bool {
+    match kind { n @ 0..=3 => n == 0, _ => false }
+}
+"#;
+    fs::write(&source, before)?;
+    let output = Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+        .arg("make_pure_helpers_safe")
+        .arg(&dir)
+        .arg(&scratch)
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let wanted = before
+        .replacen(
+            r#"unsafe extern "C" fn has_context"#,
+            r#"extern "C" fn has_context"#,
+            1,
+        )
+        .replacen(
+            r#"unsafe extern "C" fn scalar_branch"#,
+            r#"extern "C" fn scalar_branch"#,
+            1,
+        );
+    assert_eq!(fs::read_to_string(source)?, wanted);
+    Ok(())
+}

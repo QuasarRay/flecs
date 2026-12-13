@@ -74,13 +74,77 @@ fn ffi_integer_cast_receiver(expr: &Expr) -> bool {
     }
 }
 
-/// No free calls, globals, pointer coercions, scopes, dereferences, or macros.
+fn scalar_literal(value: &syn::ExprLit) -> bool {
+    value.attrs.is_empty() && matches!(value.lit, Lit::Bool(_) | Lit::Char(_) | Lit::Int(_))
+}
+
+fn literal_const(expr: &Expr, aliases: &BTreeSet<String>) -> bool {
+    match expr {
+        Expr::Lit(e) => scalar_literal(e),
+        Expr::Cast(e) => {
+            e.attrs.is_empty()
+                && signature_scalar(&e.ty, aliases)
+                && matches!(e.expr.as_ref(), Expr::Lit(lit) if scalar_literal(lit))
+        }
+        _ => false,
+    }
+}
+
+fn scalar_pattern(pattern: &Pat) -> bool {
+    match pattern {
+        Pat::Lit(p) => scalar_literal(p),
+        Pat::Wild(p) => p.attrs.is_empty(),
+        Pat::Or(p) => p.attrs.is_empty() && p.cases.iter().all(scalar_pattern),
+        _ => false,
+    }
+}
+
+fn pure_block(block: &syn::Block, values: &BTreeSet<String>, aliases: &BTreeSet<String>) -> bool {
+    block.stmts.iter().enumerate().all(|(index, stmt)| {
+        let Stmt::Expr(expr, semi) = stmt else {
+            return false;
+        };
+        // Permit control statements before the tail, but no bindings or items.
+        (matches!(
+            expr,
+            Expr::Return(_) | Expr::If(_) | Expr::Match(_) | Expr::Block(_)
+        ) || (index + 1 == block.stmts.len() && semi.is_none()))
+            && pure(expr, values, aliases)
+    })
+}
+
+/// No free calls, statics, pointer coercions, bindings, dereferences, or macros.
 /// Admit only the total integer intrinsic on an explicit canonical FFI integer
 /// cast, so a trait method or locally shadowable type is not mistaken for it.
 fn pure(expr: &Expr, params: &BTreeSet<String>, aliases: &BTreeSet<String>) -> bool {
     match expr {
-        Expr::Lit(e) => {
-            e.attrs.is_empty() && matches!(e.lit, Lit::Bool(_) | Lit::Char(_) | Lit::Int(_))
+        Expr::Lit(e) => scalar_literal(e),
+        Expr::Return(e) => {
+            e.attrs.is_empty()
+                && e.expr
+                    .as_deref()
+                    .is_some_and(|value| pure(value, params, aliases))
+        }
+        Expr::Block(e) => {
+            e.attrs.is_empty() && e.label.is_none() && pure_block(&e.block, params, aliases)
+        }
+        Expr::If(e) => {
+            e.attrs.is_empty()
+                && pure(&e.cond, params, aliases)
+                && pure_block(&e.then_branch, params, aliases)
+                && e.else_branch
+                    .as_ref()
+                    .is_none_or(|(_, expr)| pure(expr, params, aliases))
+        }
+        Expr::Match(e) => {
+            e.attrs.is_empty()
+                && pure(&e.expr, params, aliases)
+                && e.arms.iter().all(|arm| {
+                    arm.attrs.is_empty()
+                        && arm.guard.is_none()
+                        && scalar_pattern(&arm.pat)
+                        && pure(&arm.body, params, aliases)
+                })
         }
         Expr::Path(e) => {
             e.attrs.is_empty()
@@ -135,7 +199,11 @@ fn signature_scalar(ty: &Type, aliases: &BTreeSet<String>) -> bool {
             && path.path.get_ident().is_some_and(|id| aliases.contains(&id.to_string())))
 }
 
-fn approved_qualifier(function: &ItemFn, aliases: &BTreeSet<String>) -> Option<Range<usize>> {
+fn approved_qualifier(
+    function: &ItemFn,
+    aliases: &BTreeSet<String>,
+    constants: &BTreeSet<String>,
+) -> Option<Range<usize>> {
     let sig = &function.sig;
     let qualifier = sig.unsafety.as_ref()?;
     // A standalone compiler inline hint does not change callable visibility,
@@ -159,7 +227,7 @@ fn approved_qualifier(function: &ItemFn, aliases: &BTreeSet<String>) -> Option<R
     if !matches!(&sig.output, ReturnType::Type(_, ty) if signature_scalar(ty, aliases)) {
         return None;
     }
-    let mut params = BTreeSet::new();
+    let mut params = constants.clone();
     for arg in &sig.inputs {
         let FnArg::Typed(arg) = arg else {
             return None;
@@ -177,15 +245,7 @@ fn approved_qualifier(function: &ItemFn, aliases: &BTreeSet<String>) -> Option<R
             return None;
         }
     }
-    let [Stmt::Expr(expr, semi)] = function.block.stmts.as_slice() else {
-        return None;
-    };
-    let value = match expr {
-        Expr::Return(r) if r.attrs.is_empty() => r.expr.as_deref()?,
-        other if semi.is_none() => other,
-        _ => return None,
-    };
-    pure(value, &params, aliases).then(|| qualifier.span.byte_range())
+    pure_block(&function.block, &params, aliases).then(|| qualifier.span.byte_range())
 }
 
 fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
@@ -220,9 +280,26 @@ fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
             break;
         }
     }
+    // A selected constant has a scalar type and a self-contained literal
+    // initializer. Never follow imports, macros, cfgs, statics or const chains.
+    let constants = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Const(c)
+                if c.attrs.is_empty()
+                    && c.generics.params.is_empty()
+                    && c.generics.where_clause.is_none()
+                    && signature_scalar(&c.ty, &aliases)
+                    && literal_const(&c.expr, &aliases) =>
+            {
+                Some(c.ident.to_string())
+            }
+            _ => None,
+        })
+        .collect();
     for item in items {
         match item {
-            Item::Fn(f) => ranges.extend(approved_qualifier(f, &aliases)),
+            Item::Fn(f) => ranges.extend(approved_qualifier(f, &aliases, &constants)),
             Item::Mod(m) if m.attrs.is_empty() => {
                 if let Some((_, nested)) = &m.content {
                     collect(nested, ranges);
