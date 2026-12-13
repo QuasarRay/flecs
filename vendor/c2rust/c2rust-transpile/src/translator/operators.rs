@@ -611,9 +611,8 @@ impl<'c> Translation<'c> {
         {
             // C has no defined result for a zero divisor or an unrepresentable
             // signed quotient (including remainder with that same pair).
-            // Preserve a fail-closed trap without an out-of-line Rust panic.
+            // Use the stable x86 trap without an out-of-line Rust panic.
             // Checked methods evaluate each operand exactly once.
-            self.use_feature("core_intrinsics");
             let method = if op == c_ast::BinOp::Divide {
                 "checked_div"
             } else {
@@ -623,7 +622,9 @@ impl<'c> Translation<'c> {
             let expr = syn::parse_quote! {
                 match #checked {
                     ::core::option::Option::Some(__c2rust_result) => __c2rust_result,
-                    ::core::option::Option::None => ::core::intrinsics::abort(),
+                    ::core::option::Option::None => unsafe {
+                        ::core::arch::asm!("ud2", options(noreturn, nomem, nostack))
+                    },
                 }
             };
             return Ok(WithStmts::new_val(Box::new(expr)));
