@@ -63,6 +63,70 @@ fn scalar(ty: &Type) -> bool {
     }
 }
 
+#[derive(Default)]
+struct TypeProof {
+    scalar: BTreeSet<String>,
+    integer: BTreeSet<String>,
+}
+
+fn simple_name(ty: &Type) -> Option<String> {
+    let Type::Path(path) = ty else { return None };
+    if path.qself.is_some() {
+        return None;
+    }
+    path.path.get_ident().map(ToString::to_string)
+}
+
+fn integer_type(ty: &Type, aliases: &BTreeSet<String>) -> bool {
+    if let Some(name) = simple_name(ty) {
+        aliases.contains(&name) || (scalar(ty) && !matches!(name.as_str(), "bool" | "char"))
+    } else {
+        scalar(ty)
+    }
+}
+
+/// Values through 127 survive every cast through any admitted signed or
+/// unsigned integer type. Refuse all computed or potentially truncating inputs.
+fn small_integer(expr: &Expr, types: &TypeProof) -> Option<u8> {
+    match expr {
+        Expr::Paren(e) if e.attrs.is_empty() => small_integer(&e.expr, types),
+        Expr::Cast(e) if e.attrs.is_empty() && integer_type(&e.ty, &types.integer) => {
+            small_integer(&e.expr, types)
+        }
+        Expr::Lit(e) if e.attrs.is_empty() => match &e.lit {
+            Lit::Int(n) => n.base10_parse::<u8>().ok().filter(|value| *value <= 127),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn wrapping_arg<'a>(call: &'a syn::ExprMethodCall, types: &TypeProof) -> Option<&'a Expr> {
+    if !call.attrs.is_empty() || call.turbofish.is_some() || call.args.len() != 1 {
+        return None;
+    }
+    let arg = call.args.first()?;
+    match call.method.to_string().as_str() {
+        "wrapping_add" | "wrapping_sub" | "wrapping_mul" => Some(arg),
+        "wrapping_div" if small_integer(arg, types).is_some_and(|value| value != 0) => Some(arg),
+        _ => None,
+    }
+}
+
+fn wrapping_integer_receiver(expr: &Expr, types: &TypeProof) -> bool {
+    match expr {
+        Expr::Paren(e) if e.attrs.is_empty() => wrapping_integer_receiver(&e.expr, types),
+        Expr::Cast(e) if e.attrs.is_empty() => {
+            ffi_integer_cast_receiver(expr)
+                || simple_name(&e.ty).is_some_and(|name| types.integer.contains(&name))
+        }
+        Expr::MethodCall(e) => {
+            wrapping_arg(e, types).is_some() && wrapping_integer_receiver(&e.receiver, types)
+        }
+        _ => false,
+    }
+}
+
 fn ffi_integer_cast_receiver(expr: &Expr) -> bool {
     match expr {
         Expr::Paren(e) if e.attrs.is_empty() => ffi_integer_cast_receiver(&e.expr),
@@ -99,7 +163,7 @@ fn scalar_pattern(pattern: &Pat) -> bool {
     }
 }
 
-fn pure_block(block: &syn::Block, values: &BTreeSet<String>, aliases: &BTreeSet<String>) -> bool {
+fn pure_block(block: &syn::Block, values: &BTreeSet<String>, types: &TypeProof) -> bool {
     block.stmts.iter().enumerate().all(|(index, stmt)| {
         let Stmt::Expr(expr, semi) = stmt else {
             return false;
@@ -109,41 +173,41 @@ fn pure_block(block: &syn::Block, values: &BTreeSet<String>, aliases: &BTreeSet<
             expr,
             Expr::Return(_) | Expr::If(_) | Expr::Match(_) | Expr::Block(_)
         ) || (index + 1 == block.stmts.len() && semi.is_none()))
-            && pure(expr, values, aliases)
+            && pure(expr, values, types)
     })
 }
 
 /// No free calls, statics, pointer coercions, bindings, dereferences, or macros.
-/// Admit only the total integer intrinsic on an explicit canonical FFI integer
-/// cast, so a trait method or locally shadowable type is not mistaken for it.
-fn pure(expr: &Expr, params: &BTreeSet<String>, aliases: &BTreeSet<String>) -> bool {
+/// Only recognized integer methods on explicitly typed casts may be called;
+/// wrapping arithmetic must also establish that any divisor cannot be zero.
+fn pure(expr: &Expr, params: &BTreeSet<String>, types: &TypeProof) -> bool {
     match expr {
         Expr::Lit(e) => scalar_literal(e),
         Expr::Return(e) => {
             e.attrs.is_empty()
                 && e.expr
                     .as_deref()
-                    .is_some_and(|value| pure(value, params, aliases))
+                    .is_some_and(|value| pure(value, params, types))
         }
         Expr::Block(e) => {
-            e.attrs.is_empty() && e.label.is_none() && pure_block(&e.block, params, aliases)
+            e.attrs.is_empty() && e.label.is_none() && pure_block(&e.block, params, types)
         }
         Expr::If(e) => {
             e.attrs.is_empty()
-                && pure(&e.cond, params, aliases)
-                && pure_block(&e.then_branch, params, aliases)
+                && pure(&e.cond, params, types)
+                && pure_block(&e.then_branch, params, types)
                 && e.else_branch
                     .as_ref()
-                    .is_none_or(|(_, expr)| pure(expr, params, aliases))
+                    .is_none_or(|(_, expr)| pure(expr, params, types))
         }
         Expr::Match(e) => {
             e.attrs.is_empty()
-                && pure(&e.expr, params, aliases)
+                && pure(&e.expr, params, types)
                 && e.arms.iter().all(|arm| {
                     arm.attrs.is_empty()
                         && arm.guard.is_none()
                         && scalar_pattern(&arm.pat)
-                        && pure(&arm.body, params, aliases)
+                        && pure(&arm.body, params, types)
                 })
         }
         Expr::Path(e) => {
@@ -153,41 +217,54 @@ fn pure(expr: &Expr, params: &BTreeSet<String>, aliases: &BTreeSet<String>) -> b
                     .get_ident()
                     .is_some_and(|id| params.contains(&id.to_string()))
         }
-        Expr::Paren(e) => e.attrs.is_empty() && pure(&e.expr, params, aliases),
+        Expr::Paren(e) => e.attrs.is_empty() && pure(&e.expr, params, types),
         Expr::Unary(e) => {
             e.attrs.is_empty()
                 && matches!(e.op, UnOp::Not(_) | UnOp::Neg(_))
-                && pure(&e.expr, params, aliases)
+                && pure(&e.expr, params, types)
         }
         Expr::Cast(e) => {
-            e.attrs.is_empty() && signature_scalar(&e.ty, aliases) && pure(&e.expr, params, aliases)
+            e.attrs.is_empty()
+                && signature_scalar(&e.ty, &types.scalar)
+                && pure(&e.expr, params, types)
         }
         Expr::MethodCall(e) => {
-            e.attrs.is_empty()
-                && e.method == "trailing_zeros"
-                && e.turbofish.is_none()
-                && e.args.is_empty()
-                && ffi_integer_cast_receiver(&e.receiver)
-                && pure(&e.receiver, params, aliases)
+            if !pure(&e.receiver, params, types) {
+                return false;
+            }
+            if e.method == "trailing_zeros" {
+                e.attrs.is_empty()
+                    && e.turbofish.is_none()
+                    && e.args.is_empty()
+                    && ffi_integer_cast_receiver(&e.receiver)
+            } else {
+                wrapping_arg(e, types).is_some_and(|arg| pure(arg, params, types))
+                    && wrapping_integer_receiver(&e.receiver, types)
+            }
         }
         Expr::Binary(e) => {
+            // Only a count that fits even the narrowest admitted integer
+            // can shift safely for every input and compilation target.
+            let fixed_shift = matches!(e.op, BinOp::Shl(_) | BinOp::Shr(_))
+                && small_integer(&e.right, types).is_some_and(|count| count < 8);
             e.attrs.is_empty()
-                && matches!(
-                    e.op,
-                    BinOp::Eq(_)
-                        | BinOp::Ne(_)
-                        | BinOp::Lt(_)
-                        | BinOp::Le(_)
-                        | BinOp::Gt(_)
-                        | BinOp::Ge(_)
-                        | BinOp::And(_)
-                        | BinOp::Or(_)
-                        | BinOp::BitXor(_)
-                        | BinOp::BitAnd(_)
-                        | BinOp::BitOr(_)
-                )
-                && pure(&e.left, params, aliases)
-                && pure(&e.right, params, aliases)
+                && (fixed_shift
+                    || matches!(
+                        e.op,
+                        BinOp::Eq(_)
+                            | BinOp::Ne(_)
+                            | BinOp::Lt(_)
+                            | BinOp::Le(_)
+                            | BinOp::Gt(_)
+                            | BinOp::Ge(_)
+                            | BinOp::And(_)
+                            | BinOp::Or(_)
+                            | BinOp::BitXor(_)
+                            | BinOp::BitAnd(_)
+                            | BinOp::BitOr(_)
+                    ))
+                && pure(&e.left, params, types)
+                && pure(&e.right, params, types)
         }
         _ => false,
     }
@@ -201,7 +278,7 @@ fn signature_scalar(ty: &Type, aliases: &BTreeSet<String>) -> bool {
 
 fn approved_qualifier(
     function: &ItemFn,
-    aliases: &BTreeSet<String>,
+    types: &TypeProof,
     constants: &BTreeSet<String>,
 ) -> Option<Range<usize>> {
     let sig = &function.sig;
@@ -224,7 +301,7 @@ fn approved_qualifier(
     {
         return None;
     }
-    if !matches!(&sig.output, ReturnType::Type(_, ty) if signature_scalar(ty, aliases)) {
+    if !matches!(&sig.output, ReturnType::Type(_, ty) if signature_scalar(ty, &types.scalar)) {
         return None;
     }
     let mut params = constants.clone();
@@ -235,7 +312,7 @@ fn approved_qualifier(
         let Pat::Ident(pat) = arg.pat.as_ref() else {
             return None;
         };
-        if !signature_scalar(&arg.ty, aliases)
+        if !signature_scalar(&arg.ty, &types.scalar)
             || !arg.attrs.is_empty()
             || !pat.attrs.is_empty()
             || pat.subpat.is_some()
@@ -245,7 +322,7 @@ fn approved_qualifier(
             return None;
         }
     }
-    pure_block(&function.block, &params, aliases).then(|| qualifier.span.byte_range())
+    pure_block(&function.block, &params, types).then(|| qualifier.span.byte_range())
 }
 
 fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
@@ -265,12 +342,15 @@ fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
             _ => None,
         })
         .collect::<Vec<_>>();
-    let mut aliases = BTreeSet::new();
+    let mut types = TypeProof::default();
     loop {
         let before = pending.len();
         pending.retain(|alias| {
-            if signature_scalar(&alias.ty, &aliases) {
-                aliases.insert(alias.ident.to_string());
+            if signature_scalar(&alias.ty, &types.scalar) {
+                if integer_type(&alias.ty, &types.integer) {
+                    types.integer.insert(alias.ident.to_string());
+                }
+                types.scalar.insert(alias.ident.to_string());
                 false
             } else {
                 true
@@ -289,8 +369,8 @@ fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
                 if c.attrs.is_empty()
                     && c.generics.params.is_empty()
                     && c.generics.where_clause.is_none()
-                    && signature_scalar(&c.ty, &aliases)
-                    && literal_const(&c.expr, &aliases) =>
+                    && signature_scalar(&c.ty, &types.scalar)
+                    && literal_const(&c.expr, &types.scalar) =>
             {
                 Some(c.ident.to_string())
             }
@@ -299,7 +379,7 @@ fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
         .collect();
     for item in items {
         match item {
-            Item::Fn(f) => ranges.extend(approved_qualifier(f, &aliases, &constants)),
+            Item::Fn(f) => ranges.extend(approved_qualifier(f, &types, &constants)),
             Item::Mod(m) if m.attrs.is_empty() => {
                 if let Some((_, nested)) = &m.content {
                     collect(nested, ranges);

@@ -271,3 +271,86 @@ unsafe extern "C" fn binds_value(kind: Kind) -> bool {
     assert_eq!(fs::read_to_string(source)?, wanted);
     Ok(())
 }
+
+#[test]
+fn accepts_total_wrapping_integer_chains_only() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust wrapping arithmetic {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"type BaseSize = usize;
+type Size = BaseSize;
+type Amount = i32;
+type Byte = u8;
+unsafe extern "C" fn round_for_bucket(size: Amount) -> Amount {
+    (size as Size).wrapping_sub(1 as Size)
+        .wrapping_div(16 as ::core::ffi::c_int as Size)
+        .wrapping_add(1 as Size)
+        .wrapping_mul(16 as ::core::ffi::c_int as Size) as Amount
+}
+unsafe extern "C" fn wraps_without_panicking(size: Amount) -> Amount {
+    (size as ::core::ffi::c_int).wrapping_add(1)
+}
+unsafe extern "C" fn variable_denominator(size: Size, n: Size) -> Size {
+    (size as Size).wrapping_div(n)
+}
+unsafe extern "C" fn truncated_denominator(n: Byte) -> Byte {
+    (n as Byte).wrapping_div(256_u16 as Byte)
+}
+unsafe extern "C" fn cannot_prove_other_method(size: Size) -> bool {
+    (size as Size).is_power_of_two()
+}
+unsafe extern "C" fn narrow_shift(n: Amount) -> Amount {
+    n >> 4 as ::core::ffi::c_int
+}
+unsafe extern "C" fn wider_shift(n: u64) -> u64 {
+    n >> 8 as ::core::ffi::c_int
+}
+unsafe extern "C" fn variable_shift(size: Size, n: u32) -> Size {
+    (size as Size).wrapping_sub(1) >> n
+}
+"#;
+    fs::write(&source, before)?;
+    let output = Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+        .arg("make_pure_helpers_safe")
+        .arg(&dir)
+        .arg(&scratch)
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let wanted = before
+        .replacen(
+            r#"unsafe extern "C" fn round_for_bucket"#,
+            r#"extern "C" fn round_for_bucket"#,
+            1,
+        )
+        .replacen(
+            r#"unsafe extern "C" fn wraps_without_panicking"#,
+            r#"extern "C" fn wraps_without_panicking"#,
+            1,
+        )
+        .replacen(
+            r#"unsafe extern "C" fn narrow_shift"#,
+            r#"extern "C" fn narrow_shift"#,
+            1,
+        );
+    assert_eq!(fs::read_to_string(source)?, wanted);
+    Ok(())
+}
