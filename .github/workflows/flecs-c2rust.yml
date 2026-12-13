@@ -1,4 +1,4 @@
-name: Flecs v4.2.0 C2Rust (unmodified output)
+name: Flecs v4.2.0 C2Rust and engine-only refactoring
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     paths:
       - .github/workflows/flecs-c2rust.yml
       - .github/scripts/flecs-c2rust.ps1
-      - .github/scripts/publish-c2rust.ps1
+      - .github/scripts/refactor-flecs-rust.ps1
       - .github/scripts/vendor-c2rust.ps1
       - .github/scripts/test-flecs-rust.ps1
       - .github/cmake/flecs-rust-validation/**
@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 defaults:
   run:
@@ -33,40 +33,42 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
-      LLVM_CONFIG_PATH: /usr/bin/llvm-config-18
-      LIBCLANG_PATH: /usr/lib/llvm-18/lib
-      CC: clang-18
+      LLVM_CONFIG_PATH: /usr/bin/llvm-config-19
+      LIBCLANG_PATH: /usr/lib/llvm-19/lib
+      CC: clang-19
+      CLANG_PATH: /usr/bin/clang-19
+      CMAKE_LLVM_DIR: /usr/lib/llvm-19/lib/cmake/llvm
+      CMAKE_CLANG_DIR: /usr/lib/llvm-19/lib/cmake/clang
+      C2RUST_TEST_CLANG: /usr/bin/clang-19
+      RUSTUP_TOOLCHAIN: "1.100.1"
 
     steps:
       - name: Check out the v4.2.0-derived branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
-          persist-credentials: true
-
-      - name: Vendor pinned C2Rust sources without editing generated output
-        run: |
-          & ./.github/scripts/vendor-c2rust.ps1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          persist-credentials: false
 
       - name: Install native build prerequisites (PowerShell)
         run: |
           $ErrorActionPreference = 'Stop'
           & sudo apt-get update
           if ($LASTEXITCODE -ne 0) { throw "apt-get update failed ($LASTEXITCODE)" }
-          & sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config libssl-dev clang-18 llvm-18-dev libclang-18-dev libclang-cpp18-dev
+          & sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config libssl-dev zlib1g-dev clang-19 llvm-19-dev libclang-19-dev libclang-cpp19-dev
           if ($LASTEXITCODE -ne 0) { throw "apt-get install failed ($LASTEXITCODE)" }
-          & clang-18 --version
-          & llvm-config-18 --version
+          & rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rust-src
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & clang-19 --version
+          & llvm-config-19 --version
 
       - name: Cache Rust dependencies and the vendored translator build
-        uses: actions/cache@v4
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684e
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             ${{ runner.temp }}/c2rust-vendor-target
-          key: flecs-c2rust-vendor-v0.22.1-${{ runner.os }}-${{ hashFiles('vendor/c2rust/Cargo.lock', 'vendor/c2rust/c2rust-transpile/src/**/*.rs') }}
+          key: flecs-c2rust-vendor-v0.22.1-${{ runner.os }}-${{ hashFiles('vendor/c2rust/Cargo.lock', 'vendor/c2rust/c2rust-transpile/src/**/*.rs', 'vendor/c2rust/c2rust-ast-exporter/src/**') }}
           restore-keys: |
             flecs-c2rust-vendor-v0.22.1-${{ runner.os }}-
 
@@ -94,28 +96,40 @@ jobs:
           & ./.github/scripts/test-flecs-rust.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Run C2Rust translator regression tests
-        if: ${{ always() }}
+      - name: Build and run the vendored refactoring engine on a copy
+        if: ${{ success() }}
         run: |
-          $manifest = Join-Path $PWD 'vendor/c2rust/Cargo.toml'
-          $target = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target'
-          & cargo test --locked --manifest-path $manifest -p c2rust-transpile --lib --target-dir $target
+          & ./.github/scripts/refactor-flecs-rust.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Commit exactly the translator's output to flecs-rs-dev
-        if: ${{ always() }}
+      - name: Run the identical original tests against refactored Rust
+        if: ${{ success() }}
         run: |
-          & ./.github/scripts/publish-c2rust.ps1
+          & ./.github/scripts/test-flecs-rust.ps1 -RustArchive "$env:RUNNER_TEMP/flecs-refactor-target/debug/libflecs_rs.a" -CtestDirectory "$env:RUNNER_TEMP/flecs-refactored-ctest"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run imported compiler regressions
+        if: ${{ !cancelled() }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $manifest = Join-Path $PWD 'vendor/c2rust/Cargo.toml'
+          $target = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target'
+          cargo test --locked --manifest-path $manifest -p c2rust-transpile --lib --target-dir $target
+          cargo test --locked --manifest-path $manifest -p c2rust-asm-casts --lib --target-dir $target
+          cargo test --locked --manifest-path $manifest -p c2rust --features modern-linux-varargs-tests --target-dir $target
 
       - name: Preserve raw Rust and diagnostic report
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: flecs-c2rust-${{ github.run_id }}
           path: |
             flecs-rs/
             .c2rust-run/
+            ${{ runner.temp }}/flecs-refactored/
+            ${{ runner.temp }}/flecs-refactored-ctest/Testing/Temporary/
+            ${{ runner.temp }}/flecs-rust-ctest/Testing/Temporary/
           if-no-files-found: warn
           retention-days: 30
           include-hidden-files: true

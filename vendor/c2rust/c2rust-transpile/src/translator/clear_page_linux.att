@@ -1,0 +1,42 @@
+# ALT: oldinstr
+771:
+	# ALT: oldinstr
+771:
+	call __clear_pages_unrolled
+772:
+# ALT: padding
+.skip -(((775f-774f)-(772b-771b)) > 0) * ((775f-774f)-(772b-771b)),0x90
+773:
+.pushsection .altinstructions, "aM", @progbits, 14
+ .long 771b - .
+ .long 774f - .
+ .4byte ( 3*32+16)
+ .byte 773b-771b
+ .byte 775f-774f
+.popsection
+.pushsection .altinstr_replacement, "ax"
+912: .pushsection .discard.annotate_data, "M", @progbits, 8; .long 912b - ., 1; .popsection
+# ALT: replacement
+774:
+	shrq $$3, %rcx; rep stosq
+775:
+.popsection
+
+772:
+# ALT: padding
+.skip -(((775f-774f)-(772b-771b)) > 0) * ((775f-774f)-(772b-771b)),0x90
+773:
+.pushsection .altinstructions, "aM", @progbits, 14
+ .long 771b - .
+ .long 774f - .
+ .4byte ( 9*32+ 9)
+ .byte 773b-771b
+ .byte 775f-774f
+.popsection
+.pushsection .altinstr_replacement, "ax"
+912: .pushsection .discard.annotate_data, "M", @progbits, 8; .long 912b - ., 1; .popsection
+# ALT: replacement
+774:
+	rep stosb
+775:
+.popsection

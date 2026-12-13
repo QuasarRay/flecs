@@ -6,21 +6,21 @@ pub mod traverse;
 pub use c2rust_ast_printer::pprust::BytePos;
 use proc_macro2::Span;
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::cell::Cell;
 
-static SPAN_LIMIT: AtomicU32 = AtomicU32::new(0);
+thread_local! {
+    static SPAN_RANGE_RESERVED: Cell<bool> = const { Cell::new(false) };
+}
 
-fn raise_span_limit(_new_limit: u32) {
-    let limit = SPAN_LIMIT.load(Ordering::Relaxed);
-    let new_limit = 0x2000000;
-    if new_limit >= limit {
-        let delta = new_limit - limit;
-        let s = str::repeat("        ", (delta as usize + 7) / 8);
-        use std::str::FromStr;
-        /* used only for its side-effect of expanding the source map */
-        let _ = proc_macro2::TokenStream::from_str(&s);
-        SPAN_LIMIT.store(new_limit, Ordering::Relaxed);
-    }
+fn reserve_synthetic_span_range() {
+    // proc_macro2's fallback source map belongs to the calling thread.
+    SPAN_RANGE_RESERVED.with(|reserved| {
+        if !reserved.get() {
+            let padding = " ".repeat(0x2000000);
+            let _: proc_macro2::TokenStream = padding.parse().expect("whitespace must tokenize");
+            reserved.set(true);
+        }
+    });
 }
 
 /// Make a new span at `pos`
@@ -148,7 +148,7 @@ fn get_inner(s: &Span) -> (u32, u32) {
 fn synthesize(lo: u32, hi: u32) -> Span {
     /* we must raise the span limit by creating dummy sourcemap entries when
     synthesizing a span; otherwise we hit assertions on some span methods */
-    raise_span_limit(hi);
+    reserve_synthetic_span_range();
     validate_repr();
     /* safety: safe if it is safe to transmute between `Span` and `SpanRepr`;
     we call `validate_repr` to verify this. see doc comment on `validare_repr` */
@@ -179,5 +179,18 @@ impl SpanExt for Span {
 
     fn inner(&self) -> (u32, u32) {
         get_inner(self)
+    }
+}
+
+#[test]
+fn synthesized_spans_are_valid_on_each_thread() {
+    for _ in 0..2 {
+        std::thread::spawn(|| {
+            let first: Span = SpanExt::new(100, 101);
+            let second = SpanExt::new(102, 103);
+            assert!(first.join(second).is_some());
+        })
+        .join()
+        .unwrap();
     }
 }

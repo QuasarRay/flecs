@@ -191,6 +191,7 @@ impl<'c> Translation<'c> {
                                 .and_then(|rhs_val| {
                                     let expr_ids = Some((lhs, rhs));
                                     self.convert_binary_operator(
+                                        ctx,
                                         op,
                                         ty,
                                         expr_type_id.ctype,
@@ -209,6 +210,7 @@ impl<'c> Translation<'c> {
 
     fn convert_assignment_operator_aux(
         &self,
+        ctx: ExprContext,
         bin_op_kind: BinOp,
         bin_op: c_ast::BinOp,
         read: Box<Expr>,
@@ -244,6 +246,7 @@ impl<'c> Translation<'c> {
             };
             let ty = self.convert_type(compute_res_type_id.ctype)?;
             let mut val = self.convert_binary_operator(
+                ctx,
                 bin_op,
                 ty,
                 compute_res_type_id.ctype,
@@ -472,6 +475,7 @@ impl<'c> Translation<'c> {
 
                             let val = if expr_or_comp_type_id.ctype == initial_lhs_type_id.ctype {
                                 self.convert_binary_operator(
+                                    ctx,
                                     op,
                                     ty,
                                     expr_type_id.ctype,
@@ -488,6 +492,7 @@ impl<'c> Translation<'c> {
                                 let lhs = mk().cast_expr(read.clone(), lhs_type.clone());
                                 let ty = self.convert_type(result_type_id.ctype)?;
                                 let mut val = self.convert_binary_operator(
+                                    ctx,
                                     op,
                                     ty,
                                     result_type_id.ctype,
@@ -557,6 +562,7 @@ impl<'c> Translation<'c> {
                                 _ => panic!("Cannot convert non-assignment operator"),
                             };
                             self.convert_assignment_operator_aux(
+                                ctx,
                                 bin_op_kind,
                                 bin_op,
                                 read.clone(),
@@ -582,6 +588,7 @@ impl<'c> Translation<'c> {
     /// arguments be usable as rvalues.
     fn convert_binary_operator(
         &self,
+        ctx: ExprContext,
         op: c_ast::BinOp,
         ty: Box<Type>,
         ctype: CTypeId,
@@ -591,11 +598,36 @@ impl<'c> Translation<'c> {
         rhs: Box<Expr>,
         lhs_rhs_ids: Option<(CExprId, CExprId)>,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
-        let is_unsigned_integral_type = self
-            .ast_context
-            .resolve_type(ctype)
-            .kind
-            .is_unsigned_integral_type();
+        let result_kind = &self.ast_context.resolve_type(ctype).kind;
+        let is_unsigned_integral_type = result_kind.is_unsigned_integral_type();
+
+        if result_kind.is_integral_type()
+            && matches!(op, c_ast::BinOp::Divide | c_ast::BinOp::Modulus)
+            && !ctx.is_static
+            && !ctx.is_const
+            && self.tcfg.emit_no_std
+            && self.ast_context.target.starts_with("x86_64-")
+            && self.ast_context.target.contains("-linux")
+        {
+            // C has no defined result for a zero divisor or an unrepresentable
+            // signed quotient (including remainder with that same pair).
+            // Preserve a fail-closed trap without an out-of-line Rust panic.
+            // Checked methods evaluate each operand exactly once.
+            self.use_feature("core_intrinsics");
+            let method = if op == c_ast::BinOp::Divide {
+                "checked_div"
+            } else {
+                "checked_rem"
+            };
+            let checked = mk().method_call_expr(lhs, method, vec![rhs]);
+            let expr = syn::parse_quote! {
+                match #checked {
+                    ::core::option::Option::Some(__c2rust_result) => __c2rust_result,
+                    ::core::option::Option::None => ::core::intrinsics::abort(),
+                }
+            };
+            return Ok(WithStmts::new_val(Box::new(expr)));
+        }
 
         Ok(WithStmts::new_val(match op {
             c_ast::BinOp::Add => return self.convert_addition(lhs_type, rhs_type, lhs, rhs),
@@ -858,8 +890,13 @@ impl<'c> Translation<'c> {
                     } else {
                         mk().unary_expr(UnOp::Neg(Default::default()), one)
                     };
-                    is_unsafe = true;
-                    mk().method_call_expr(read, "offset", vec![n])
+                    let method = if self.ast_context.wrapping_pointer_arithmetic {
+                        "wrapping_offset"
+                    } else {
+                        is_unsafe = true;
+                        "offset"
+                    };
+                    mk().method_call_expr(read, method, vec![n])
                 } else if self
                     .ast_context
                     .resolve_type(ty.ctype)

@@ -18,11 +18,13 @@
 #include "clang/Tooling/CommonOptionsParser.h"
 
 #include "clang/AST/DeclVisitor.h"
+#include "clang/AST/ParentMapContext.h"
 #include "clang/AST/RecordLayout.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/StmtVisitor.h"
 #include "clang/AST/TypeVisitor.h"
 #include "clang/Basic/Builtins.h"
+#include "clang/Basic/CodeGenOptions.h"
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/TargetInfo.h"
 #include "clang/Basic/Version.h"
@@ -640,6 +642,17 @@ private:
 
     void VisitTypedefType(const TypedefType *T);
 
+    void VisitAutoType(const AutoType *T) {
+        auto deduced = T->getDeducedType();
+        if (deduced.isNull())
+            return;
+
+        auto qt = encodeQualType(deduced);
+        encodeType(T, TagTypeOfType,
+                   [qt](CborEncoder *local) { cbor_encode_uint(local, qt); });
+        VisitQualType(deduced);
+    }
+
     void VisitTypeOfType(const TypeOfType *T) {
         auto t = T->desugar();
         auto qt = encodeQualType(t);
@@ -687,6 +700,20 @@ class TranslateASTVisitor final
     CborEncoder *encoder;
     Preprocessor &PP;
     std::vector<std::pair<string, SourceLocation>> files;
+    const bool fileAsmAttSyntax;
+    const bool instrumentedSource;
+    const bool linkTimeOptimization;
+#if CLANG_VERSION_MAJOR >= 19
+    DenseMap<const FunctionDecl *, const ParmVarDecl *> provedInlineBoundParams;
+    struct FunctionReferences {
+        std::unordered_map<const FunctionDecl *, std::vector<const DeclRefExpr *>> functions;
+        std::unordered_set<const VarDecl *> variables;
+        std::vector<const FileScopeAsmDecl *> fileAssembly;
+        bool hasAlias = false;
+    };
+    std::optional<FunctionReferences> functionReferences;
+    DenseMap<const ParmVarDecl *, bool> opaqueCursorProofs;
+#endif
     // Mapping from SourceManager FileID to index in files
     DenseMap<FileID, size_t> file_id_mapping;
     std::set<std::pair<void *, ASTEntryTag>> exportedTags;
@@ -946,10 +973,12 @@ class TranslateASTVisitor final
   public:
     explicit TranslateASTVisitor(ASTContext *Context, CborEncoder *encoder,
                                  std::unordered_map<void *, QualType> *sugared,
-                                 Preprocessor &PP)
+                                 Preprocessor &PP, bool fileAsmAttSyntax,
+                                 bool instrumentedSource, bool linkTimeOptimization)
         : Context(Context), typeEncoder(Context, encoder, sugared, this),
-          encoder(encoder), PP(PP),
-          files{{"", {}}} {}
+          encoder(encoder), PP(PP), files{{"", {}}},
+          fileAsmAttSyntax(fileAsmAttSyntax), instrumentedSource(instrumentedSource),
+          linkTimeOptimization(linkTimeOptimization) {}
 
     // Override the default behavior of the RecursiveASTVisitor
     bool shouldVisitImplicitCode() const { return true; }
@@ -1081,7 +1110,14 @@ class TranslateASTVisitor final
         encode_entry(S, TagAttributedStmt, childIds,
                      [S](CborEncoder *array){
                          for (auto s: S->getAttrs()) {
-                             cbor_encode_text_stringz(array, s->getSpelling());
+                             auto *hint = dyn_cast<LoopHintAttr>(s);
+                             // "loop" also names hints other than full unroll.
+                             // Export the exact optimization-only hint we can lower.
+                             const bool full_unroll = hint &&
+                                 hint->getOption() == LoopHintAttr::Unroll &&
+                                 hint->getState() == LoopHintAttr::Full;
+                             cbor_encode_text_stringz(
+                                 array, full_unroll ? "c2rust-unroll-full-hint" : s->getSpelling());
                          }
         });
         return true;
@@ -1121,6 +1157,17 @@ class TranslateASTVisitor final
 
         printDiag(Context, DiagnosticsEngine::Error, msg, IGS);
         abort();
+    }
+
+    bool VisitFileScopeAsmDecl(FileScopeAsmDecl *D) {
+        auto assembly = D->getAsmString()->getString();
+        encode_entry(D, TagFileScopeAsmDecl, {}, QualType(),
+                     [assembly, this](CborEncoder *array) {
+                         cbor_encode_byte_string(array, assembly.bytes_begin(),
+                                                 assembly.size());
+                         cbor_encode_boolean(array, fileAsmAttSyntax);
+                     });
+        return true;
     }
 
     bool VisitStaticAssertDecl(StaticAssertDecl *SAD) {
@@ -1176,17 +1223,26 @@ class TranslateASTVisitor final
         // For more on the latter, see the comment at the top of
         // `VisitVarDecl`
         std::vector<void *> childIds;
-        std::copy_if(DS->decl_begin(), DS->decl_end(),
-                     std::back_inserter(childIds), [](Decl *decl) {
-                         if (decl->isCanonicalDecl())
-                             return true;
-
-                         if (VarDecl *var_decl = dyn_cast<VarDecl>(decl))
-                             return var_decl->isExternC() &&
-                                    var_decl->isLocalVarDecl();
-
-                         return false;
-                     });
+        for (auto *decl : DS->decls()) {
+            // GNU __label__ emits no statement; GotoStmt names its label.
+            if (isa<LabelDecl>(decl))
+                continue;
+            if (decl->isCanonicalDecl()) {
+                childIds.push_back(decl);
+                continue;
+            }
+            if (auto *fn = dyn_cast<FunctionDecl>(decl);
+                fn && fn->isLocalExternDecl() && !fn->getDefinition()) {
+                // Canonical identity is shared across blocks, but each block
+                // still needs its own Rust lexical extern binding.
+                childIds.push_back(fn->getCanonicalDecl());
+                continue;
+            }
+            if (auto *var = dyn_cast<VarDecl>(decl);
+                var && var->isExternC() && var->isLocalVarDecl()) {
+                childIds.push_back(var);
+            }
+        }
 
         encode_entry(DS, TagDeclStmt, childIds);
         return true;
@@ -1250,12 +1306,50 @@ class TranslateASTVisitor final
     //
     // The number of input and output expressions in the child id list will
     // match the length of the corresponding constraint arrays.
+    // Clang's CodeGen narrows a plain register operand when the C
+    // declaration carries a local asm register name. The AST constraint
+    // string itself still says "r"; exporting only that string loses the
+    // ABI when the template names the register literally or implicitly.
+    std::optional<std::string> fixedLocalAsmRegister(StringRef Constraint,
+                                                     const Expr *Operand) {
+        const auto &Target = Context->getTargetInfo().getTriple();
+        if (!Target.isOSLinux() || Target.getArch() != llvm::Triple::x86_64)
+            return std::nullopt;
+        while (!Constraint.empty() &&
+               (Constraint.front() == '=' || Constraint.front() == '+' ||
+                Constraint.front() == '&'))
+            Constraint = Constraint.drop_front();
+        if (Constraint != "r")
+            return std::nullopt;
+
+        const auto *Ref = dyn_cast<DeclRefExpr>(Operand->IgnoreParenImpCasts());
+        const auto *Var = Ref ? dyn_cast<VarDecl>(Ref->getDecl()) : nullptr;
+        if (!Var || !Var->isLocalVarDecl() || !Var->hasLocalStorage() ||
+            Var->getStorageClass() != SC_Register ||
+            (!Var->getType()->isIntegerType() && !Var->getType()->isPointerType()))
+            return std::nullopt;
+        const auto *Label = Var->getAttr<AsmLabelAttr>();
+        if (!Label)
+            return std::nullopt;
+        StringRef Name = Label->getLabel();
+        Name.consume_front("%");
+        // These are the accumulator/data aliases understood by the Rust
+        // width lowering. Do not treat rsp or reserved registers as ordinary
+        // assignable operands.
+        if (Name == "al" || Name == "ax" || Name == "eax" || Name == "rax" ||
+            Name == "dl" || Name == "dx" || Name == "edx" || Name == "rdx")
+            return "{" + Name.str() + "}";
+        return std::nullopt;
+    }
+
     bool VisitGCCAsmStmt(GCCAsmStmt *E) {
 
         std::vector<void *> childIds;
         copy(E->begin_inputs(), E->end_inputs(), std::back_inserter(childIds));
         copy(E->begin_outputs(), E->end_outputs(),
              std::back_inserter(childIds));
+        for (unsigned i = 0; i < E->getNumLabels(); ++i)
+            childIds.push_back(E->getLabelExpr(i)->getLabel()->getStmt());
 
         encode_entry(E, TagAsmStmt, childIds, [E, this](CborEncoder *local) {
             cbor_encode_boolean(local, E->isVolatile());
@@ -1281,11 +1375,15 @@ class TranslateASTVisitor final
                     convertedConstraint += '*';
                 }
 
+                if (auto Fixed = fixedLocalAsmRegister(constraint, E->getOutputExpr(i))) {
+                    convertedConstraint += *Fixed;
+                } else {
 #if CLANG_VERSION_MAJOR < 21
-                convertedConstraint += SimplifyConstraint(constraint.str());
+                    convertedConstraint += SimplifyConstraint(constraint.str());
 #else
-                convertedConstraint += SimplifyConstraint(constraint);
+                    convertedConstraint += SimplifyConstraint(constraint);
 #endif
+                }
 
                 outputs.push_back(convertedConstraint);
                 output_infos.push_back(std::move(info));
@@ -1300,11 +1398,15 @@ class TranslateASTVisitor final
                     // See above
                     convertedConstraint += '*';
                 }
+                if (auto Fixed = fixedLocalAsmRegister(constraint, E->getInputExpr(i))) {
+                    convertedConstraint += *Fixed;
+                } else {
 #if CLANG_VERSION_MAJOR < 21
-                convertedConstraint += SimplifyConstraint(constraint.str());
+                    convertedConstraint += SimplifyConstraint(constraint.str());
 #else
-                convertedConstraint += SimplifyConstraint(constraint);
+                    convertedConstraint += SimplifyConstraint(constraint);
 #endif
+                }
                 inputs.emplace_back(convertedConstraint);
             }
             for (unsigned i = 0, num = E->getNumClobbers(); i < num; ++i) {
@@ -1436,15 +1538,54 @@ class TranslateASTVisitor final
         return true;
     }
 
+    bool TraverseGenericSelectionExpr(GenericSelectionExpr *E) {
+        if (E->isResultDependent()) {
+            printDiag(Context, DiagnosticsEngine::Error,
+                      "Cannot translate a dependent generic selection", E);
+            return false;
+        }
+        // Clang has checked every association and selected the result at
+        // compile time. The controlling expression and other associations
+        // are unevaluated; only the selected expression belongs in the AST
+        // handed to the translator.
+        return WalkUpFromGenericSelectionExpr(E) && TraverseStmt(E->getResultExpr());
+    }
+
     bool VisitGenericSelectionExpr(GenericSelectionExpr *E) {
-        printDiag(Context, DiagnosticsEngine::Warning, "Encountered unsupported generic selection expression", E);
+        encode_entry(E, TagParenExpr, {E->getResultExpr()});
         return true;
     }
 
     bool VisitUnaryExprOrTypeTraitExpr(UnaryExprOrTypeTraitExpr *E) {
+        auto t = E->getTypeOfArgument();
+        bool preferred = false;
+#if CLANG_VERSION_MAJOR >= 8
+        preferred = E->getKind() == UETT_PreferredAlignOf;
+#endif
+        if ((preferred || E->getKind() == UETT_AlignOf) && !E->isValueDependent()) {
+            APSInt Value;
+            if (evaluateConstantInt(E, Value) && !Value.isNegative() &&
+                Value.getActiveBits() <= 64) {
+                uint64_t Bytes = Value.getZExtValue();
+                auto Canonical = t.getCanonicalType();
+                // A Rust type alias cannot express the alignment attached to
+                // a C typedef. Keep the frontend's overriding value, but
+                // still emit Rust's align_of for ordinary ABI type queries.
+                bool HasAlignmentOverride = !preferred && !Canonical->isDependentType() &&
+                    !Canonical->isIncompleteType() && !Canonical->isFunctionType() &&
+                    Bytes != static_cast<uint64_t>(
+                        Context->getTypeAlignInChars(Canonical).getQuantity());
+                if (preferred || HasAlignmentOverride) {
+                    encode_entry(E, TagIntegerLiteral, {}, [Bytes](CborEncoder *extras) {
+                        cbor_encode_uint(extras, Bytes);
+                        cbor_encode_uint(extras, 10);
+                    });
+                    return true;
+                }
+            }
+        }
         std::vector<void *> childIds{
             E->isArgumentType() ? nullptr : E->getArgumentExpr()};
-        auto t = E->getTypeOfArgument();
         auto qt = typeEncoder.encodeQualType(t);
         encode_entry(
             E, TagUnaryExprOrTypeTraitExpr, childIds,
@@ -1509,49 +1650,67 @@ class TranslateASTVisitor final
     }
 
     bool VisitOffsetOfExpr(OffsetOfExpr *E) {
-        std::vector<void *> childIds;
-
-        auto value = getIntegerConstantExpr(*E, *this->Context);
-
-        encode_entry(
-            E, TagOffsetOfExpr, childIds, [this, E, value](CborEncoder *extras) {
-                if (value) {
-                    cbor_encode_uint(extras, value->getZExtValue());
-                } else {
-                    // It's possible to get a non ICE in a field array like so:
-                    // offsetof(S, field[idx]) so here we are encoding the type,
-                    // field, and array input expr
-                    auto ty = E->getTypeSourceInfo()->getType();
-                    auto qt = typeEncoder.encodeQualType(ty);
-
-                    assert(E->getNumComponents() == 2 &&
-                           "Found unsupported number of offsetof components");
-
-                    auto component0 = E->getComponent(0);
-                    auto component1 = E->getComponent(1);
-
-                    assert(component0.getKind() == 1 &&
-                           "Found unsupported offsetof component kind");
-                    assert(component1.getKind() == 0 &&
-                           "Found unsupported offsetof component kind");
-
-                    auto field = component0.getField()->getCanonicalDecl();
-                    auto expr0 = E->getIndexExpr(0);
-
-                    cbor_encode_null(extras);
-                    cbor_encode_uint(extras, qt);
-                    cbor_encode_uint(extras, uintptr_t(field));
-                    cbor_encode_uint(extras, uintptr_t(expr0));
-                }
+        auto value = getIntegerConstantExpr(*E, *Context);
+        if (value) {
+            encode_entry(E, TagOffsetOfExpr, {}, [value](CborEncoder *extras) {
+                cbor_encode_uint(extras, value->getZExtValue());
             });
-
-        // If this is the only use of the struct type, we need to ensure that it
-        // gets visited.
-        if (!value) {
-            auto ty = E->getTypeSourceInfo()->getType();
-            typeEncoder.VisitQualTypeOf(ty, E);
+            return true;
         }
 
+        // Clang's C layout, not a reconstruction from emitted Rust types,
+        // defines the byte offset. Keep each index expression as a child so
+        // users of the typed AST can see its evaluation and side effects.
+        uint64_t base = 0;
+        QualType type = E->getTypeSourceInfo()->getType();
+        std::vector<void *> childIds;
+        std::vector<uint64_t> strides;
+        auto unsupported = [this, E]() {
+            printDiag(Context, DiagnosticsEngine::Error,
+                      "Unsupported runtime C offsetof designator", E);
+            encode_entry(E, TagOffsetOfExpr, {}, [](CborEncoder *extras) {
+                cbor_encode_null(extras);
+            });
+            return true;
+        };
+
+        for (unsigned i = 0; i < E->getNumComponents(); ++i) {
+            const auto &component = E->getComponent(i);
+            switch (component.getKind()) {
+            case OffsetOfNode::Field: {
+                const auto *field = component.getField();
+                if (field->isBitField())
+                    return unsupported();
+                base += Context->getFieldOffset(field) / Context->getCharWidth();
+                type = field->getType();
+                break;
+            }
+            case OffsetOfNode::Array: {
+                const auto *array = Context->getAsArrayType(type);
+                if (!array)
+                    return unsupported();
+                type = array->getElementType();
+                if (type->isIncompleteType() || !type->isConstantSizeType())
+                    return unsupported();
+                strides.push_back(Context->getTypeSizeInChars(type).getQuantity());
+                childIds.push_back(E->getIndexExpr(component.getArrayExprIndex()));
+                break;
+            }
+            case OffsetOfNode::Identifier:
+            case OffsetOfNode::Base:
+                return unsupported();
+            }
+        }
+
+        if (childIds.empty())
+            return unsupported();
+
+        encode_entry(E, TagOffsetOfExpr, childIds,
+                     [base, &strides](CborEncoder *extras) {
+            cbor_encode_uint(extras, base);
+            for (const auto stride : strides)
+                cbor_encode_uint(extras, stride);
+        });
         return true;
     }
 
@@ -1822,6 +1981,14 @@ class TranslateASTVisitor final
         return true;
     }
 
+    bool TraverseBinaryConditionalOperator(BinaryConditionalOperator *CO) {
+        // Clang's condition and true arm may contain casts of an opaque
+        // synthetic node that stands for the saved common value. Our AST
+        // stores the common expression and fallback, not those phantom uses.
+        return WalkUpFromBinaryConditionalOperator(CO) &&
+               TraverseStmt(CO->getCommon()) && TraverseStmt(CO->getFalseExpr());
+    }
+
     bool VisitBinaryConditionalOperator(BinaryConditionalOperator *CO) {
         std::vector<void *> childIds = {CO->getCommon(), CO->getFalseExpr()};
         encode_entry(CO, TagBinaryConditionalOperator, childIds);
@@ -1840,7 +2007,21 @@ class TranslateASTVisitor final
         LLVM_DEBUG(DRE->getDecl()->getType()->dump());
         LLVM_DEBUG(DRE->getType()->dump());
 
-        auto decl = DRE->getDecl()->getCanonicalDecl();
+        auto *referenced = DRE->getDecl();
+        auto *decl = referenced->getCanonicalDecl();
+        // A block-scope canonical extern does not establish a Rust
+        // binding in another block or at file scope. Export the exact
+        // lexical declaration when it has its own extern item. Ordinary
+        // globals and internally linked variables stay canonical.
+        if (const auto *canonicalVar = dyn_cast<VarDecl>(decl)) {
+            const auto *referencedVar = cast<VarDecl>(referenced);
+            if (canonicalVar->isExternC() && canonicalVar->isLocalVarDecl() &&
+                referencedVar->isExternC() &&
+                (referencedVar->getLexicalDeclContext()->isTranslationUnit() ||
+                 (referencedVar->isLocalVarDecl() && referencedVar->hasExternalStorage()))) {
+                decl = referenced;
+            }
+        }
 
         std::vector<void *> childIds{decl};
         encode_entry(DRE, TagDeclRefExpr, childIds);
@@ -1852,11 +2033,1489 @@ class TranslateASTVisitor final
         return true;
     }
 
+#if CLANG_VERSION_MAJOR >= 19
+    bool isOptimizedKernelArrayProfile() const {
+        const auto &Target = Context->getTargetInfo();
+        const auto &Lang = Context->getLangOpts();
+        return CLANG_VERSION_MAJOR == 19 && !Lang.CPlusPlus && !Lang.ObjC && Lang.Optimize &&
+               (Lang.Freestanding || Target.getTargetOpts().CodeModel == "kernel") &&
+               Target.getTriple().isOSLinux() && Target.getTriple().getArch() == llvm::Triple::x86_64 &&
+               Context->getTypeSize(Context->getSizeType()) == 64;
+    }
+
+    bool isProvedArrayIndexSum(const Expr *Index) const {
+        const auto *Sum = dyn_cast<BinaryOperator>(Index);
+        if (!Sum || Sum->getOpcode() != BO_Add || !isOptimizedKernelArrayProfile() ||
+            !Sum->getType()->isUnsignedIntegerType() || Context->getTypeSize(Sum->getType()) != 32 ||
+            Sum->isValueDependent() || Sum->HasSideEffects(*Context))
+            return false;
+        // Limit this to one C-width addition of plain unsigned inputs. Its
+        // original expression ID preserves wrapping before byte scaling.
+        const auto Eligible = [this](const Expr *E) {
+            E = E->IgnoreParenImpCasts();
+            if (!E->getType()->isUnsignedIntegerType() || E->getType().isVolatileQualified() ||
+                Context->getTypeSize(E->getType()) != 32)
+                return false;
+            if (const auto *Ref = dyn_cast<DeclRefExpr>(E))
+                return isa<ParmVarDecl>(Ref->getDecl());
+            return isa<IntegerLiteral>(E);
+        };
+        return Eligible(Sum->getLHS()) && Eligible(Sum->getRHS());
+    }
+
+    // Recognize an address in a single automatic C array. There is no
+    // containing object or separate subobject to confuse the bound with.
+    const Expr *dynamicArrayIndex(Expr *Pointer, uint64_t &Bytes, uint64_t &Stride) {
+        const Expr *BaseExpr;
+        const Expr *IndexExpr;
+        const auto *Normalized = Pointer->IgnoreParenImpCasts();
+        if (const auto *Address = dyn_cast<UnaryOperator>(Normalized);
+            Address && Address->getOpcode() == UO_AddrOf) {
+            const auto *Item = dyn_cast<ArraySubscriptExpr>(
+                Address->getSubExpr()->IgnoreParenImpCasts());
+            if (!Item)
+                return nullptr;
+            BaseExpr = Item->getBase();
+            IndexExpr = Item->getIdx();
+        } else if (const auto *Add = dyn_cast<BinaryOperator>(Normalized);
+                   Add && Add->getOpcode() == BO_Add && Add->getType()->isPointerType()) {
+            const bool LeftIsPointer = Add->getLHS()->getType()->isPointerType();
+            const bool RightIsPointer = Add->getRHS()->getType()->isPointerType();
+            if (LeftIsPointer == RightIsPointer)
+                return nullptr;
+            // Both array + index and index + array are C pointer addition.
+            BaseExpr = LeftIsPointer ? Add->getLHS() : Add->getRHS();
+            IndexExpr = LeftIsPointer ? Add->getRHS() : Add->getLHS();
+        } else {
+            return nullptr;
+        }
+        auto *Base = dyn_cast<DeclRefExpr>(BaseExpr->IgnoreParenImpCasts());
+        const Expr *Index = IndexExpr->IgnoreParenImpCasts();
+        const auto *IndexRef = dyn_cast<DeclRefExpr>(Index);
+        const bool ProvedSum = isProvedArrayIndexSum(Index);
+        auto *Array = Base ? dyn_cast<VarDecl>(Base->getDecl()) : nullptr;
+        if (!Array || !Array->hasLocalStorage() ||
+            (!ProvedSum && (!IndexRef || !isa<ParmVarDecl>(IndexRef->getDecl()))) ||
+            Index->getType().isVolatileQualified() || !Index->getType()->isUnsignedIntegerType() ||
+            Context->getTypeSize(Index->getType()) > 64)
+            return nullptr;
+        auto *Type = Context->getAsConstantArrayType(Array->getType());
+        if (!Type || Type->getSize().getActiveBits() > 63)
+            return nullptr;
+
+        const auto Element = Type->getElementType();
+        const uint64_t Count = Type->getSize().getZExtValue();
+        Stride = 1;
+        if (!Element->isCharType()) {
+            const auto &Target = Context->getTargetInfo().getTriple();
+            const auto &Lang = Context->getLangOpts();
+            if (Lang.CPlusPlus || !Lang.Optimize || (!Lang.Freestanding && !ProvedSum) ||
+                !Target.isOSLinux() || Target.getArch() != llvm::Triple::x86_64 ||
+                Context->getTypeSize(Context->getSizeType()) != 64 ||
+                !Element->isBuiltinType() || !Element->isUnsignedIntegerType() ||
+                Element.isVolatileQualified())
+                return nullptr;
+            Stride = Context->getTypeSizeInChars(Element).getQuantity();
+            if (Stride == 0 ||
+                Context->getTypeSize(Index->getType()) + APInt(64, Stride - 1).getActiveBits() > 64 ||
+                Count > (UINT64_MAX >> 1) / Stride)
+                return nullptr;
+        }
+        Bytes = Count * Stride;
+        // Keep the ID of the original, already-exported index expression.
+        return IndexExpr;
+    }
+
+    bool supportsProvedDynamicArrayMode(unsigned Mode) const {
+        if (Mode <= 1)
+            return true;
+        // A single proved array gives an exact whole-object extent in
+        // mode 2. Clang 19 does not lower a runtime array query in mode 3
+        // the same way, so do not extend the recipe to that mode.
+        const auto &Target = Context->getTargetInfo().getTriple();
+        const auto &Lang = Context->getLangOpts();
+        return Mode == 2 && (isOptimizedKernelArrayProfile() ||
+               (!Lang.CPlusPlus && Lang.Optimize && Lang.Freestanding &&
+               Target.isOSLinux() && Target.getArch() == llvm::Triple::x86_64 &&
+               Context->getTypeSize(Context->getSizeType()) == 64));
+    }
+
+    struct ConditionalArrayBounds {
+        const Expr *condition;
+        uint64_t trueBytes;
+        uint64_t falseBytes;
+
+        void encode(CborEncoder *Array) const {
+            CborEncoder Recipe;
+            cbor_encoder_create_array(Array, &Recipe, 4);
+            cbor_encode_uint(&Recipe, 0); // conditional exact bounds
+            cbor_encode_uint(&Recipe, uintptr_t(condition));
+            cbor_encode_uint(&Recipe, trueBytes);
+            cbor_encode_uint(&Recipe, falseBytes);
+            cbor_encoder_close_container(Array, &Recipe);
+        }
+    };
+
+    std::optional<ConditionalArrayBounds> conditionalArrayBounds(Expr *Pointer, unsigned Mode) {
+        const auto &Target = Context->getTargetInfo().getTriple();
+        const auto &Lang = Context->getLangOpts();
+        if (Mode > 2 || Lang.CPlusPlus || !Lang.Optimize || !Lang.Freestanding ||
+            !Target.isOSLinux() || Target.getArch() != llvm::Triple::x86_64 ||
+            Context->getTypeSize(Context->getSizeType()) != 64 ||
+            Pointer->isValueDependent() || Pointer->HasSideEffects(*Context))
+            return std::nullopt;
+        const auto *Choice = dyn_cast<ConditionalOperator>(Pointer->IgnoreParenImpCasts());
+        if (!Choice || !Choice->getType()->isPointerType())
+            return std::nullopt;
+        const auto *Condition = Choice->getCond();
+        const auto *Selector = dyn_cast<DeclRefExpr>(Condition->IgnoreParenImpCasts());
+        if (!Selector || !isa<ParmVarDecl>(Selector->getDecl()) ||
+            !Selector->getType()->isUnsignedIntegerType() ||
+            Selector->getType().isVolatileQualified())
+            return std::nullopt;
+
+        // Prove both arms independently. The conditional's combined
+        // static result cannot replace the bound for the selected object.
+        auto prove = [this, Mode](const Expr *Arm, uint64_t &Bytes) {
+            const auto *Ref = dyn_cast<DeclRefExpr>(Arm->IgnoreParenImpCasts());
+            const auto *Var = Ref ? dyn_cast<VarDecl>(Ref->getDecl()) : nullptr;
+            return Var && Var->hasLocalStorage() &&
+                   Context->getAsConstantArrayType(Var->getType()) &&
+                   Arm->tryEvaluateObjectSize(Bytes, *Context, Mode);
+        };
+        uint64_t TrueBytes, FalseBytes;
+        if (!prove(Choice->getTrueExpr(), TrueBytes) ||
+            !prove(Choice->getFalseExpr(), FalseBytes))
+            return std::nullopt;
+        return ConditionalArrayBounds{Condition, TrueBytes, FalseBytes};
+    }
+
+    const FunctionDecl *firstEvaluationEntry(const CallExpr *Call) {
+        const Expr *E = Call;
+        while (true) {
+            const auto Parents = Context->getParents(*E);
+            if (Parents.size() != 1)
+                return nullptr;
+            if (const auto *Paren = Parents[0].get<ParenExpr>()) {
+                E = Paren;
+                continue;
+            }
+            if (const auto *Cast = Parents[0].get<ImplicitCastExpr>()) {
+                E = Cast;
+                continue;
+            }
+            if (const auto *Choose = Parents[0].get<ChooseExpr>()) {
+                if (Choose->isConditionDependent() || Choose->getChosenSubExpr() != E)
+                    return nullptr;
+                E = Choose;
+                continue;
+            }
+
+            // A standalone initial declaration or a return is sufficient;
+            // other syntax may contain a prior pointer assignment or branch.
+            const Stmt *First;
+            if (const auto *Var = Parents[0].get<VarDecl>()) {
+                if (!Var->hasLocalStorage() || Var->getInit() != E)
+                    return nullptr;
+                const auto Decls = Context->getParents(*Var);
+                const auto *Decl = Decls.size() == 1 ? Decls[0].get<DeclStmt>() : nullptr;
+                if (!Decl || !Decl->isSingleDecl())
+                    return nullptr;
+                First = Decl;
+            } else if (const auto *Return = Parents[0].get<ReturnStmt>()) {
+                if (Return->getRetValue() != E)
+                    return nullptr;
+                First = Return;
+            } else {
+                return nullptr;
+            }
+            const auto Bodies = Context->getParents(*First);
+            const auto *Body = Bodies.size() == 1 ? Bodies[0].get<CompoundStmt>() : nullptr;
+            if (!Body || Body->body_empty() || Body->body_front() != First)
+                return nullptr;
+            const auto Entries = Context->getParents(*Body);
+            return Entries.size() == 1 ? Entries[0].get<FunctionDecl>() : nullptr;
+        }
+    }
+
+    bool isTypeOrDiscardedAddressReference(const DeclRefExpr *Ref) {
+        const Expr *E = Ref;
+        bool TookAddress = false;
+        while (true) {
+            const auto Parents = Context->getParents(*E);
+            if (Parents.size() != 1)
+                return false;
+            if (const auto *Paren = Parents[0].get<ParenExpr>()) {
+                E = Paren;
+                continue;
+            }
+            if (!TookAddress) {
+                if (Parents[0].get<TypeOfExprType>())
+                    return true; // typeof of a bare function cannot call it.
+                if (const auto *Loc = Parents[0].get<TypeLoc>())
+                    if (Loc->getAs<TypeOfExprTypeLoc>())
+                        return true;
+                const auto *Address = Parents[0].get<UnaryOperator>();
+                if (!Address || Address->getOpcode() != UO_AddrOf)
+                    return false;
+                TookAddress = true;
+                E = Address;
+                continue;
+            }
+            if (const auto *Cast = Parents[0].get<CastExpr>()) {
+                switch (Cast->getCastKind()) {
+                case CK_NoOp:
+                case CK_BitCast:
+                case CK_PointerToIntegral:
+                case CK_IntegralToPointer:
+                    E = Cast;
+                    continue;
+                default:
+                    return false;
+                }
+            }
+            // Linux's export marker takes the address solely to retain the
+            // symbol. Only ignore markers which have no C use themselves.
+            const auto *Marker = Parents[0].get<VarDecl>();
+            const auto *Section = Marker ? Marker->getAttr<SectionAttr>() : nullptr;
+            return Marker && Marker->getInit() == E && Marker->isFileVarDecl() &&
+                   Marker->getStorageClass() == SC_Static &&
+                   !Marker->isExternallyVisible() && Marker->hasAttr<UsedAttr>() &&
+                   Section && Section->getName() == ".discard.addressable" &&
+                   !functionReferences->variables.count(Marker->getCanonicalDecl());
+        }
+    }
+
+    const FunctionDecl *enclosingFunction(const Stmt *Site) {
+        auto Node = DynTypedNode::create(*Site);
+        for (unsigned Depth = 0; Depth < 128; ++Depth) {
+            const auto Parents = Context->getParents(Node);
+            if (Parents.size() != 1)
+                return nullptr;
+            Node = Parents[0];
+            if (const auto *Fn = Node.get<FunctionDecl>())
+                return Fn;
+        }
+        return nullptr;
+    }
+
+    bool isUncalledInlineReference(const DeclRefExpr *Ref, unsigned Depth = 0,
+                                  bool RequireUnrelatedExports = false) {
+        if (Depth >= 8)
+            return false; // also rejects a recursive call cycle
+        const Expr *E = Ref;
+        while (true) {
+            const auto Parents = Context->getParents(*E);
+            if (Parents.size() != 1)
+                return false;
+            if (const auto *Paren = Parents[0].get<ParenExpr>()) {
+                E = Paren;
+                continue;
+            }
+            if (const auto *Cast = Parents[0].get<ImplicitCastExpr>()) {
+                if (Cast->getCastKind() != CK_FunctionToPointerDecay)
+                    return false;
+                E = Cast;
+                continue;
+            }
+            const auto *Call = Parents[0].get<CallExpr>();
+            if (!Call || Call->getCallee() != E || Call->getDirectCallee() != Ref->getDecl())
+                return false;
+            return isUncalledInlineFunction(enclosingFunction(Call), Depth + 1,
+                                             RequireUnrelatedExports);
+        }
+    }
+
+    bool isUncalledInlineFunction(const FunctionDecl *Fn, unsigned Depth,
+                                  bool RequireUnrelatedExports) {
+        // An actual caller, escaped address or retention attribute fails.
+        if (!Fn || Fn->getStorageClass() != SC_Static || !Fn->isInlineSpecified() ||
+            Fn->getPreviousDecl() || Fn->getMostRecentDecl() != Fn ||
+            !std::all_of(Fn->attr_begin(), Fn->attr_end(), [](const Attr *Attr) {
+                return isa<AlwaysInlineAttr, GNUInlineAttr, UnusedAttr, NoInstrumentFunctionAttr>(Attr);
+            }))
+            return false;
+        if (RequireUnrelatedExports &&
+            !std::all_of(functionReferences->fileAssembly.begin(), functionReferences->fileAssembly.end(),
+                         [Fn, this](const FileScopeAsmDecl *D) {
+                return isUnrelatedKernelExport(D, Fn->getName());
+            }))
+            return false;
+
+        const auto Uses = functionReferences->functions.find(Fn->getCanonicalDecl());
+        return Uses == functionReferences->functions.end() ||
+               std::all_of(Uses->second.begin(), Uses->second.end(),
+                           [this, Depth, RequireUnrelatedExports](const DeclRefExpr *Use) {
+                   return isUncalledInlineReference(Use, Depth, RequireUnrelatedExports);
+               });
+    }
+
+    bool indexFunctionReferences() {
+        // Cache one translation-unit walk. Any C reference could permit an
+        // inlined call with a known extent, including via a function pointer.
+        // LLVM cannot inline a call written only as textual assembly.
+        if (!functionReferences) {
+            struct Audit : RecursiveASTVisitor<Audit> {
+                FunctionReferences &References;
+                explicit Audit(FunctionReferences &References) : References(References) {}
+                bool shouldVisitImplicitCode() const { return true; }
+                bool VisitDecl(Decl *D) {
+                    References.hasAlias |=
+                        D->hasAttr<AliasAttr>() || D->hasAttr<IFuncAttr>() || D->hasAttr<WeakRefAttr>();
+                    return true;
+                }
+                bool VisitFileScopeAsmDecl(FileScopeAsmDecl *D) {
+                    References.fileAssembly.push_back(D);
+                    return true;
+                }
+                bool VisitDeclRefExpr(DeclRefExpr *Ref) {
+                    if (const auto *Function = dyn_cast<FunctionDecl>(Ref->getDecl()))
+                        References.functions[Function->getCanonicalDecl()].push_back(Ref);
+                    else if (const auto *Var = dyn_cast<VarDecl>(Ref->getDecl()))
+                        References.variables.insert(Var->getCanonicalDecl());
+                    return true;
+                }
+            };
+            Audit Check(functionReferences.emplace());
+            if (!Check.TraverseDecl(Context->getTranslationUnitDecl())) {
+                functionReferences.reset();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    bool isDormantInlineAssembly(const AsmStmt *S) {
+        return indexFunctionReferences() && !functionReferences->hasAlias &&
+               isUncalledInlineFunction(enclosingFunction(S), 0, true);
+    }
+
+    bool isSeparatelyCompiledEntry(const FunctionDecl *Entry, bool AllowUncalledInline = false) {
+        for (const auto *Decl : Entry->redecls()) {
+            if (!Decl->isExternallyVisible() || Decl->isInlineSpecified() || Decl->getBuiltinID() ||
+                std::any_of(Decl->attr_begin(), Decl->attr_end(),
+                            [](const Attr *Attr) { return !isa<NoInlineAttr>(Attr); }))
+                return false;
+        }
+        if (!indexFunctionReferences())
+            return false;
+        if (functionReferences->hasAlias)
+            return false;
+        const auto Uses = functionReferences->functions.find(Entry->getCanonicalDecl());
+        return Uses == functionReferences->functions.end() ||
+               std::all_of(Uses->second.begin(), Uses->second.end(),
+                           [this, AllowUncalledInline](const DeclRefExpr *Ref) {
+                   return isTypeOrDiscardedAddressReference(Ref) ||
+                          (AllowUncalledInline && isUncalledInlineReference(Ref));
+               });
+    }
+
+    bool isDiscardedCursorWrite(const CallExpr *Call) {
+        const Stmt *Use = Call;
+        while (true) {
+            const auto Parents = Context->getParents(*Use);
+            if (Parents.size() != 1)
+                return false;
+            if (const auto *Cast = Parents[0].get<CastExpr>())
+                return Cast->getCastKind() == CK_ToVoid;
+            if (const auto *Paren = Parents[0].get<ParenExpr>()) {
+                Use = Paren;
+                continue;
+            }
+            if (const auto *Binary = Parents[0].get<BinaryOperator>()) {
+                if (Binary->getOpcode() != BO_Comma)
+                    return false;
+                if (Binary->getLHS() == Use)
+                    return true;
+                Use = Binary;
+                continue;
+            }
+            if (const auto *Compound = Parents[0].get<CompoundStmt>()) {
+                if (Compound->body_back() != Use)
+                    return true;
+                const auto Owners = Context->getParents(*Compound);
+                if (Owners.size() != 1)
+                    return false;
+                if (const auto *Expr = Owners[0].get<StmtExpr>()) {
+                    Use = Expr; // GNU statement expression can return the pointer.
+                    continue;
+                }
+                return true; // An ordinary compound statement discards it.
+            }
+            if (const auto *If = Parents[0].get<IfStmt>())
+                return If->getThen() == Use || If->getElse() == Use;
+            return false;
+        }
+    }
+
+    bool isTiedLocalIntegerIdentity(const AsmStmt *Asm) const {
+        const auto *Gnu = dyn_cast<GCCAsmStmt>(Asm);
+        if (!Gnu || Gnu->isVolatile() || !Gnu->getAsmString()->getString().empty() ||
+            Gnu->getNumOutputs() != 1 || Gnu->getNumInputs() != 1 ||
+            Gnu->getNumClobbers() || Gnu->getNumLabels() ||
+            Gnu->getOutputConstraint(0) != "=r" || Gnu->getInputConstraint(0) != "0")
+            return false;
+        const auto *Out = dyn_cast<DeclRefExpr>(Gnu->getOutputExpr(0)->IgnoreParens());
+        const auto *In = dyn_cast<DeclRefExpr>(Gnu->getInputExpr(0)->IgnoreParenImpCasts());
+        const auto *Var = Out ? dyn_cast<VarDecl>(Out->getDecl()) : nullptr;
+        return In && Var && In->getDecl() == Var && Var->isLocalVarDecl() &&
+               Var->hasLocalStorage() && !Var->hasAttrs() &&
+               Var->getType()->isIntegerType() && !Var->getType().isVolatileQualified() &&
+               Context->getTypeSize(Var->getType()) <= 64;
+    }
+
+    bool isOpaqueCursorUse(const DeclRefExpr *Ref) {
+        const Expr *E = Ref;
+        while (true) {
+            const auto Parents = Context->getParents(*E);
+            if (Parents.size() != 1)
+                return false;
+            if (const auto *Paren = Parents[0].get<ParenExpr>()) {
+                E = Paren;
+                continue;
+            }
+            if (!E->getType()->isPointerType()) {
+                // Loaded or stored scalar contents are not the cursor itself.
+                if (const auto *Cast = Parents[0].get<ImplicitCastExpr>())
+                    return Cast->getCastKind() == CK_LValueToRValue;
+                if (const auto *Binary = Parents[0].get<BinaryOperator>())
+                    return Binary->isAssignmentOp() && Binary->getLHS() == E;
+                if (const auto *Trait = Parents[0].get<UnaryExprOrTypeTraitExpr>())
+                    return Trait->getKind() == UETT_SizeOf;
+                const auto *Address = Parents[0].get<UnaryOperator>();
+                if (!Address || Address->getOpcode() != UO_AddrOf)
+                    return false;
+                E = Address;
+                continue;
+            }
+            if (const auto *Cast = Parents[0].get<CastExpr>()) {
+                const auto Kind = Cast->getCastKind();
+                if (Cast->getType()->isPointerType() &&
+                    (Kind == CK_LValueToRValue || Kind == CK_NoOp ||
+                     (Kind == CK_BitCast && Cast->getType()->getPointeeType()->isVoidType()))) {
+                    E = Cast;
+                    continue;
+                }
+                return false;
+            }
+            if (const auto *Binary = Parents[0].get<BinaryOperator>()) {
+                if (!Binary->getType()->isPointerType() ||
+                    (Binary->getOpcode() != BO_Add &&
+                     (Binary->getOpcode() != BO_Sub || Binary->getLHS() != E)))
+                    return false; // includes comparison and pointer reassignment
+                const Expr *Other = Binary->getLHS() == E ? Binary->getRHS() : Binary->getLHS();
+                if (!Other->getType()->isIntegerType())
+                    return false;
+                E = Binary;
+                continue;
+            }
+            if (const auto *Item = Parents[0].get<ArraySubscriptExpr>()) {
+                if (Item->getBase() != E || Item->getType()->isPointerType())
+                    return false;
+                E = Item;
+                continue;
+            }
+            if (const auto *Unary = Parents[0].get<UnaryOperator>()) {
+                if (Unary->getOpcode() != UO_Deref || Unary->getType()->isPointerType())
+                    return false; // address of the parameter would escape
+                E = Unary;
+                continue;
+            }
+            const auto *Call = Parents[0].get<CallExpr>();
+            if (!Call || !Call->getNumArgs())
+                return false;
+            switch (Call->getBuiltinCallee()) {
+            case Builtin::BI__builtin_dynamic_object_size:
+            case Builtin::BI__builtin_object_size:
+                return Call->getArg(0) == E;
+            case Builtin::BI__builtin_memset:
+                return Call->getArg(0) == E && isDiscardedCursorWrite(Call);
+            case Builtin::BI__builtin_memmove:
+                // The copy may alias in either direction. A discarded return
+                // leaves only memory effects, not an escaped cursor value.
+                return Call->getNumArgs() == 3 &&
+                       (Call->getArg(0) == E || Call->getArg(1) == E) &&
+                       isDiscardedCursorWrite(Call);
+            default:
+                return false;
+            }
+        }
+    }
+
+    bool isNativeOpaqueWordCursor(const CallExpr *Query, const Expr *Pointer, unsigned Mode) {
+        if (Mode > 1 || !isOptimizedKernelArrayProfile() || instrumentedSource ||
+            linkTimeOptimization || Pointer->isValueDependent() || Pointer->HasSideEffects(*Context))
+            return false;
+        const Expr *Base = Pointer->IgnoreParenImpCasts();
+        if (const auto *Address = dyn_cast<UnaryOperator>(Base)) {
+            const auto *Item = dyn_cast<ArraySubscriptExpr>(Address->getSubExpr()->IgnoreParenImpCasts());
+            if (Address->getOpcode() != UO_AddrOf || !Item)
+                return false;
+            Base = Item->getBase()->IgnoreParenImpCasts();
+        } else if (const auto *Offset = dyn_cast<BinaryOperator>(Base)) {
+            bool LeftIsPointer = Offset->getLHS()->getType()->isPointerType();
+            if (!Offset->getType()->isPointerType() ||
+                (Offset->getOpcode() != BO_Add && !(Offset->getOpcode() == BO_Sub && LeftIsPointer)))
+                return false;
+            Base = (LeftIsPointer ? Offset->getLHS() : Offset->getRHS())->IgnoreParenImpCasts();
+        }
+        const auto *Ref = dyn_cast<DeclRefExpr>(Base);
+        const auto *Param = Ref ? dyn_cast<ParmVarDecl>(Ref->getDecl()) : nullptr;
+        if (!Param || Param->hasAttrs() || !Param->getType()->isPointerType() ||
+            Param->getType().isVolatileQualified() || Param->getType().getAddressSpace() != LangAS::Default)
+            return false;
+        const QualType Element = Param->getType()->getPointeeType();
+        if (!Element->isUnsignedIntegerType() || Context->getTypeSize(Element) != 64 ||
+            Element.isVolatileQualified() || Element.getAddressSpace() != LangAS::Default)
+            return false;
+        const auto *Entry = enclosingFunction(Query);
+        if (!Entry || Entry != Param->getDeclContext() || !Entry->hasBody() ||
+            Entry->isVariadic() || !isSeparatelyCompiledEntry(Entry, true))
+            return false;
+        auto Proof = opaqueCursorProofs.try_emplace(Param, false);
+        if (!Proof.second)
+            return Proof.first->second;
+        struct Audit : RecursiveASTVisitor<Audit> {
+            TranslateASTVisitor &Exporter;
+            const ParmVarDecl *Param;
+            Audit(TranslateASTVisitor &Exporter, const ParmVarDecl *Param)
+                : Exporter(Exporter), Param(Param) {}
+            bool VisitDeclRefExpr(DeclRefExpr *Ref) {
+                return Ref->getDecl() != Param || Exporter.isOpaqueCursorUse(Ref);
+            }
+            bool VisitAsmStmt(AsmStmt *S) {
+                // A tied integer-only optimization marker cannot observe
+                // cursor identity. Keep it in ordinary program lowering.
+                return Exporter.isTiedLocalIntegerIdentity(S);
+            }
+        } Check(*this, Param);
+        return (Proof.first->second = Check.TraverseStmt(Entry->getBody()));
+    }
+
+    bool isNativeOpaqueEntryMemberBound(const CallExpr *Call, const Expr *Arg, unsigned Mode) {
+        const auto &Target = Context->getTargetInfo().getTriple();
+        const auto &Lang = Context->getLangOpts();
+        if (CLANG_VERSION_MAJOR != 19 || Mode != 1 || Call->getNumArgs() != 1 ||
+            Arg->isValueDependent() || Arg->HasSideEffects(*Context) ||
+            instrumentedSource || linkTimeOptimization || Lang.CPlusPlus || Lang.ObjC ||
+            !Lang.Optimize || Context->getTargetInfo().getTargetOpts().CodeModel != "kernel" ||
+            !Target.isOSLinux() || Target.getArch() != llvm::Triple::x86_64 ||
+            Context->getTypeSize(Context->getSizeType()) != 64)
+            return false;
+        const auto *Ref = dyn_cast<DeclRefExpr>(Arg->IgnoreParenImpCasts());
+        const auto *Param = Ref ? dyn_cast<ParmVarDecl>(Ref->getDecl()) : nullptr;
+        if (!Param || Param->hasAttrs() || Param->getType().isVolatileQualified())
+            return false;
+        for (QualType Type : {Param->getType(), Arg->getType()}) {
+            if (!Type->isPointerType() || Type.getAddressSpace() != LangAS::Default ||
+                Type->getPointeeType().getAddressSpace() != LangAS::Default ||
+                !Type->getPointeeType()->isCharType())
+                return false;
+        }
+        const auto *Entry = firstEvaluationEntry(Call);
+        return Entry && Param->getDeclContext() == Entry && isSeparatelyCompiledEntry(Entry);
+    }
+
+    bool isPrivateInlineWordPointer(QualType Type) {
+        return !linkTimeOptimization && isOptimizedKernelArrayProfile() &&
+               Type->isPointerType() && Type.getAddressSpace() == LangAS::Default &&
+               !Type.isVolatileQualified() &&
+               Type->getPointeeType().getAddressSpace() == LangAS::Default &&
+               !Type->getPointeeType().isVolatileQualified() &&
+               Context->hasSameUnqualifiedType(Type->getPointeeType(), Context->UnsignedLongTy);
+    }
+
+    bool isPrivateInlineWordActual(const Expr *Arg) {
+        const auto *Decay = dyn_cast<ImplicitCastExpr>(Arg->IgnoreParens());
+        if (!Decay || Decay->getCastKind() != CK_ArrayToPointerDecay)
+            return false;
+        const Expr *Array = Decay->getSubExpr()->IgnoreParens();
+        const auto *Type = Context->getAsConstantArrayType(Array->getType());
+        if (!Type || Type->getElementType().isVolatileQualified() ||
+            !Context->hasSameUnqualifiedType(Type->getElementType(), Context->UnsignedLongTy))
+            return false;
+        const Expr *Object = Array;
+        if (const auto *Member = dyn_cast<MemberExpr>(Array)) {
+            const auto *Field = dyn_cast<FieldDecl>(Member->getMemberDecl());
+            if (!Field || Member->isArrow() || Field->getParent()->isUnion())
+                return false;
+            Object = Member->getBase()->IgnoreParens();
+        }
+        const auto *Ref = dyn_cast<DeclRefExpr>(Object);
+        const auto *Local = Ref ? dyn_cast<VarDecl>(Ref->getDecl()) : nullptr;
+        return Local && Local->isLocalVarDecl() && Local->hasLocalStorage() &&
+               !Local->hasAttrs() && !Local->getType().isVolatileQualified() &&
+               Local->getType().getAddressSpace() == LangAS::Default;
+    }
+
+    const ParmVarDecl *plainWordParameter(const Expr *E) {
+        while (true) {
+            E = E->IgnoreParens();
+            const auto *Cast = dyn_cast<ImplicitCastExpr>(E);
+            if (!Cast)
+                break;
+            // Clang represents the qualifier conversion in an equality
+            // comparison as a bitcast. Both ends must still be word pointers
+            // in the default address space, never a pointer/integer cast.
+            const auto Kind = Cast->getCastKind();
+            if (Kind != CK_LValueToRValue && Kind != CK_NoOp &&
+                !(Kind == CK_BitCast && isPrivateInlineWordPointer(Cast->getType()) &&
+                  isPrivateInlineWordPointer(Cast->getSubExpr()->getType())))
+                return nullptr;
+            E = Cast->getSubExpr();
+        }
+        const auto *Ref = dyn_cast<DeclRefExpr>(E);
+        const auto *Param = Ref ? dyn_cast<ParmVarDecl>(Ref->getDecl()) : nullptr;
+        return Param && !Param->hasAttrs() && isPrivateInlineWordPointer(Param->getType())
+                   ? Param : nullptr;
+    }
+
+    bool isGuardedOpaqueInlineWordActual(const CallExpr *Call, const Expr *Arg) {
+        const auto *Param = plainWordParameter(Arg);
+        if (!Param || !Call->getType()->isVoidType())
+            return false;
+        const auto Parents = Context->getParents(*Call);
+        const auto *Body = Parents.size() == 1 ? Parents[0].get<CompoundStmt>() : nullptr;
+        if (!Body)
+            return false;
+        const auto Owners = Context->getParents(*Body);
+        const auto *Entry = Owners.size() == 1 ? Owners[0].get<FunctionDecl>() : nullptr;
+        if (!Entry || Entry != Param->getDeclContext() || !Entry->getReturnType()->isVoidType() ||
+            Entry->isVariadic() || !isSeparatelyCompiledEntry(Entry, true))
+            return false;
+        // Once the first checked call is reached, allow structured,
+        // call-free memory work on the same opaque parameter. Jumps,
+        // assumptions, assembly and uses which change, escape or compare
+        // the cursor are not proved. Keep all trailing work in the C body.
+        struct LaterAudit : RecursiveASTVisitor<LaterAudit> {
+            TranslateASTVisitor &Exporter;
+            const ParmVarDecl *Param;
+            LaterAudit(TranslateASTVisitor &Exporter, const ParmVarDecl *Param)
+                : Exporter(Exporter), Param(Param) {}
+            bool VisitDeclRefExpr(DeclRefExpr *Ref) {
+                return Ref->getDecl() != Param || Exporter.isOpaqueCursorUse(Ref);
+            }
+            bool VisitCallExpr(CallExpr *) { return false; }
+            bool VisitAsmStmt(AsmStmt *) { return false; }
+            bool VisitGotoStmt(GotoStmt *) { return false; }
+            bool VisitIndirectGotoStmt(IndirectGotoStmt *) { return false; }
+            bool VisitLabelStmt(LabelStmt *) { return false; }
+            bool VisitSwitchCase(SwitchCase *) { return false; }
+            bool VisitAddrLabelExpr(AddrLabelExpr *) { return false; }
+        } After(*this, Param);
+        bool Guard = false;
+        bool Reached = false;
+        for (auto *Prior : Body->body()) {
+            if (Reached) {
+                if (!After.TraverseStmt(const_cast<Stmt *>(Prior)))
+                    return false;
+                continue;
+            }
+            if (Prior == Call) {
+                Reached = true;
+                continue;
+            }
+            if (const auto *Decls = dyn_cast<DeclStmt>(Prior)) {
+                if (std::all_of(Decls->decl_begin(), Decls->decl_end(), [](const Decl *D) {
+                        const auto *V = dyn_cast<VarDecl>(D);
+                        return V && V->hasLocalStorage() && !V->hasAttrs() && !V->hasInit() &&
+                               V->getType()->isIntegerType() && !V->getType().isVolatileQualified();
+                    }))
+                    continue;
+            }
+            const auto *If = dyn_cast<IfStmt>(Prior);
+            if (!If || Guard || If->getInit() || If->getConditionVariable() || If->getElse())
+                return false;
+            const auto *Ret = dyn_cast<ReturnStmt>(If->getThen());
+            const auto *Eq = dyn_cast<BinaryOperator>(If->getCond()->IgnoreParenImpCasts());
+            if (!Ret || Ret->getRetValue() || !Eq || Eq->getOpcode() != BO_EQ)
+                return false;
+            const auto *Left = plainWordParameter(Eq->getLHS());
+            const auto *Right = plainWordParameter(Eq->getRHS());
+            const auto *Peer = Left == Param ? Right : (Right == Param ? Left : nullptr);
+            if (!Peer || Peer == Param || Peer->getDeclContext() != Entry)
+                return false;
+            // Taking the unequal branch against another opaque parameter
+            // cannot recover an allocation for this one.
+            Guard = true;
+        }
+        return Reached;
+    }
+
+    static unsigned wordBoundQueryBit(const CallExpr *Call, const ParmVarDecl *Pointer) {
+        if (!Call || Call->getBuiltinCallee() != Builtin::BI__builtin_dynamic_object_size ||
+            Call->getNumArgs() != 2)
+            return 0;
+        const auto *Ref = dyn_cast<DeclRefExpr>(Call->getArg(0)->IgnoreParenImpCasts());
+        const auto *Mode = dyn_cast<IntegerLiteral>(Call->getArg(1)->IgnoreParens());
+        return Ref && Ref->getDecl() == Pointer && Mode && Mode->getValue().getActiveBits() <= 1
+                   ? 1u << Mode->getValue().getZExtValue() : 0;
+    }
+
+    static bool isScalarWordBoundConsumer(const CallExpr *Call, const ParmVarDecl *Pointer) {
+        const auto *Callee = Call->getDirectCallee();
+        const auto *Def = Callee ? Callee->getDefinition() : nullptr;
+        if (!Def || !Def->isInlineSpecified() || !Def->hasAttr<AlwaysInlineAttr>() ||
+            Def->isVariadic() || !Def->getReturnType()->isIntegerType() ||
+            Def->getNumParams() != 3 || Call->getNumArgs() != 3)
+            return false;
+        if (!std::all_of(Def->param_begin(), Def->param_end(), [](const ParmVarDecl *Param) {
+                return !Param->hasAttrs() && Param->getType()->isIntegerType() &&
+                       !Param->getType().isVolatileQualified();
+            }))
+            return false;
+        const auto *Whole = dyn_cast<CallExpr>(Call->getArg(1)->IgnoreParenImpCasts());
+        const auto *Member = dyn_cast<CallExpr>(Call->getArg(2)->IgnoreParenImpCasts());
+        // The helper sees scalar sizes only, not the queried pointer.
+        // Leave the actual call (including all of its effects) in the body.
+        return wordBoundQueryBit(Whole, Pointer) == 1u &&
+               wordBoundQueryBit(Member, Pointer) == 2u;
+    }
+
+    static bool isUnrelatedKernelExport(const FileScopeAsmDecl *D, StringRef Helper) {
+        SmallVector<StringRef, 8> Fields;
+        D->getAsmString()->getString().split(Fields, ';');
+        if (Fields.size() != 7)
+            return false;
+        for (auto &Field : Fields)
+            Field = Field.trim();
+        if (Fields[0] != R"(.section ".export_symbol","a")" ||
+            Fields[4] != ".balign 8" || Fields[6] != ".previous")
+            return false;
+
+        const auto Alpha = [](char C) {
+            return (C >= 'A' && C <= 'Z') || (C >= 'a' && C <= 'z') || C == '_';
+        };
+        const auto Word = [Alpha](char C) { return Alpha(C) || (C >= '0' && C <= '9'); };
+        StringRef Label = Fields[1];
+        if (!Label.consume_back(":") || Label == Helper ||
+            !Label.consume_front("__export_symbol_") || Label.empty() ||
+            !Alpha(Label.front()) || !std::all_of(Label.begin(), Label.end(), Word))
+            return false;
+        if (!Fields[5].consume_front(".quad ") || Fields[5].trim() != Label || Label == Helper)
+            return false;
+
+        const auto ConsumeWordString = [Word](StringRef &Text) {
+            Text = Text.ltrim();
+            if (!Text.consume_front("\""))
+                return false;
+            const size_t Quote = Text.find('"');
+            if (Quote == StringRef::npos ||
+                !std::all_of(Text.begin(), Text.begin() + Quote, Word))
+                return false;
+            Text = Text.drop_front(Quote + 1);
+            return true;
+        };
+        StringRef License = Fields[2];
+        if (!License.consume_front(".asciz ") || !ConsumeWordString(License) || !License.trim().empty())
+            return false;
+        StringRef Namespace = Fields[3];
+        if (!Namespace.consume_front(".ascii ") || !Namespace.consume_back(R"x("\0")x"))
+            return false;
+        while (!Namespace.trim().empty())
+            if (!ConsumeWordString(Namespace))
+                return false;
+        // The only relocation and label are the matching export for a
+        // different symbol. Keep this metadata in normal assembly lowering.
+        return true;
+    }
+
+    // Unlike the tied-value check (which proves an identity), this proves
+    // only that GNU asm cannot textually bind this private C symbol. The
+    // typed-reference walk below still audits every operand, and lowering
+    // must keep the original instructions, memory effects and constraints.
+    bool isAsmUnrelatedToPrivateWordHelper(const AsmStmt *S, StringRef Helper) const {
+        const auto *Asm = dyn_cast<GCCAsmStmt>(S);
+        if (!Asm || Asm->getNumLabels() || !isOptimizedKernelArrayProfile())
+            return false;
+        StringRef Template = Asm->getAsmString()->getString().trim();
+        if (Template.empty())
+            return true;
+        if (Template == "call preempt_schedule_thunk")
+            return Helper != "preempt_schedule_thunk";
+        if (Template.starts_with("# ALT: oldinstr\n")) {
+            for (const StringRef Width : {StringRef("32"), StringRef("64")}) {
+                const std::string Fallback = (Twine("__sw_hweight") + Width).str();
+                StringRef Rest = Template;
+                if (Helper == Fallback || !Rest.consume_front("# ALT: oldinstr\n771:\n\tcall ") ||
+                    !Rest.consume_front(Fallback) ||
+                    !Rest.consume_front(R"alt(
+772:
+# ALT: padding
+.skip -(((775f-774f)-(772b-771b)) > 0) * ((775f-774f)-(772b-771b)),0x90
+773:
+.pushsection .altinstructions, "aM", @progbits, 14
+ .long 771b - .
+ .long 774f - .
+ .4byte ( 4*32+23)
+ .byte 773b-771b
+ .byte 775f-774f
+.popsection
+.pushsection .altinstr_replacement, "ax"
+912: .pushsection .discard.annotate_data, "M", @progbits, 8; .long 912b - ., 1; .popsection
+# ALT: replacement
+774:
+	popcnt)alt"))
+                    continue;
+                if (Rest.consume_front(Width == "32" ? "l" : "q") &&
+                    Rest == " %[val], %[cnt]\n775:\n.popsection" &&
+                    Asm->getNamedOperand("val") == 2 && Asm->getNamedOperand("cnt") == 0)
+                    return true;
+            }
+            return false;
+        }
+        Template.consume_front("# __raw_save_flags\n");
+        SmallVector<StringRef, 3> Instructions;
+        Template.split(Instructions, ';', /*MaxSplit=*/-1, /*KeepEmpty=*/true);
+        const auto Digit = [](char C) { return C >= '0' && C <= '9'; };
+        const auto Identifier = [Digit](char C) {
+            return Digit(C) || (C >= 'a' && C <= 'z') || (C >= 'A' && C <= 'Z') || C == '_';
+        };
+        const auto Delimiter = [](char C) {
+            return C == ' ' || C == '\t' || C == ',' || C == '(' || C == ')' || C == ':';
+        };
+        for (auto Line : Instructions) {
+            Line = Line.trim(" \t");
+            if (Line.consume_front("lock "))
+                Line = Line.ltrim(" \t");
+            const auto Op = Line.take_until([](char C) { return C == ' ' || C == '\t'; });
+            if (Op != "pushf" && Op != "pop" && Op != "cli" && Op != "sti" && Op != "ud2" &&
+                Op != "lea" && Op != "leaq" && Op != "tzcnt" && Op != "bsr") {
+                if (Op.empty() || !StringRef("bwlq").contains(Op.back()))
+                    return false;
+                const auto Stem = Op.drop_back();
+                if (Stem != "add" && Stem != "adc" && Stem != "and" && Stem != "bsf" &&
+                    Stem != "bsr" && Stem != "bswap" && Stem != "bt" && Stem != "btc" &&
+                    Stem != "btr" && Stem != "bts" && Stem != "cmpxchg" && Stem != "dec" &&
+                    Stem != "div" && Stem != "inc" && Stem != "mov" && Stem != "mul" &&
+                    Stem != "or" && Stem != "test" && Stem != "xadd")
+                    return false;
+            }
+            Line = Line.drop_front(Op.size());
+            while (!Line.empty()) {
+                if (Delimiter(Line.front())) {
+                    Line = Line.drop_front();
+                    continue;
+                }
+                if (Line.consume_front("%%")) {
+                    if (!Line.consume_front("rip") && !Line.consume_front("gs"))
+                        return false;
+                } else if (Line.consume_front("%")) {
+                    if (!Line.empty() && StringRef("abcqw").contains(Line.front()))
+                        Line = Line.drop_front();
+                    if (Line.consume_front("[")) {
+                        const auto Name = Line.take_until([](char C) { return C == ']'; });
+                        if (Name.empty() || !std::all_of(Name.begin(), Name.end(), Identifier))
+                            return false;
+                        const int Operand = Asm->getNamedOperand(Name);
+                        if (Operand < 0 || static_cast<unsigned>(Operand) >=
+                                             Asm->getNumOutputs() + Asm->getNumInputs())
+                            return false;
+                        Line = Line.drop_front(Name.size());
+                        if (!Line.consume_front("]"))
+                            return false;
+                    } else {
+                        const auto Digits = Line.take_while(Digit);
+                        unsigned Operand = 0;
+                        if (Digits.empty() || Digits.getAsInteger(10, Operand) ||
+                            Operand >= Asm->getNumOutputs() + Asm->getNumInputs())
+                            return false;
+                        Line = Line.drop_front(Digits.size());
+                    }
+                } else if (Line.consume_front("$")) {
+                    Line.consume_front("-");
+                    const auto Digits = Line.take_while(Digit);
+                    if (Digits.empty())
+                        return false;
+                    Line = Line.drop_front(Digits.size());
+                } else {
+                    return false;
+                }
+                // Placeholders, constants and registers must be complete
+                // tokens: an adjacent literal or another operand could
+                // construct a symbol absent from either individual token.
+                if (!Line.empty() && !Delimiter(Line.front()))
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    const ParmVarDecl *inferPrivateInlineBound(const FunctionDecl *Fn) {
+        const auto &Target = Context->getTargetInfo().getTriple();
+        const auto &Lang = Context->getLangOpts();
+        if (!Fn || instrumentedSource || Lang.CPlusPlus || Lang.ObjC ||
+            !Lang.Optimize || (!Lang.Freestanding && !isOptimizedKernelArrayProfile()) ||
+            !Target.isOSLinux() ||
+            Target.getArch() != llvm::Triple::x86_64 ||
+            Context->getTypeSize(Context->getSizeType()) != 64 ||
+            Fn->getStorageClass() != SC_Static || !Fn->isInlineSpecified() ||
+            !Fn->hasAttr<AlwaysInlineAttr>() || Fn->isVariadic() ||
+            Fn->getPreviousDecl() || Fn->getMostRecentDecl() != Fn)
+            return nullptr;
+
+        if (auto It = provedInlineBoundParams.find(Fn); It != provedInlineBoundParams.end())
+            return It->second;
+        provedInlineBoundParams[Fn] = nullptr;
+        const auto *Body = dyn_cast_or_null<CompoundStmt>(Fn->getBody());
+        if (!Body || Body->size() < 2)
+            return nullptr; // The query-only path keeps the original signature.
+
+        const ParmVarDecl *Pointer = nullptr;
+        bool Word = false;
+        for (auto *Param : Fn->parameters()) {
+            QualType Type = Param->getType();
+            if (Param->hasAttrs() || Type.isVolatileQualified())
+                return nullptr;
+            bool IsWord = isPrivateInlineWordPointer(Type);
+            bool Char = Lang.Freestanding && Type.isConstQualified() && Type->isPointerType() &&
+                        Type.getAddressSpace() == LangAS::Default &&
+                        Type->getPointeeType().getAddressSpace() == LangAS::Default &&
+                        Type->getPointeeType()->isCharType();
+            if (IsWord || Char) {
+                if (Pointer)
+                    return nullptr;
+                Pointer = Param;
+                Word = IsWord;
+            }
+        }
+        if (!Pointer || std::any_of(Fn->attr_begin(), Fn->attr_end(), [Word](const Attr *A) {
+                return !isa<AlwaysInlineAttr>(A) &&
+                       !(Word && isa<GNUInlineAttr, UnusedAttr, NoInstrumentFunctionAttr>(A));
+            }))
+            return nullptr;
+        if (Word && std::any_of(Fn->param_begin(), Fn->param_end(), [Pointer](const ParmVarDecl *P) {
+                return P != Pointer && !P->getType()->isIntegerType();
+            }))
+            return nullptr;
+
+        // A word helper can preserve both direct queries in its original
+        // body. At proven call sites Clang's unannotated parameter loses the
+        // source member boundary: both queries see the enclosing extent. Do
+        // not treat this like an explicit pass_dynamic_object_size(1) ABI.
+        struct BodyAudit : RecursiveASTVisitor<BodyAudit> {
+            TranslateASTVisitor &Exporter;
+            const ParmVarDecl *Pointer;
+            bool Word;
+            unsigned PointerUses = 0;
+            unsigned Queries = 0;
+            BodyAudit(TranslateASTVisitor &Exporter, const ParmVarDecl *Pointer, bool Word)
+                : Exporter(Exporter), Pointer(Pointer), Word(Word) {}
+            bool VisitDeclRefExpr(DeclRefExpr *Ref) {
+                if (Ref->getDecl() != Pointer)
+                    return true;
+                ++PointerUses;
+                return !Word || Exporter.isOpaqueCursorUse(Ref);
+            }
+            bool VisitCallExpr(CallExpr *Call) {
+                const auto ID = Call->getBuiltinCallee();
+                if (Word && (ID == Builtin::BI__builtin_constant_p ||
+                             ID == Builtin::BI__builtin_memset ||
+                             Exporter.isScalarWordBoundConsumer(Call, Pointer)))
+                    return true;
+                const unsigned Bit = Exporter.wordBoundQueryBit(Call, Pointer);
+                if (!Bit || (!Word && Bit != 1u))
+                    return false;
+                if (Queries & Bit)
+                    return false;
+                Queries |= Bit;
+                return true;
+            }
+            bool VisitAsmStmt(AsmStmt *) { return false; }
+            bool VisitAddrLabelExpr(AddrLabelExpr *) { return false; }
+        } CheckBody(*this, Pointer, Word);
+        if (!CheckBody.TraverseStmt(const_cast<CompoundStmt *>(Body)) ||
+            CheckBody.Queries != (Word ? 3u : 1u) || (!Word && CheckBody.PointerUses != 1))
+            return nullptr;
+
+        // A private Rust-only parameter still requires direct C calls.
+        // For the word helper only, admit the exact unrelated kernel export
+        // or a syntactically isolated instruction sequence, or assembly
+        // inside a provably dormant inline call chain. Unknown textual
+        // references and aliases still prohibit a signature change.
+        struct CallAudit : RecursiveASTVisitor<CallAudit> {
+            TranslateASTVisitor &Exporter;
+            ASTContext &Context;
+            const FunctionDecl *Fn;
+            bool Word;
+            bool Found = false;
+            CallAudit(TranslateASTVisitor &Exporter, ASTContext &Context, const FunctionDecl *Fn, bool Word)
+                : Exporter(Exporter), Context(Context), Fn(Fn), Word(Word) {}
+            bool VisitDecl(Decl *D) {
+                if (D->hasAttr<AliasAttr>() || D->hasAttr<IFuncAttr>() ||
+                    D->hasAttr<WeakRefAttr>())
+                    return false;
+                if (const auto *Label = D->getAttr<AsmLabelAttr>()) {
+                    const auto Name = Label->getLabel();
+                    // A C operand can materialize an assembler name. Do
+                    // not allow it to name this helper or inject asm text.
+                    return Name != Fn->getName() && !Name.empty() &&
+                           std::all_of(Name.begin(), Name.end(), [](char Ch) {
+                               return (Ch >= 'a' && Ch <= 'z') || (Ch >= 'A' && Ch <= 'Z') ||
+                                      (Ch >= '0' && Ch <= '9') || Ch == '_';
+                           });
+                }
+                return true;
+            }
+            bool VisitFileScopeAsmDecl(FileScopeAsmDecl *D) {
+                return Word && Exporter.isUnrelatedKernelExport(D, Fn->getName());
+            }
+            bool VisitAsmStmt(AsmStmt *S) {
+                return Word && (Exporter.isTiedLocalIntegerIdentity(S) ||
+                                Exporter.isAsmUnrelatedToPrivateWordHelper(S, Fn->getName()) ||
+                                Exporter.isDormantInlineAssembly(S));
+            }
+            bool VisitDeclRefExpr(DeclRefExpr *Ref) {
+                if (Ref->getDecl() != Fn)
+                    return true;
+                const Expr *Use = Ref;
+                while (true) {
+                    const auto Parents = Context.getParents(*Use);
+                    if (Parents.size() != 1)
+                        return false;
+                    if (const auto *Paren = Parents[0].get<ParenExpr>()) {
+                        Use = Paren;
+                        continue;
+                    }
+                    if (const auto *Cast = Parents[0].get<ImplicitCastExpr>()) {
+                        if (Cast->getCastKind() != CK_FunctionToPointerDecay)
+                            return false;
+                        Use = Cast;
+                        continue;
+                    }
+                    auto *Call = Parents[0].get<CallExpr>();
+                    if (!Call || Call->getDirectCallee() != Fn ||
+                        Call->getCallee()->IgnoreParenImpCasts() != Ref)
+                        return false;
+                    Found = true;
+                    return true;
+                }
+            }
+        } CheckCalls(*this, *Context, Fn, Word);
+        if (!CheckCalls.TraverseDecl(Context->getTranslationUnitDecl()) || !CheckCalls.Found)
+            return nullptr;
+
+        provedInlineBoundParams[Fn] = Pointer;
+        return Pointer;
+    }
+
+    // A forwarding step must consist solely of returning another call.
+    // The caller of this helper separately proves each forwarded argument.
+    CallExpr *inlineObjectSizeForwardingStep(CallExpr *CE, FunctionDecl *&Def) {
+        if (CE->getNumArgs() == 0 || !CE->getType()->isUnsignedIntegerType())
+            return nullptr;
+
+        auto *Callee = CE->getDirectCallee();
+        Def = Callee ? Callee->getDefinition() : nullptr;
+        if (!Def || Def->getStorageClass() != SC_Static || !Def->isInlineSpecified() ||
+            !Def->hasAttr<AlwaysInlineAttr>() || Def->isVariadic() ||
+            Def->getNumParams() != CE->getNumArgs() ||
+            std::any_of(Def->attr_begin(), Def->attr_end(), [](const Attr *Attr) {
+                return !isa<AlwaysInlineAttr>(Attr);
+            }))
+            return nullptr;
+        for (auto *Param : Def->parameters()) {
+            if (Param->hasAttrs() || Param->getType().isVolatileQualified())
+                return nullptr;
+        }
+
+        auto *Body = dyn_cast_or_null<CompoundStmt>(Def->getBody());
+        if (!Body || Body->size() != 1)
+            return nullptr;
+        auto *Ret = dyn_cast<ReturnStmt>(*Body->body_begin());
+        if (!Ret || !Ret->getRetValue())
+            return nullptr;
+        auto *Query = dyn_cast<CallExpr>(Ret->getRetValue()->IgnoreParens());
+        return Query && Query->getNumArgs() != 0 &&
+                       Context->hasSameType(Query->getType(), CE->getType())
+                   ? Query : nullptr;
+    }
+
+    std::optional<unsigned> forwardedArgument(const FunctionDecl *Def, const Expr *Arg) {
+        if (Arg->isValueDependent() || Arg->HasSideEffects(*Context))
+            return std::nullopt;
+        const auto *Ref = dyn_cast<DeclRefExpr>(Arg->IgnoreParenImpCasts());
+        if (!Ref)
+            return std::nullopt;
+        for (unsigned I = 0; I < Def->getNumParams(); ++I) {
+            if (Ref->getDecl() == Def->getParamDecl(I))
+                return I;
+        }
+        return std::nullopt;
+    }
+
+    // Follow only private always-inlined forwarding calls, then require a
+    // mode-zero query. Keeping a bounded walk makes recursion and expensive
+    // deep chains fail closed, without altering unrelated calls.
+    CallExpr *inlineWholeObjectSizeQuery(CallExpr *CE, Expr *&Pointer) {
+        const auto &Target = Context->getTargetInfo().getTriple();
+        const auto &Lang = Context->getLangOpts();
+        constexpr unsigned Limit = 8;
+        if (instrumentedSource || Lang.CPlusPlus || !Lang.Optimize || !Lang.Freestanding ||
+            !Target.isOSLinux() || Target.getArch() != llvm::Triple::x86_64 ||
+            CE->getNumArgs() == 0 || CE->getNumArgs() > Limit)
+            return nullptr;
+
+        // C evaluates every outer argument, including parameters the
+        // wrapper ignores. Never remove an observable evaluation.
+        SmallVector<Expr *, Limit> Actuals;
+        for (auto *Arg : CE->arguments()) {
+            if (Arg->isValueDependent() || Arg->HasSideEffects(*Context))
+                return nullptr;
+            Actuals.push_back(Arg);
+        }
+
+        auto *Call = CE;
+        for (unsigned Step = 0; Step < Limit; ++Step) {
+            FunctionDecl *Def = nullptr;
+            auto *Query = inlineObjectSizeForwardingStep(Call, Def);
+            if (!Query || Query->getNumArgs() > Limit)
+                return nullptr;
+            if (Query->getBuiltinCallee() == Builtin::BI__builtin_dynamic_object_size) {
+                if (Query->getNumArgs() != 2)
+                    return nullptr;
+                auto *Mode = dyn_cast<IntegerLiteral>(Query->getArg(1)->IgnoreParens());
+                auto Slot = forwardedArgument(Def, Query->getArg(0));
+                if (!Mode || !Mode->getValue().isZero() || !Slot)
+                    return nullptr;
+                QualType ParamType = Def->getParamDecl(*Slot)->getType();
+                if (!ParamType->isPointerType() || !ParamType->getPointeeType()->isCharType())
+                    return nullptr;
+                Pointer = Actuals[*Slot];
+                return Query;
+            }
+            SmallVector<Expr *, Limit> Forwarded;
+            for (auto *Arg : Query->arguments()) {
+                auto Slot = forwardedArgument(Def, Arg);
+                if (!Slot)
+                    return nullptr;
+                // Keep the original value and representation of each
+                // forwarded slot; do not model implicit numeric conversions
+                // or pointer casts between distinct pointee types.
+                if (!Context->hasSameType(Arg->getType().getUnqualifiedType(),
+                                          Def->getParamDecl(*Slot)->getType().getUnqualifiedType()))
+                    return nullptr;
+                Forwarded.push_back(Actuals[*Slot]);
+            }
+            Actuals = std::move(Forwarded);
+            Call = Query;
+        }
+        return nullptr;
+    }
+#endif
+
+    // Recognize a narrow optimized-C case of __builtin_constant_p. Clang
+    // sees the immutable automatic value during optimization, while its AST
+    // still represents a runtime variable reference. Never evaluate the
+    // original argument to answer the query.
+    bool constantPOfInitializedLocalComparison(CallExpr *CE) {
+        const auto &Target = Context->getTargetInfo().getTriple();
+        if (Context->getLangOpts().CPlusPlus || !Context->getLangOpts().Optimize ||
+            !Target.isOSLinux() || Target.getArch() != llvm::Triple::x86_64 ||
+            CE->getNumArgs() != 1)
+            return false;
+
+        const auto *Compare = dyn_cast<BinaryOperator>(CE->getArg(0)->IgnoreParens());
+        if (!Compare || !Compare->isComparisonOp() || Compare->HasSideEffects(*Context))
+            return false;
+
+        auto localOf = [](const Expr *Operand) -> const VarDecl * {
+            Operand = Operand->IgnoreParens();
+            while (const auto *Cast = dyn_cast<CastExpr>(Operand)) {
+                if (Cast->getCastKind() != CK_LValueToRValue &&
+                    Cast->getCastKind() != CK_NoOp && Cast->getCastKind() != CK_IntegralCast)
+                    return nullptr;
+                if (!Cast->getType()->isIntegerType() ||
+                    !Cast->getSubExpr()->getType()->isIntegerType())
+                    return nullptr;
+                Operand = Cast->getSubExpr()->IgnoreParens();
+            }
+            const auto *Ref = dyn_cast<DeclRefExpr>(Operand);
+            return Ref ? dyn_cast<VarDecl>(Ref->getDecl()) : nullptr;
+        };
+
+        const auto *Var = localOf(Compare->getLHS());
+        const Expr *Other = Compare->getRHS();
+        if (!Var) {
+            Var = localOf(Other);
+            Other = Compare->getLHS();
+        }
+        if (!Var || !Var->isLocalVarDecl() || !Var->hasLocalStorage() ||
+            Var->hasAttrs() || Var->getType().isVolatileQualified() ||
+            !Var->getType()->isIntegerType() || !Var->hasInit() ||
+            !isa<IntegerLiteral>(Var->getInit()->IgnoreParenImpCasts()) ||
+            !Other->getType()->isIntegerType() || !getIntegerConstantExpr(*Other, *Context))
+            return false;
+
+        const auto Decls = Context->getParents(*Var);
+        const auto *Decl = Decls.size() == 1 ? Decls[0].get<DeclStmt>() : nullptr;
+        if (!Decl || !Decl->isSingleDecl())
+            return false;
+        const auto Scopes = Context->getParents(*Decl);
+        const auto *Scope = Scopes.size() == 1 ? Scopes[0].get<CompoundStmt>() : nullptr;
+        if (!Scope)
+            return false;
+
+        // Only a later child of the same block can use this proof. In
+        // particular it cannot be used by the variable's own initializer.
+        const Stmt *Site = CE;
+        while (true) {
+            const auto Parents = Context->getParents(*Site);
+            if (Parents.size() != 1)
+                return false;
+            const auto *Parent = Parents[0].get<Stmt>();
+            if (!Parent)
+                return false;
+            if (Parent == Scope)
+                break;
+            Site = Parent;
+        }
+        bool SawDecl = false;
+        bool Later = false;
+        for (const auto *Statement : Scope->body()) {
+            if (Statement == Site) {
+                Later = SawDecl;
+                break;
+            }
+            SawDecl |= Statement == Decl;
+        }
+        if (!Later)
+            return false;
+
+        struct ReadAudit : RecursiveASTVisitor<ReadAudit> {
+            ASTContext &Context;
+            const VarDecl *Var;
+            ReadAudit(ASTContext &Context, const VarDecl *Var)
+                : Context(Context), Var(Var) {}
+            // A label or case can allow entry below the initialization.
+            bool VisitLabelStmt(LabelStmt *) { return false; }
+            bool VisitSwitchCase(SwitchCase *) { return false; }
+            bool VisitGCCAsmStmt(GCCAsmStmt *) { return false; }
+
+            bool VisitDeclRefExpr(DeclRefExpr *Ref) {
+                if (Ref->getDecl() != Var)
+                    return true;
+                const Stmt *Use = Ref;
+                while (true) {
+                    const auto Parents = Context.getParents(*Use);
+                    if (Parents.size() != 1)
+                        return false;
+                    const auto &Parent = Parents[0];
+                    if (const auto *Paren = Parent.get<ParenExpr>()) {
+                        Use = Paren;
+                        continue;
+                    }
+                    if (const auto *Cast = Parent.get<ImplicitCastExpr>())
+                        return Cast->getCastKind() == CK_LValueToRValue;
+                    if (Parent.get<UnaryExprOrTypeTraitExpr>() || Parent.get<TypeOfExprType>())
+                        return true; // scalar sizeof/alignof/typeof is unevaluated
+                    if (const auto *Type = Parent.get<TypeLoc>())
+                        return static_cast<bool>(Type->getAs<TypeOfExprTypeLoc>());
+                    return false; // assignment, address-taking, or an unproven use
+                }
+            }
+        };
+        ReadAudit Audit(*Context, Var);
+        return Audit.TraverseStmt(const_cast<CompoundStmt *>(Scope));
+    }
+
     bool VisitCallExpr(CallExpr *CE) {
+        if (CE->getBuiltinCallee() == Builtin::BI__builtin_constant_p &&
+            constantPOfInitializedLocalComparison(CE)) {
+            encode_entry(CE, TagIntegerLiteral, {}, [](CborEncoder *array) {
+                cbor_encode_uint(array, 1);
+                cbor_encode_uint(array, 10);
+            });
+            return true;
+        }
+#if CLANG_VERSION_MAJOR >= 19
+        Expr *InlineQueryPointer = nullptr;
+        if (auto *Query = inlineWholeObjectSizeQuery(CE, InlineQueryPointer)) {
+            auto *Pointer = InlineQueryPointer;
+            uint64_t Bound = 0;
+            if (Pointer->tryEvaluateObjectSize(Bound, *Context, 0)) {
+                encode_entry(CE, TagIntegerLiteral, {}, [Bound](CborEncoder *array) {
+                    cbor_encode_uint(array, Bound);
+                    cbor_encode_uint(array, 10);
+                });
+                return true;
+            }
+            uint64_t Length = 0;
+            uint64_t Stride = 0;
+            if (const auto *Index = dynamicArrayIndex(Pointer, Length, Stride)) {
+                // Use the builtin's own callee and mode, but the outer
+                // pointer. No live reference to the wrapper is introduced.
+                TraverseStmt(Query->getCallee());
+                TraverseStmt(Query->getArg(1));
+                std::vector<void *> children = {
+                    Query->getCallee(), Pointer, Query->getArg(1),
+                };
+                encode_entry(CE, TagCallExpr, children, [Length, Stride, Index](CborEncoder *array) {
+                    cbor_encode_uint(array, 0);
+                    cbor_encode_uint(array, 0);
+                    CborEncoder recipe;
+                    cbor_encoder_create_array(array, &recipe, 3);
+                    cbor_encode_uint(&recipe, Length);
+                    cbor_encode_uint(&recipe, Stride);
+                    cbor_encode_uint(&recipe, uintptr_t(Index));
+                    cbor_encoder_close_container(array, &recipe);
+                });
+                return true;
+            }
+        }
+        // Fold a dynamic object-size query only if Clang proves the bound
+        // for its C object (including the selected subobject mode). Do not
+        // substitute unknown for a runtime bound or discard side effects.
+        if (CE->getBuiltinCallee() == Builtin::BI__builtin_dynamic_object_size &&
+            CE->getNumArgs() == 2 && CE->getType()->isUnsignedIntegerType()) {
+            auto *Pointer = CE->getArg(0);
+            auto *Mode = CE->getArg(1);
+            APSInt ModeValue;
+            if (!Mode->isValueDependent() && !Mode->HasSideEffects(*Context) &&
+                evaluateConstantInt(Mode, ModeValue) && !ModeValue.isNegative() &&
+                ModeValue.getActiveBits() <= 2) {
+                unsigned Value = ModeValue.getZExtValue();
+                if (auto Choice = conditionalArrayBounds(Pointer, Value)) {
+                    std::vector<void *> Children = {CE->getCallee(), Pointer, Mode};
+                    encode_entry(CE, TagCallExpr, Children, [Choice, Value](CborEncoder *Array) {
+                        cbor_encode_uint(Array, 0);
+                        cbor_encode_uint(Array, Value);
+                        Choice->encode(Array);
+                    });
+                    return true;
+                }
+            }
+            APSInt Result;
+            uint64_t Bound = 0;
+            if (!Pointer->isValueDependent() && !Mode->isValueDependent() &&
+                !Pointer->HasSideEffects(*Context) &&
+                !Mode->HasSideEffects(*Context) &&
+                evaluateConstantInt(Mode, ModeValue) && !ModeValue.isNegative() &&
+                ModeValue.getActiveBits() <= 2 &&
+                Pointer->tryEvaluateObjectSize(Bound, *Context,
+                                              ModeValue.getZExtValue()) &&
+                evaluateConstantInt(CE, Result) && !Result.isNegative() &&
+                Result.getActiveBits() <= 64 && Result.getZExtValue() == Bound) {
+                encode_entry(CE, TagIntegerLiteral, {}, [Bound](CborEncoder *array) {
+                    cbor_encode_uint(array, Bound);
+                    cbor_encode_uint(array, 10);
+                });
+                return true;
+            }
+            if (!Mode->isValueDependent() && !Mode->HasSideEffects(*Context) &&
+                evaluateConstantInt(Mode, ModeValue) && !ModeValue.isNegative() &&
+                ModeValue.getActiveBits() <= 2 &&
+                isNativeOpaqueWordCursor(CE, Pointer, ModeValue.getZExtValue())) {
+                // The native unknown result is justified by the cursor proof,
+                // not substituted for a failed fixed or runtime bound proof.
+                encode_entry(CE, TagIntegerLiteral, {}, [](CborEncoder *array) {
+                    cbor_encode_uint(array, UINT64_MAX);
+                    cbor_encode_uint(array, 10);
+                });
+                return true;
+            }
+        }
+#endif
         std::vector<void *> childIds = {CE->getCallee()};
         for (auto x : CE->arguments()) {
             childIds.push_back(x);
         }
+#if CLANG_VERSION_MAJOR >= 19
+        struct ObjectSizeArg {
+            unsigned index;
+            unsigned mode;
+            std::optional<uint64_t> bound;
+            const Expr *arrayIndex;
+            uint64_t arrayLength;
+            uint64_t arrayStride;
+            std::optional<ConditionalArrayBounds> choice;
+        };
+        std::vector<ObjectSizeArg> objectSizeArgs;
+        // A direct builtin can use the same narrow runtime recipe as a
+        // hidden object-size argument. Preserve its evaluated scalar index,
+        // not an evaluation of the pointer expression itself.
+        if (CE->getBuiltinCallee() == Builtin::BI__builtin_dynamic_object_size &&
+            CE->getNumArgs() == 2 && CE->getType()->isUnsignedIntegerType()) {
+            auto *Pointer = CE->getArg(0);
+            auto *Mode = CE->getArg(1);
+            APSInt Value;
+            uint64_t Length = 0, Stride = 0;
+            if (!Pointer->isValueDependent() && !Pointer->HasSideEffects(*Context) &&
+                !Mode->isValueDependent() && !Mode->HasSideEffects(*Context) &&
+                evaluateConstantInt(Mode, Value) && !Value.isNegative() &&
+                Value.getActiveBits() <= 2 &&
+                supportsProvedDynamicArrayMode(Value.getZExtValue())) {
+                if (const auto *Index = dynamicArrayIndex(Pointer, Length, Stride))
+                    objectSizeArgs.push_back({0, static_cast<unsigned>(Value.getZExtValue()),
+                                              std::nullopt, Index, Length, Stride, std::nullopt});
+            }
+        }
+        if (const auto *Callee = CE->getDirectCallee()) {
+            const auto *InferredParam = inferPrivateInlineBound(Callee);
+            for (unsigned i = 0; i < CE->getNumArgs() && i < Callee->getNumParams(); ++i) {
+                const auto *Param = Callee->getParamDecl(i);
+                const auto *Attr = Param->getAttr<PassObjectSizeAttr>();
+                const bool Inferred = Param == InferredParam;
+                if ((!Attr || !Attr->isDynamic()) && !Inferred)
+                    continue;
+                unsigned mode = Inferred ? 0 : Attr->getType();
+                std::optional<uint64_t> bound;
+                uint64_t value = 0;
+                auto *Arg = CE->getArg(i);
+                // Re-reading a selector or index is valid only when no
+                // argument can change it during the original evaluation.
+                const bool StableArgs = std::all_of(
+                    CE->arg_begin(), CE->arg_end(), [this](const Expr *Other) {
+                        return !Other->isValueDependent() && !Other->HasSideEffects(*Context);
+                    });
+                const bool PrivateWord = Inferred && isPrivateInlineWordPointer(Param->getType());
+                auto Choice = StableArgs && !PrivateWord ? conditionalArrayBounds(Arg, mode)
+                                                         : std::nullopt;
+                if (!Choice && mode <= 3 && (!Inferred || StableArgs) &&
+                    (!PrivateWord || isPrivateInlineWordActual(Arg)) &&
+                    !Arg->isValueDependent() && !Arg->HasSideEffects(*Context) &&
+                    Arg->tryEvaluateObjectSize(value, *Context, mode) &&
+                    (!Inferred || value != UINT64_MAX))
+                    bound = value;
+                if (!bound && PrivateWord && StableArgs && isGuardedOpaqueInlineWordActual(CE, Arg))
+                    bound = UINT64_MAX;
+                uint64_t arrayLength = 0, arrayStride = 0;
+                const Expr *arrayIndex = nullptr;
+                if (!Choice && !bound && !PrivateWord && supportsProvedDynamicArrayMode(mode) && StableArgs)
+                    arrayIndex = dynamicArrayIndex(Arg, arrayLength, arrayStride);
+                // Annotated C ABI only: emit Clang's native unknown member
+                // size for a proved opaque entry, never for a failed proof.
+                if (!Choice && !bound && !arrayIndex && !Inferred &&
+                    isNativeOpaqueEntryMemberBound(CE, Arg, mode))
+                    bound = UINT64_MAX;
+                objectSizeArgs.push_back({i, mode, bound, arrayIndex, arrayLength, arrayStride,
+                                          Choice});
+            }
+        }
+        if (!objectSizeArgs.empty()) {
+            encode_entry(CE, TagCallExpr, childIds, [&objectSizeArgs](CborEncoder *array) {
+                for (const auto &ARG : objectSizeArgs) {
+                    cbor_encode_uint(array, ARG.index);
+                    cbor_encode_uint(array, ARG.mode);
+                    if (ARG.bound) {
+                        cbor_encode_uint(array, *ARG.bound);
+                    } else if (ARG.choice) {
+                        ARG.choice->encode(array);
+                    } else if (ARG.arrayIndex) {
+                        CborEncoder recipe;
+                        cbor_encoder_create_array(array, &recipe, 3);
+                        cbor_encode_uint(&recipe, ARG.arrayLength);
+                        cbor_encode_uint(&recipe, ARG.arrayStride);
+                        cbor_encode_uint(&recipe, uintptr_t(ARG.arrayIndex));
+                        cbor_encoder_close_container(array, &recipe);
+                    } else {
+                        cbor_encode_null(array);
+                    }
+                }
+            });
+            return true;
+        }
+#endif
         encode_entry(CE, TagCallExpr, childIds);
         return true;
     }
@@ -1956,6 +3615,19 @@ class TranslateASTVisitor final
         return true;
     }
 
+    bool VisitTypeTraitExpr(TypeTraitExpr *E) {
+        if (E->getTrait() != BTT_TypeCompatible || E->isValueDependent())
+            return true;
+
+        // Clang has already evaluated the GNU C type comparison. Emit its
+        // typed integer value without evaluating or translating its operands.
+        encode_entry(E, TagIntegerLiteral, {}, [E](CborEncoder *array) {
+            cbor_encode_uint(array, E->getValue());
+            cbor_encode_uint(array, 10);
+        });
+        return true;
+    }
+
     bool VisitChooseExpr(ChooseExpr *E) {
         auto children = E->children();
         std::vector<void *> childIds(std::begin(children), std::end(children));
@@ -2006,7 +3678,7 @@ class TranslateASTVisitor final
         // reference header-declared typedefs, so we would miss the fact that e.g. malloc is
         // declared to accept `size_t` in its stdlib.h declaration, while its implicit declaration
         // accepts the built-in `unsigned long`.
-        if (FD->isImplicit()) {
+        if (!body && FD->isImplicit()) {
             paramsFD = FD->getMostRecentDecl();
         }
 
@@ -2072,6 +3744,8 @@ class TranslateASTVisitor final
                         if (auto *aa = dyn_cast<AliasAttr>(attr)) {
                             cbor_encode_text_stringz(
                                 &attr_info, aa->getAliasee().str().c_str());
+                        } else if (auto *sa = dyn_cast<SectionAttr>(attr)) {
+                            cbor_encode_string(&attr_info, sa->getName().str());
                         } else if (auto *va = dyn_cast<VisibilityAttr>(attr)) {
                             const char *vis = VisibilityAttr::ConvertVisibilityTypeToStr(va->getVisibility());
                             cbor_encode_text_stringz(&attr_info, vis);
@@ -2114,9 +3788,16 @@ class TranslateASTVisitor final
 
         auto is_defn = false;
         auto def = VD;
-        // Focus on the definition for a particular canonical declaration
+        // An initialized definition wins over any tentative definition.
+        // In particular, a tentative array declaration can still be incomplete
+        // while the initialized definition carries the bound inferred by Clang.
         for (auto x : VD->redecls()) {
-            if (!x->hasExternalStorage() || x->getInit()) {
+            if (x->getInit()) {
+                is_defn = true;
+                def = x;
+                break;
+            }
+            if (!x->hasExternalStorage()) {
                 is_defn = true;
                 def = x;
             }
@@ -2135,7 +3816,12 @@ class TranslateASTVisitor final
         // Non static (externally visible) non definitions shouldn't receive an initializer,
         // otherwise get one
         if (!(is_externally_visible && !is_defn)) {
-            childIds.push_back((void *)VD->getAnyInitializer());
+            childIds.push_back((void *)def->getInit());
+        }
+        // Keep the callable referenced by GNU cleanup as a declaration edge.
+        // Clang only permits this attribute on local variables.
+        if (auto *cleanup = def->getAttr<CleanupAttr>()) {
+            childIds.push_back(cleanup->getFunctionDecl()->getCanonicalDecl());
         }
 
         // Use the type from the definition in case the extern was an incomplete
@@ -2144,9 +3830,16 @@ class TranslateASTVisitor final
 
         auto loc = is_defn ? def->getSourceRange() : VD->getSourceRange();
 
+        bool InferredInlineBound = false;
+#if CLANG_VERSION_MAJOR >= 19
+        if (auto *Param = dyn_cast<ParmVarDecl>(VD)) {
+            if (auto *Fn = dyn_cast<FunctionDecl>(Param->getDeclContext()))
+                InferredInlineBound = Param == inferPrivateInlineBound(Fn);
+        }
+#endif
         encode_entry(
             VD, TagVarDecl, loc, childIds, T,
-            [VD, is_defn, def, is_externally_visible](CborEncoder *array) {
+            [VD, is_defn, def, is_externally_visible, InferredInlineBound](CborEncoder *array) {
                 auto name = VD->getNameAsString();
                 cbor_encode_string(array, name);
 
@@ -2166,12 +3859,28 @@ class TranslateASTVisitor final
                 cbor_encoder_create_array(array, &attr_info,
                                           CborIndefiniteLength);
 
+                if (VD->isFileVarDecl() && VD->getStorageClass() == SC_Register) {
+                    if (auto *label = VD->getAttr<AsmLabelAttr>()) {
+                        cbor_encode_text_stringz(&attr_info, "c2rust_global_register");
+                        cbor_encode_string(&attr_info, label->getLabel().str());
+                    }
+                }
+
                 bool has_attrs = def ? def->hasAttrs() : VD->hasAttrs();
 
                 if (has_attrs) {
                     auto attrs = def ? def->getAttrs() : VD->getAttrs();
 
                     for (auto attr : def->attrs()) {
+#if CLANG_VERSION_MAJOR >= 19
+                        if (auto *size = dyn_cast<PassObjectSizeAttr>(attr);
+                            size && size->isDynamic()) {
+                            std::string name = "c2rust_pass_dynamic_object_size_" +
+                                               std::to_string(size->getType());
+                            cbor_encode_text_stringz(&attr_info, name.c_str());
+                            continue;
+                        }
+#endif
                         cbor_encode_text_stringz(&attr_info,
                                                  attr->getSpelling());
 
@@ -2184,6 +3893,9 @@ class TranslateASTVisitor final
                         }
                     }
                 }
+
+                if (InferredInlineBound)
+                    cbor_encode_text_stringz(&attr_info, "c2rust_private_inline_object_size");
 
                 cbor_encoder_close_container(array, &attr_info);
             });
@@ -2308,8 +4020,12 @@ class TranslateASTVisitor final
         auto t = D->getTypeForDecl();
 
         std::vector<void *> childIds;
-        for (auto x : D->enumerators()) {
-            childIds.push_back(x->getCanonicalDecl());
+        // Clang can expose the definition's enumerators even from a later
+        // forward declaration. Only the complete definition owns them.
+        if (D->isCompleteDefinition()) {
+            for (auto x : D->enumerators()) {
+                childIds.push_back(x->getCanonicalDecl());
+            }
         }
 
         auto underlying_type = D->getIntegerType();
@@ -2704,10 +4420,17 @@ class TranslateConsumer : public clang::ASTConsumer {
     Outputs *outputs;
     const std::string outfile;
     Preprocessor &PP;
+    const bool fileAsmAttSyntax;
+    const bool instrumentedSource;
+    const bool linkTimeOptimization;
 
   public:
-    explicit TranslateConsumer(Outputs *outputs, llvm::StringRef InFile, Preprocessor &PP)
-        : outputs(outputs), outfile(InFile.str()), PP(PP) {}
+    explicit TranslateConsumer(Outputs *outputs, llvm::StringRef InFile,
+                               Preprocessor &PP, bool fileAsmAttSyntax,
+                               bool instrumentedSource, bool linkTimeOptimization)
+        : outputs(outputs), outfile(InFile.str()), PP(PP),
+          fileAsmAttSyntax(fileAsmAttSyntax), instrumentedSource(instrumentedSource),
+          linkTimeOptimization(linkTimeOptimization) {}
 
     virtual void HandleTranslationUnit(clang::ASTContext &Context) {
 
@@ -2724,13 +4447,14 @@ class TranslateConsumer : public clang::ASTConsumer {
             cbor_encoder_init(&encoder, buffer, len, 0);
 
             CborEncoder outer;
-            cbor_encoder_create_array(&encoder, &outer, 6);
+            cbor_encoder_create_array(&encoder, &outer, 7);
 
             CborEncoder array;
 
             // 1. Encode all of the reachable AST nodes and types
             cbor_encoder_create_array(&outer, &array, CborIndefiniteLength);
-            TranslateASTVisitor visitor(&Context, &array, &sugared, PP);
+            TranslateASTVisitor visitor(&Context, &array, &sugared, PP,
+                                       fileAsmAttSyntax, instrumentedSource, linkTimeOptimization);
             auto translation_unit = Context.getTranslationUnitDecl();
             visitor.TraverseDecl(translation_unit);
             visitor.encodeMacros();
@@ -2830,6 +4554,9 @@ class TranslateConsumer : public clang::ASTConsumer {
             auto target = Context.getTargetInfo().getTriple().str();
             cbor_encode_string(&outer, target);
 
+            // Match Clang's non-inbounds C pointer GEP under -fwrapv.
+            cbor_encode_boolean(&outer, Context.getLangOpts().isSignedOverflowDefined());
+
             cbor_encoder_close_container(&encoder, &outer);
         };
 
@@ -2869,8 +4596,28 @@ class TranslateAction : public clang::ASTFrontendAction {
             return nullptr;
         }
 
+        const bool fileAsmAttSyntax = Compiler.getTarget().getTriple().isX86() &&
+            Compiler.getCodeGenOpts().getInlineAsmDialect() == CodeGenOptions::IAD_ATT;
+#if CLANG_VERSION_MAJOR >= 19
+        // Instrumentation can observe calls that are pure in the C AST,
+        // including always-inline wrappers. Do not elide them via a proof.
+        const auto &Options = Compiler.getCodeGenOpts();
+        const bool instrumentedSource =
+            Options.InstrumentFunctions || Options.InstrumentFunctionsAfterInlining ||
+            Options.InstrumentFunctionEntryBare || Options.InstrumentForProfiling ||
+            Options.XRayInstrumentFunctions || Options.PatchableFunctionEntryCount ||
+            Options.hasProfileInstr() || Options.CoverageMapping ||
+            Options.SanitizeCoverageType || Options.SanitizeCoverageTracePC ||
+            Options.SanitizeCoverageTracePCGuard || Options.SanitizeCoverageInline8bitCounters ||
+            Options.SanitizeCoverageInlineBoolFlag || !Compiler.getLangOpts().Sanitize.empty();
+        const bool linkTimeOptimization = Options.PrepareForLTO || Options.PrepareForThinLTO;
+#else
+        const bool instrumentedSource = false;
+        const bool linkTimeOptimization = false;
+#endif
         return std::unique_ptr<clang::ASTConsumer>(
-            new TranslateConsumer(outputs, InFile, Compiler.getPreprocessor()));
+            new TranslateConsumer(outputs, InFile, Compiler.getPreprocessor(),
+                                  fileAsmAttSyntax, instrumentedSource, linkTimeOptimization));
     }
 };
 
@@ -2884,14 +4631,14 @@ constexpr size_t size(const _Tp (&)[_Sz]) noexcept {
     return _Sz;
 }
 
-// We augment the command line arguments to ensure that comments are always
-// parsed and string literals are always treated as constant.
+// We augment the command line arguments to collect translation metadata.
+// Do not inject -Wwrite-strings: in C it changes the type of literal AST
+// nodes and can change whether the original compilation accepts a source.
 static std::vector<const char *> augment_argv(int argc, const char *argv[]) {
     const char *const extras[] = {
         "-extra-arg=-fno-builtin-strlen",  // builtin strlen wrongly returns
                                            // unsigned long despite declaration
         "-extra-arg=-fparse-all-comments", // always parse comments
-        "-extra-arg=-Wwrite-strings",      // string literals are constant
         "-extra-arg=-D_FORTIFY_SOURCE=0",  // we don't want to use checked
                                            // versions of libc. without this we
         // get calls to __builtin__memcpy_chk,
@@ -2980,7 +4727,8 @@ Outputs process(int argc, const char *argv[], int *result) {
         CommonOptionsParser::create(argc_, argv_.data(), MyToolCategory);
     if (auto err = parseResult.takeError()) {
         logAllUnhandledErrors(std::move(err), errs(), "[Parse Error] ");
-        assert(0 && "Failed to parse command line options");
+        *result = 1;
+        return {};
     }
     CommonOptionsParser& OptionsParser = *parseResult;
 #endif
@@ -3006,13 +4754,13 @@ Outputs process(int argc, const char *argv[], int *result) {
     MyFrontendActionFactory myFrontendActionFactory(&outputs);
 
     *result = Tool.run(&myFrontendActionFactory);
-    assert(outputs.size() == 1 && "Expected exactly one output.");
     return outputs;
 }
 
 // AST exporter library interface.
 extern "C" {
-ExportResult *ast_exporter(int argc, const char *argv[], int debug) {
+ExportResult *ast_exporter_with_status(int argc, const char *argv[],
+                                      int debug, int *result) {
 #ifndef NDEBUG
     if (debug) {
         llvm::DebugFlag = true;
@@ -3020,9 +4768,13 @@ ExportResult *ast_exporter(int argc, const char *argv[], int debug) {
     }
 #endif // NDEBUG
 
-    int result;
-    auto outputs = process(argc, argv, &result);
+    auto outputs = process(argc, argv, result);
     return make_export_result(outputs);
+}
+
+ExportResult *ast_exporter(int argc, const char *argv[], int debug) {
+    int result = 0;
+    return ast_exporter_with_status(argc, argv, debug, &result);
 }
 
 void drop_export_result(ExportResult *result) { delete result; }

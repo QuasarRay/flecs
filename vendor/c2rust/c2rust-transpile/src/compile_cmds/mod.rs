@@ -22,10 +22,9 @@ pub struct CompileCmd {
     /// to rerun the exact compilation step for the translation unit in the environment
     /// the build system uses. Parameters use shell quoting and shell escaping of quotes,
     /// with ‘"’ and ‘\’ being the only special characters. Shell expansion is not supported.
-    #[serde(skip_deserializing)]
     pub command: Option<String>,
     /// The compile command executed as list of strings. Either arguments or command is required.
-    #[serde(default, skip_deserializing)]
+    #[serde(default)]
     pub arguments: Vec<String>,
     /// The name of the output created by this compilation step. This field is optional. It can
     /// be used to distinguish different processing modes of the same input file.
@@ -38,8 +37,10 @@ impl CompileCmd {
             true => self.file.clone(),
             false => {
                 let path = self.directory.join(&self.file);
-                let e = format!("could not canonicalize {}", path.display());
-                path.canonicalize().expect(&e)
+                // Normalize present inputs for deduplication. Retain the joined
+                // path for an unavailable input so transpile_single can apply the
+                // same strict or best-effort policy as for absolute paths.
+                path.canonicalize().unwrap_or(path)
             }
         }
     }
@@ -168,16 +169,59 @@ fn filter_duplicate_cmds(v: Vec<Rc<CompileCmd>>) -> Vec<Rc<CompileCmd>> {
     cmds
 }
 
+/// Clang looks up commands by source path, not by the link target. Once a
+/// source is selected, including via a regex, it must have one unambiguous
+/// command in the underlying database. Exact command duplicates are harmless.
+fn check_conflicting_commands(
+    commands: &[Rc<CompileCmd>],
+    filter: &Option<Regex>,
+) -> Result<(), Error> {
+    let source_commands = commands.iter().filter(|cmd| {
+        !cmd.file.starts_with("/c2rust/link")
+            && !matches!(cmd.file.extension().and_then(|ext| ext.to_str()), Some("S" | "s"))
+    });
+    let selected = source_commands
+        .clone()
+        .filter(|cmd| filter.as_ref().map_or(true, |re| re.is_match(&cmd.file.to_string_lossy())))
+        .map(|cmd| cmd.abs_file())
+        .collect::<HashSet<_>>();
+    let mut seen: HashMap<PathBuf, &CompileCmd> = HashMap::new();
+    for cmd in source_commands {
+        let path = cmd.abs_file();
+        if !selected.contains(&path) {
+            continue;
+        }
+        if let Some(first) = seen.get(&path) {
+            if first.directory != cmd.directory
+                || first.command != cmd.command
+                || first.arguments != cmd.arguments
+            {
+                return Err(failure::format_err!(
+                    "{} has conflicting compilation commands; select a database with one configuration for this input",
+                    path.display()
+                ));
+            }
+        } else {
+            seen.insert(path, cmd);
+        }
+    }
+    Ok(())
+}
+
 /// Read `compile_commands` file, optionally ignore any entries not matching
 /// `filter`, and filter out any .S files since they're likely assembly files.
 pub fn get_compile_commands(
     compile_commands: &Path,
     filter: &Option<Regex>,
+    fail_on_error: bool,
 ) -> Result<Vec<LinkCmd>, Error> {
     let f = std::io::BufReader::new(File::open(compile_commands)?); // open read-only
 
     // Read the JSON contents of the file as an instance of `Value`
     let v: Vec<Rc<CompileCmd>> = serde_json::from_reader(f)?;
+    if fail_on_error {
+        check_conflicting_commands(&v, filter)?;
+    }
 
     // apply the filter argument, if any
     let v = if let Some(re) = filter {

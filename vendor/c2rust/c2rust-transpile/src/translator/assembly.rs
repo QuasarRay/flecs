@@ -4,8 +4,10 @@
 use std::fmt::{self as fmt, Display, Formatter};
 
 use crate::diagnostics::TranslationResult;
+use crate::c_ast::iterators::DFNodes;
 
 use super::*;
+use super::asm_immediates::AsmStaticAddress;
 use log::warn;
 use proc_macro2::{TokenStream, TokenTree};
 use syn::__private::ToTokens;
@@ -139,6 +141,20 @@ fn parse_constraints(
             return parse_error(constraints);
         }
     }
+
+    // When x86 permits either an immediate or a general register, a
+    // register is valid for both constant and runtime inputs. Match the
+    // complete constraint: an immediate-only "I" or "e" is not equivalent.
+    let constraints = match (arch, constraints) {
+        (Arch::X86 | Arch::X86_64, "Ir" | "rI" | "er" | "re") => "r",
+        (Arch::X86 | Arch::X86_64, "qi" | "iq") => "q",
+        // An unsigned byte immediate or the fixed DX family (e.g. GNU Nd).
+        // DX is valid for both constant and runtime inputs.
+        (Arch::X86 | Arch::X86_64, "N{dx}" | "{dx}N" | "Nd" | "dN") => "{dx}",
+        // AArch64's Z is the zero immediate; r remains a valid choice.
+        (Arch::Aarch64, "rZ" | "Zr") => "r",
+        _ => constraints,
+    };
 
     // Handle register names
     let constraints = constraints.replace(['{', '}'], "\"");
@@ -294,6 +310,19 @@ fn translate_machine_constraint(constraint: &str, arch: Arch) -> Option<(&str, b
     Some((constraint, *mem))
 }
 
+/// Register families whose width spellings we can use literally for a
+/// fixed Rust operand. Keep the true constraint, not a generic GPR: these
+/// families also carry implicit operands in native instructions.
+fn x86_accumulator_or_data_family(constraint: &str) -> Option<[&'static str; 5]> {
+    match constraint {
+        "\"a\"" | "\"al\"" | "\"ax\"" | "\"eax\"" | "\"rax\"" =>
+            Some(["al", "ah", "ax", "eax", "rax"]),
+        "\"d\"" | "\"dl\"" | "\"dx\"" | "\"edx\"" | "\"rdx\"" =>
+            Some(["dl", "dh", "dx", "edx", "rdx"]),
+        _ => None,
+    }
+}
+
 /// Translate a template modifier from llvm/gcc asm template argument modifiers
 /// to those accepted by the Rust asm! macro. This is arch-dependent, so we need
 /// to know which architecture the asm targets.
@@ -317,12 +346,43 @@ fn translate_modifier(modifier: char, arch: Arch) -> Option<char> {
     })
 }
 
+// GCC/Clang flag outputs are implicit in the source template. Materialize
+// the condition with a SETcc instruction on the same x86 flags as the C asm.
+fn x86_flag_name(constraint: &str) -> Option<&str> {
+    constraint
+        .strip_prefix("=@cc")
+        .or_else(|| constraint.strip_prefix("={@cc")?.strip_suffix('}'))
+}
+
+fn x86_setcc(condition: &str) -> Option<&'static str> {
+    match condition {
+        "a" | "nbe" => Some("seta"),
+        "ae" | "nb" | "nc" => Some("setae"),
+        "b" | "c" | "nae" => Some("setb"),
+        "be" | "na" => Some("setbe"),
+        "e" | "z" => Some("sete"),
+        "g" | "nle" => Some("setg"),
+        "ge" | "nl" => Some("setge"),
+        "l" | "nge" => Some("setl"),
+        "le" | "ng" => Some("setle"),
+        "ne" | "nz" => Some("setne"),
+        "no" => Some("setno"),
+        "np" | "po" => Some("setnp"),
+        "ns" => Some("setns"),
+        "o" => Some("seto"),
+        "p" | "pe" => Some("setp"),
+        "s" => Some("sets"),
+        _ => None,
+    }
+}
+
 /// Rust-native asm! operands, which may be inputs, outputs, or both.
 struct BidirAsmOperand {
     dir_spec: ArgDirSpec,
     mem_only: bool,
     constraints: String,
     name: Option<String>,
+    condition: Option<&'static str>,
     // At least one of these is non-None
     in_expr: Option<(usize, CExprId)>,
     out_expr: Option<(usize, CExprId)>,
@@ -441,6 +501,116 @@ fn rewrite_reserved_reg_operands(
     (prolog, epilog)
 }
 
+/// Rename a clobber-only RBX family to an explicitly clobbered GPR. The
+/// register allocator may use RBX for generic operands, so saving RBX in a
+/// generic scratch operand does not provide the required disjointness.
+fn rename_linux_x86_64_att_rbx_clobber(
+    asm: &str,
+    args: &[BidirAsmOperand],
+    clobbers: &[String],
+) -> Option<(String, &'static str)> {
+    if args.iter().any(|arg| reg_is_reserved(&arg.constraints, Arch::X86_64).is_some()) {
+        // RBX is also part of a declared input/output contract.
+        return None;
+    }
+    let asm = remove_comments(asm);
+    // Clang's LLVM operand placeholders contain braces and a width modifier,
+    // but do not switch dialects or introduce labels.
+    let placeholder = regex::Regex::new(r"\$\{[0-9]+(?::[A-Za-z0-9_]+)?\}").ok()?;
+    if placeholder.replace_all(&asm, "operand").contains([':', '{', '}']) {
+        // Labels, dialect alternatives and segment overrides are unproved.
+        return None;
+    }
+
+    // Only instructions whose implicit register use cannot touch R8-R15.
+    // In particular, do not rename across a call, directive, branch or macro.
+    const OPS: &[&str] = &[
+        "adcx", "adcxq", "add", "addq", "adox", "adoxq", "cmovc",
+        "imul", "imulq", "mov", "movb", "movw", "movl", "movq",
+        "mulx", "mulxq", "xor", "xorb", "xorw", "xorl", "xorq",
+    ];
+    if asm
+        .split([';', '\n'])
+        .filter_map(|line| line.split_ascii_whitespace().next())
+        .any(|op| !OPS.contains(&op))
+    {
+        return None;
+    }
+
+    let register = regex::Regex::new(r"%([A-Za-z][A-Za-z0-9_]*)").ok()?;
+    let literal_names: Vec<_> = register.captures_iter(&asm).map(|name| {
+        name.get(1).expect("matched register name").as_str().to_ascii_lowercase()
+    }).collect();
+    if !literal_names.iter().any(|reg| matches!(reg.as_str(), "rbx" | "ebx" | "bx" | "bl"))
+        || literal_names.iter().any(|reg| matches!(reg.as_str(), "ah" | "bh" | "ch" | "dh"))
+    {
+        // R8-R15 need a REX prefix, which cannot encode a legacy high byte.
+        return None;
+    }
+
+    // A clobber alone does not supply an input value. Prove that the
+    // first reference defines the full register before allowing a rename.
+    // These instructions execute straight-line and a 32-bit write clears
+    // the upper half in 64-bit mode.
+    let first = asm.split([';', '\n']).find(|instruction| {
+        register.captures_iter(instruction).any(|cap| {
+            matches!(cap[1].to_ascii_lowercase().as_str(), "rbx" | "ebx" | "bx" | "bl")
+        })
+    })?;
+    let (op, operands) = first.trim().split_once(|ch: char| ch.is_ascii_whitespace())?;
+    let mut depth = 0u8;
+    let operands = operands.split(|c| match c {
+        '(' => { depth = depth.saturating_add(1); false }
+        ')' => { depth = depth.saturating_sub(1); false }
+        ',' => depth == 0,
+        _ => false,
+    }).map(str::trim).collect::<Vec<_>>();
+    let full = |operand: &str| matches!(operand.to_ascii_lowercase().as_str(), "%rbx" | "%ebx");
+    let refers = |operand: &str| register.captures_iter(operand).any(|cap| {
+        matches!(cap[1].to_ascii_lowercase().as_str(), "rbx" | "ebx" | "bx" | "bl")
+    });
+    let defines_first = match (op, operands.as_slice()) {
+        ("xor" | "xorl" | "xorq", [src, dst]) => full(dst) && src.eq_ignore_ascii_case(dst),
+        ("mov" | "movl" | "movq", [src, dst]) => full(dst) && !refers(src),
+        ("mulx" | "mulxq", [src, lo, hi]) => {
+            !refers(src) && (full(lo) && !refers(hi) || full(hi) && !refers(lo))
+        }
+        _ => false,
+    };
+    if !defines_first {
+        return None;
+    }
+
+    let explicit_names = args.iter().filter(|arg| !arg.is_positional())
+        .map(|arg| arg.constraints.trim_matches('"'));
+    let unavailable = literal_names.iter().map(String::as_str)
+        .chain(explicit_names)
+        .chain(clobbers.iter().map(|name| name.trim_start_matches('%')))
+        .collect::<Vec<_>>();
+    let replacement = ["r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"].into_iter()
+        .find(|candidate| {
+            !unavailable.iter().any(|name| {
+                let name = name.to_ascii_lowercase();
+                name.strip_prefix(*candidate).is_some_and(|suffix| {
+                    matches!(suffix, "" | "b" | "w" | "d")
+                })
+            })
+        })?;
+
+    let rewritten = register.replace_all(&asm, |caps: &regex::Captures<'_>| {
+        let suffix = match caps[1].to_ascii_lowercase().as_str() {
+            "rbx" => "",
+            "ebx" => "d",
+            "bx" => "w",
+            "bl" => "b",
+            _ => return caps[0].to_owned(),
+        };
+        format!("%{replacement}{suffix}")
+    }).into_owned();
+
+    Some((rewritten, replacement))
+}
+
 /// Remove comments from an x86 assembly template. Used only to provide a less-
 /// confounding input to our Intel-vs-AT&T detection in `asm_is_att_syntax`.
 fn remove_comments(mut asm: &str) -> String {
@@ -469,6 +639,55 @@ fn remove_comments(mut asm: &str) -> String {
         without_comments.push('\n');
     }
     without_comments
+}
+
+// Deliberately only accept one direct call to a literal symbol. A numbered
+// operand, directive, second instruction, or indirect call requires separate
+// analysis; the fixed stack register is not a generally ignorable output.
+fn is_direct_symbol_call(asm: &str) -> bool {
+    let mut parts = asm.split_ascii_whitespace();
+    matches!(parts.next(), Some("call" | "callq"))
+        && parts.next().is_some_and(|symbol| {
+            let mut chars = symbol.bytes();
+            chars
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, b'_' | b'.'))
+                && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.'))
+        })
+        && parts.next().is_none()
+}
+
+/// Recognize Linux's x86-64 hweight call/POPCNT alternative. The fallback
+/// preserves registers other than the result and flags. The only operand
+/// references are the original input and result of the replacement instruction.
+fn x86_hweight_alternative(asm: &str) -> Option<(u32, String)> {
+    if asm.bytes().filter(|&ch| ch == b'$').count() != 2
+        || !asm.contains(".pushsection .altinstructions")
+        || !asm.contains(".pushsection .altinstr_replacement")
+    {
+        return None;
+    }
+    let instructions: Vec<_> = asm.lines().map(str::trim).filter(|line| {
+        !line.is_empty()
+            && !line.starts_with(['#', '.'])
+            && !line.split_once(':').is_some_and(|(label, rest)| {
+                let rest = rest.trim_start();
+                !label.is_empty()
+                    && label.bytes().all(|ch| ch.is_ascii_digit())
+                    && (rest.is_empty() || rest.starts_with(".pushsection .discard.annotate_data,"))
+            })
+    }).collect();
+    let [fallback, replacement] = instructions.as_slice() else {
+        return None;
+    };
+    let fallback: Vec<_> = fallback.split_ascii_whitespace().collect();
+    let result = match fallback.as_slice() {
+        ["call" | "callq", "__sw_hweight32"] => (32, "popcntl$2,$0", "popcntl %edi, %eax"),
+        ["call" | "callq", "__sw_hweight64"] => (64, "popcntq$2,$0", "popcntq %rdi, %rax"),
+        _ => return None,
+    };
+    let normalized: String = replacement.chars().filter(|ch| !ch.is_ascii_whitespace()).collect();
+    (normalized == result.1).then(|| (result.0, asm.replacen(replacement, result.2, 1)))
 }
 
 /// Detect whether an x86(_64) extended asm template string uses AT&T syntax (vs. Intel).
@@ -519,52 +738,56 @@ fn asm_is_att_syntax(asm: &str) -> bool {
     }
 }
 
-/// If applicable, maps the index of an input operand to the
-/// output operand it is tied to.
-///
-/// Utilizes the fact that GNU inline assembly specifies all
-/// operands in a particular order of [output1, ... outputN]
-/// followed by [input1, ..., inputN] where the indices for all
-/// input operands are indexed relative to the size of the
-/// output operand sequence.
-fn tied_output_operand_idx(
-    idx: usize,
-    num_output_operands: usize,
-    tied_operands: &HashMap<(usize, bool), usize>,
-) -> usize {
-    if let Some(adj_idx) = idx.checked_sub(num_output_operands) {
-        // will only be Some(idx) if it was an input operand
-        match tied_operands.get(&(adj_idx, false)) {
-            Some(&out_idx) => {
-                return out_idx;
-            }
-            None => {
-                // get number of tied inputs before this index
-                // TODO: can calculate this once before the call, not once for each input
-                let num_tied_before = tied_operands
-                    .keys()
-                    .filter(|&&(iidx, is_out)| !is_out && iidx < adj_idx)
-                    .count();
-                // shift the original index by the number of tied input operands prior to the current one
-                return idx - num_tied_before;
-            }
-        };
-    }
-
-    idx
-}
-
 /// Rewrite a LLVM inline assembly template string into an asm!-compatible one
 /// by translating its references to operands (of the form $0 or $x0) to {0} or
 /// {0:y} (and wrapping mem-only references in square brackets).
-fn rewrite_asm<F: Fn(&str) -> bool, M: Fn(usize) -> usize>(
+fn rewrite_asm(
     asm: &str,
     att_syntax: bool,
-    input_op_mapper: M,
-    is_mem_only: F,
+    mut input_op_mapper: impl FnMut(usize) -> Option<usize>,
+    label_mapper: impl Fn(usize) -> Option<String>,
+    is_mem_only: impl Fn(&str) -> bool,
+    default_modifier: impl Fn(usize) -> Option<char>,
+    fixed_register: impl Fn(usize, &str) -> TranslationResult<Option<&'static str>>,
+    is_byte_register: impl Fn(usize) -> bool,
+    is_immediate: impl Fn(usize) -> bool,
+    symbol_addend: impl Fn(usize) -> Option<i64>,
     arch: Arch,
 ) -> TranslationResult<String> {
     let mut out = String::with_capacity(asm.len());
+    let mut map_operand = |idx| {
+        input_op_mapper(idx).ok_or_else(|| {
+            TranslationError::generic("inline assembly template references an unavailable operand")
+        })
+    };
+
+    let modifier_for = |idx, modifier| {
+        if modifier == 'b' && is_byte_register(idx) {
+            None // Rust reg_byte operands already spell their low byte.
+        } else {
+            translate_modifier(modifier, arch)
+        }
+    };
+    // GNU %V prints the literal full-register name with no percent
+    // prefix. Rust has no such template modifier. We can emit that text
+    // only when the operand already has a proved physical register.
+    let bare_register = |modifiers| {
+        matches!(arch, Arch::X86 | Arch::X86_64) && modifiers == "V"
+    };
+    let unproved_bare_register = || {
+        TranslationError::generic("unsupported bare x86 register modifier without a proved fixed register")
+    };
+    let write_immediate_prefix = |out: &mut String, idx, modifier: &str| {
+        if arch == Arch::X86_64 && att_syntax && is_immediate(idx) && modifier.is_empty() {
+            // GNU's default AT&T immediate operand prints a dollar sign.
+            // Rust const/sym interpolations print their bare expression.
+            out.push('$');
+        }
+    };
+    let write_addend = |out: &mut String, offset: i64| {
+        let operator = if offset < 0 { '-' } else { '+' };
+        out.push_str(&format!("{operator} {})", offset.unsigned_abs()));
+    };
 
     let mut first = true;
     let mut last_empty = false;
@@ -597,22 +820,63 @@ fn rewrite_asm<F: Fn(&str) -> bool, M: Fn(usize) -> usize>(
             // Translate operand modifiers ("template modifiers" per Rust)
             if let Some(end_idx) = chunk.find('}') {
                 let ref_str = &chunk[..end_idx];
-                if let Some(colon_idx) = ref_str.find(':') {
-                    let (before_mods, _modifiers) = ref_str.split_at(colon_idx + 1);
-                    out.push('{');
-                    let idx: usize = before_mods
-                        .trim_matches(|c: char| !c.is_ascii_digit())
+                if let Some((number, modifiers)) = ref_str[1..].split_once(':') {
+                    let idx: usize = number
                         .parse()
                         .map_err(|_| TranslationError::generic("could not parse operand idx"))?;
-                    out.push_str(input_op_mapper(idx).to_string().as_str());
-                    out.push(':');
-                    let modifiers = ref_str[colon_idx + 1..].chars();
-                    for modifier in modifiers {
-                        if let Some(new) = translate_modifier(modifier, arch) {
-                            out.push(new);
+                    if modifiers != "l" {
+                        if let Some(register) = fixed_register(idx, modifiers)? {
+                            let _ = map_operand(idx)?;
+                            if att_syntax && !bare_register(modifiers) { out.push('%'); }
+                            out.push_str(register);
+                            out.push_str(&chunk[end_idx + 1..]);
+                            continue;
                         }
                     }
-                    out.push_str(&chunk[end_idx..]);
+                    if bare_register(modifiers) {
+                        return Err(unproved_bare_register());
+                    }
+                    write_immediate_prefix(&mut out, idx, modifiers);
+                    let addend = symbol_addend(idx).filter(|&offset| offset != 0);
+                    if addend.is_some() {
+                        out.push('(');
+                    }
+                    out.push('{');
+                    if modifiers == "l" {
+                        let label = label_mapper(idx).ok_or_else(|| {
+                            TranslationError::generic(
+                                "inline assembly references an unavailable label",
+                            )
+                        })?;
+                        out.push_str(&label);
+                    } else {
+                        out.push_str(map_operand(idx)?.to_string().as_str());
+                        let translated: String = if is_immediate(idx) {
+                            if !matches!(modifiers, "" | "c")
+                                && !(arch == Arch::X86_64 && att_syntax && modifiers == "a"
+                                    && symbol_addend(idx).is_some())
+                            {
+                                return Err(TranslationError::generic(
+                                    "unsupported inline assembly immediate modifier",
+                                ));
+                            }
+                            String::new()
+                        } else {
+                            modifiers
+                                .chars()
+                                .filter_map(|modifier| modifier_for(idx, modifier))
+                                .collect()
+                        };
+                        if !translated.is_empty() {
+                            out.push(':');
+                            out.push_str(&translated);
+                        }
+                    }
+                    out.push('}');
+                    if let Some(addend) = addend {
+                        write_addend(&mut out, addend);
+                    }
+                    out.push_str(&chunk[end_idx + 1..]);
                 }
             } else {
                 out.push_str(chunk);
@@ -630,37 +894,66 @@ fn rewrite_asm<F: Fn(&str) -> bool, M: Fn(usize) -> usize>(
             let ref_str = &chunk[..end_idx];
 
             let index_str;
-            let mut new_modifiers = String::new();
+            let mut explicit_modifiers = "";
             // If the ref string starts with a letter, it's a modifier to translate.
             if let Some(true) = ref_str.chars().next().map(|c| c.is_ascii_alphabetic()) {
                 let (modifiers, index) = ref_str.split_at(1);
 
                 index_str = index;
-
-                for modifier in modifiers.chars() {
-                    if let Some(new) = translate_modifier(modifier, arch) {
-                        new_modifiers.push(new);
-                    }
-                }
+                explicit_modifiers = modifiers;
             } else {
                 // Just digits
                 index_str = ref_str;
+            }
+            let idx: usize = index_str
+                .parse()
+                .map_err(|_| TranslationError::generic("could not parse operand idx"))?;
+            if let Some(register) = fixed_register(idx, explicit_modifiers)? {
+                let _ = map_operand(idx)?;
+                if att_syntax && !bare_register(explicit_modifiers) { out.push('%'); }
+                out.push_str(register);
+                out.push_str(&chunk[end_idx..]);
+                continue;
+            }
+            if bare_register(explicit_modifiers) {
+                return Err(unproved_bare_register());
             }
             let mem_only = is_mem_only(index_str);
             // Push the reference wrapped in {}, or in [{}] if mem-only
             if mem_only {
                 out.push(if att_syntax { '(' } else { '[' });
             };
+            write_immediate_prefix(&mut out, idx, explicit_modifiers);
+            let addend = symbol_addend(idx).filter(|&offset| offset != 0);
+            if addend.is_some() {
+                out.push('(');
+            }
             out.push('{');
-            let idx: usize = index_str
-                .parse()
-                .map_err(|_| TranslationError::generic("could not parse operand idx"))?;
-            out.push_str(input_op_mapper(idx).to_string().as_str());
+            out.push_str(map_operand(idx)?.to_string().as_str());
+            let mut new_modifiers: String = explicit_modifiers.chars()
+                .filter_map(|modifier| modifier_for(idx, modifier))
+                .collect();
+            if is_immediate(idx) {
+                if !matches!(explicit_modifiers, "" | "c")
+                    && !(arch == Arch::X86_64 && att_syntax && explicit_modifiers == "a"
+                        && symbol_addend(idx).is_some())
+                {
+                    return Err(TranslationError::generic(
+                        "unsupported inline assembly immediate modifier",
+                    ));
+                }
+                new_modifiers.clear();
+            } else if ref_str == index_str {
+                new_modifiers.extend(default_modifier(idx));
+            }
             if !new_modifiers.is_empty() {
                 out.push(':');
                 out.push_str(&new_modifiers);
             }
             out.push('}');
+            if let Some(addend) = addend {
+                write_addend(&mut out, addend);
+            }
             if mem_only {
                 out.push(if att_syntax { ')' } else { ']' });
             };
@@ -676,13 +969,27 @@ fn rewrite_asm<F: Fn(&str) -> bool, M: Fn(usize) -> usize>(
 }
 
 impl<'c> Translation<'c> {
-    /// Convert an inline-assembly statement into one or more Rust statements.
-    /// If inline assembly translation is not enabled this will result in an
-    /// error message instead of a conversion. Because the inline assembly syntax
-    /// used in C is different than the one used in Rust (Rust uses the LLVM syntax
-    /// directly) the resulting translated assembly statements will be unlikely to work
-    /// without further manual translation. The translator will properly translate
-    /// the arguments to the assembly statement, however.
+    fn tied_asm_opaque_pointer_type(&self, ty: Option<CQualTypeId>) -> Option<Box<Type>> {
+        let pointee = self.ast_context.get_pointee_qual_type(ty?.ctype)?;
+        if !self.ast_context.is_forward_declared_type(pointee.ctype) {
+            return None;
+        }
+        // A C pointer to an incomplete record is thin. Its Rust extern type
+        // is not Sized, so erase only the pointee for the register cast helper.
+        let mutbl = if pointee.qualifiers.is_const {
+            Mutability::Immutable
+        } else {
+            Mutability::Mutable
+        };
+        Some(mk().set_mutbl(mutbl).ptr_ty(mk().abs_path_ty(vec!["core", "ffi", "c_void"])))
+    }
+
+    /// Reserve a temporary used to select the destination of an assembly branch.
+    pub(crate) fn fresh_asm_target(&self) -> Ident {
+        mk().ident(self.renamer.borrow_mut().fresh())
+    }
+
+    /// Translate a clang assembly statement and, when needed, emit its branch selector.
     pub fn convert_asm(
         &self,
         ctx: ExprContext,
@@ -692,6 +999,236 @@ impl<'c> Translation<'c> {
         inputs: &[AsmOperand],
         outputs: &[AsmOperand],
         clobbers: &[String],
+        goto_target: Option<(&Ident, usize)>,
+    ) -> TranslationResult<Vec<Stmt>> {
+        if self.tcfg.emit_no_std
+            && self.ast_context.target.starts_with("x86_64-")
+            && self.ast_context.target.contains("-linux")
+            && goto_target.is_none()
+            && clobbers.is_empty()
+            && self.tcfg.translate_asm
+        {
+            if let Some(stmts) = self.convert_x86_hweight_alternative(ctx, span, asm, inputs, outputs)? {
+                return Ok(stmts);
+            }
+        }
+        let specialization = self.function_context.borrow().symbolic_asm.clone();
+        if let (Some((site, plan)), Some((target, _))) = (specialization, goto_target) {
+            if plan.sites.first().is_some_and(|(_, addresses)| {
+                inputs.iter().any(|operand| addresses.contains_key(&operand.expression))
+            }) {
+                // Keep the CFG target outside the match. Each monomorphization
+                // emits only the code and relocs for its selected static site.
+                let mut arms: Vec<syn::Arm> = Vec::new();
+                for (idx, (_, addresses)) in plan.sites.iter().enumerate() {
+                    let body = self.convert_asm_inner(
+                        ctx, span, is_volatile, asm, inputs, outputs, clobbers,
+                        goto_target, addresses, false,
+                    )?;
+                    let case = syn::LitInt::new(&idx.to_string(), span);
+                    arms.push(syn::parse_quote!(#case => { #(#body)* }));
+                }
+                return Ok(vec![
+                    syn::parse_quote!(let mut #target = 0usize;),
+                    syn::parse_quote!(match #site { #(#arms,)* _ => ::core::unreachable!(), };),
+                ]);
+            }
+        }
+        self.convert_asm_inner(
+            ctx, span, is_volatile, asm, inputs, outputs, clobbers, goto_target,
+            &IndexMap::new(), true,
+        )
+    }
+
+    fn convert_x86_hweight_alternative(
+        &self,
+        ctx: ExprContext,
+        span: Span,
+        asm: &str,
+        inputs: &[AsmOperand],
+        outputs: &[AsmOperand],
+    ) -> TranslationResult<Option<Vec<Stmt>>> {
+        let ([value], [count, stack]) = (inputs, outputs) else {
+            return Ok(None);
+        };
+        if !matches!(value.constraints.as_str(), "D" | "{di}")
+            || !matches!(count.constraints.as_str(), "=a" | "={ax}")
+            || stack.constraints != "+r"
+        {
+            return Ok(None);
+        }
+        let stack = self.ast_context.resolve_parens(stack.expression);
+        let CExprKind::DeclRef(_, register, _) = self.ast_context[stack].kind else {
+            return Ok(None);
+        };
+        if !self.is_x86_64_linux_stack_register(&self.ast_context[register].kind) {
+            return Ok(None);
+        }
+        let Some((width, template)) = x86_hweight_alternative(asm) else {
+            return Ok(None);
+        };
+        let matching_width = |expr: CExprId| {
+            self.ast_context[expr].kind.get_qual_type().is_some_and(|ty| {
+                let kind = &self.ast_context.resolve_type(ty.ctype).kind;
+                match width {
+                    32 => matches!(kind, CTypeKind::Int | CTypeKind::UInt | CTypeKind::Int32 | CTypeKind::UInt32),
+                    64 => matches!(kind, CTypeKind::Long | CTypeKind::ULong | CTypeKind::LongLong |
+                      CTypeKind::ULongLong | CTypeKind::Int64 | CTypeKind::UInt64),
+                    _ => false,
+                }
+            })
+        };
+        if !matching_width(value.expression) || !matching_width(count.expression) {
+            return Ok(None);
+        }
+
+        let mut count = self.convert_expr(ctx.used(), count.expression, None)?;
+        let mut value = self.convert_expr(ctx.used(), value.expression, None)?;
+        let mut stmts = std::mem::take(count.stmts_mut());
+        stmts.append(value.stmts_mut());
+        let count = count.into_value();
+        let value = value.into_value();
+        let template = syn::LitStr::new(&template, span);
+        // rsp is only a dummy read-write operand. Rust's default asm option
+        // allows temporary stack use; keep the two real explicit registers.
+        // Do not assume the runtime-patched asm is pure or preserves flags.
+        stmts.push(syn::parse_quote! {
+            ::core::arch::asm!(#template, in("rdi") #value, lateout("rax") #count, options(att_syntax));
+        });
+        Ok(Some(stmts))
+    }
+
+    // Resolve only direct metadata constants and read-only locals that have
+    // no users outside the bug-record immediate inputs.
+    fn bug_record_initializer(&self, expr: CExprId) -> Option<CExprId> {
+        let ast = &self.ast_context;
+        let direct = ast.unparenthesized_expr_id(expr);
+        let source = match ast[direct].kind {
+            CExprKind::ImplicitCast(_, source, CastKind::LValueToRValue, _, _) => source,
+            _ => direct,
+        };
+        let CExprKind::DeclRef(typ, var, _) = ast[source].kind else {
+            return Some(direct);
+        };
+        let CDeclKind::Variable { has_static_duration: false, initializer: Some(init), .. } =
+            ast[var].kind else { return Some(direct); };
+        if typ.qualifiers.is_volatile
+            || ast[init].kind.get_type().map(|t| ast.resolve_type_id(t))
+                != Some(ast.resolve_type_id(typ.ctype))
+        {
+            return None;
+        }
+        let enclosing = self.function_context.borrow().enclosing_decl?;
+        let CDeclKind::Function { body: Some(body), .. } = ast[enclosing].kind else {
+            return None;
+        };
+        let nodes: Vec<_> = DFNodes::new(ast, body.into()).collect();
+        let mut allowed = IndexSet::new();
+        for stmt in nodes.iter().filter_map(|node| node.stmt()) {
+            if let CStmtKind::Asm { ref asm, ref inputs, .. } = ast[stmt].kind {
+                if asm.contains(".pushsection __bug_table") {
+                    for entry in inputs.iter().filter(|input| input.constraints == "i") {
+                        let root = ast.unparenthesized_expr_id(entry.expression);
+                        let child = match ast[root].kind {
+                            CExprKind::ImplicitCast(_, child, CastKind::LValueToRValue, _, _) => child,
+                            _ => root,
+                        };
+                        if matches!(ast[child].kind, CExprKind::DeclRef(_, id, _) if id == var) {
+                            allowed.insert(ast.unparenthesized_expr_id(child));
+                        }
+                    }
+                }
+            }
+        }
+        nodes.iter().filter_map(|node| node.expr()).all(|node| {
+            !matches!(ast[node].kind, CExprKind::DeclRef(_, id, _) if id == var)
+                || allowed.contains(&ast.unparenthesized_expr_id(node))
+        }).then_some(init)
+    }
+
+    fn is_bug_record_integer(&self, expr: CExprId) -> bool {
+        if self.is_x86_goto_integer_constant(expr) {
+            return true;
+        }
+        match self.ast_context[expr].kind {
+            CExprKind::UnaryType(_, c_ast::UnTypeOp::SizeOf, None, _) => true,
+            CExprKind::Binary(_, c_ast::BinOp::BitOr, lhs, rhs, _, _) =>
+                self.is_bug_record_integer(lhs) && self.is_bug_record_integer(rhs),
+            _ => false,
+        }
+    }
+
+    fn bug_record_string(&self, expr: CExprId) -> Option<Vec<u8>> {
+        let ast = &self.ast_context;
+        let mut expr = ast.unparenthesized_expr_id(expr);
+        loop {
+            match ast[expr].kind {
+                CExprKind::Literal(ty, CLiteral::String(ref bytes, 1)) =>
+                    return Some(self.string_literal_bytes(ty.ctype, bytes, 1)),
+                CExprKind::ImplicitCast(_, inner, CastKind::ArrayToPointerDecay | CastKind::NoOp, _, _)
+                | CExprKind::ExplicitCast(_, inner, CastKind::BitCast | CastKind::NoOp, _, _) =>
+                    expr = ast.unparenthesized_expr_id(inner),
+                _ => return None,
+            }
+        }
+    }
+
+    // The alternate instructions read the physical registers directly. The
+    // stack marker is removable only when the full template proves the
+    // direct fallback and both replacement paths keep RSP balanced.
+    fn linux_clear_page_has_proved_operands(
+        &self,
+        retained: &[AsmOperand],
+        inputs: &[AsmOperand],
+        clobbers: &[String],
+    ) -> bool {
+        let ([count, destination], [zero]) = (retained, inputs) else {
+            return false;
+        };
+        let cc_and_memory = matches!(clobbers, [a, b]
+            if (a == "cc" && b == "memory") || (a == "memory" && b == "cc"));
+        if !cc_and_memory
+            || !matches!(count.constraints.as_str(), "+c" | "+{cx}")
+            || !matches!(destination.constraints.as_str(), "+D" | "+{di}")
+            || !matches!(zero.constraints.as_str(), "a" | "{ax}")
+        {
+            return false;
+        }
+        let ast = &self.ast_context;
+        // The x32 ABI uses 32-bit unsigned long and size_t even though
+        // the target's instruction set is x86-64.
+        if ast.target.ends_with("x32") {
+            return false;
+        }
+        let unsigned_count = ast[count.expression].kind.get_qual_type().is_some_and(|ty| {
+            matches!(
+                ast.resolve_type(ty.ctype).kind,
+                CTypeKind::ULong | CTypeKind::ULongLong | CTypeKind::UInt64 | CTypeKind::Size
+            )
+        });
+        let destination_pointer = ast[destination.expression]
+            .kind
+            .get_qual_type()
+            .is_some_and(|ty| matches!(ast.resolve_type(ty.ctype).kind, CTypeKind::Pointer(_)));
+        let direct_zero = matches!(
+            ast[ast.resolve_parens(zero.expression)].kind,
+            CExprKind::Literal(_, CLiteral::Integer(0, _))
+        );
+        unsigned_count && destination_pointer && direct_zero
+    }
+
+    fn convert_asm_inner(
+        &self,
+        ctx: ExprContext,
+        span: Span,
+        is_volatile: bool,
+        asm: &str,
+        inputs: &[AsmOperand],
+        outputs: &[AsmOperand],
+        clobbers: &[String],
+        goto_target: Option<(&Ident, usize)>,
+        specialized_symbols: &IndexMap<CExprId, AsmStaticAddress>,
+        initialize_target: bool,
     ) -> TranslationResult<Vec<Stmt>> {
         if !self.tcfg.translate_asm {
             return Err(TranslationError::generic(
@@ -708,6 +1245,241 @@ impl<'c> Translation<'c> {
             }
         };
 
+        let x86_att_goto = self.tcfg.emit_no_std && arch == Arch::X86_64
+            && self.ast_context.target.contains("linux") && asm_is_att_syntax(asm);
+        let mut immediates: HashMap<usize, Option<AsmStaticAddress>> = HashMap::new();
+        let mut metadata_integers = HashMap::new();
+        let mut metadata_strings = HashMap::new();
+        if goto_target.is_some() {
+            if !outputs.is_empty() {
+                return Err(TranslationError::generic(
+                    "asm goto with output operands is not supported",
+                ));
+            }
+            for (idx, arg) in inputs.iter().enumerate() {
+                if !matches!(arg.constraints.as_str(), "i" | "n") {
+                    continue;
+                }
+                let symbol = ((arch == Arch::Aarch64 || x86_att_goto) && arg.constraints == "i")
+                    .then(|| specialized_symbols.get(&arg.expression).copied()
+                        .or_else(|| self.asm_static_address(arg.expression)))
+                    .flatten();
+                let integer = if x86_att_goto {
+                    self.is_x86_goto_integer_constant(arg.expression)
+                } else {
+                    self.is_asm_integer_constant(arg.expression)
+                };
+                if (arch != Arch::Aarch64 && !x86_att_goto) || (symbol.is_none() && !integer)
+                {
+                    return Err(TranslationError::generic(
+                        "asm goto requires a supported compile-time immediate or relocatable symbol",
+                    ));
+                }
+                immediates.insert(idx, symbol);
+            }
+        } else if x86_att_goto && outputs.is_empty() && asm.contains(".pushsection __bug_table") {
+            for (idx, arg) in inputs.iter().enumerate() {
+                if arg.constraints != "i" || !asm.contains(&format!("${{{idx}:c}}")) {
+                    continue;
+                }
+                if let Some(bytes) = self.bug_record_string(arg.expression) {
+                    let name = mk().ident(self.renamer.borrow_mut().pick_name("c2rust_asm_string"));
+                    metadata_strings.insert(idx, (name, bytes));
+                    immediates.insert(idx, None);
+                    continue;
+                }
+                if let Some(init) = self.bug_record_initializer(arg.expression)
+                    .filter(|&init| self.is_bug_record_integer(init))
+                {
+                    metadata_integers.insert(idx, init);
+                    immediates.insert(idx, None);
+                    continue;
+                }
+                return Err(TranslationError::generic("unsupported x86 bug record immediate"));
+            }
+        } else if self.tcfg.emit_no_std && arch == Arch::X86_64
+            && self.ast_context.target.contains("linux")
+        {
+            // GNU %a with an immediate address prints the symbol as a memory
+            // operand. An x86 GS-relative absolute load must retain the linker
+            // relocation; a bare register after %gs: is not an address.
+            for (input_idx, arg) in inputs.iter().enumerate() {
+                let idx = outputs.len() + input_idx;
+                if arg.constraints == "i" && asm.contains(&format!("%gs:${{{idx}:a}}")) {
+                    let address = self.asm_static_address(arg.expression).ok_or_else(|| {
+                        TranslationError::generic(
+                            "x86 GS-relative assembly requires a static symbol address",
+                        )
+                    })?;
+                    immediates.insert(idx, Some(address));
+                }
+            }
+        }
+
+        // Linux alternative_io starts its inputs with an API-compatibility
+        // immediate zero. Keep actual immediate operands as constants; using
+        // registers changes the replacement instruction encoding and lifetime.
+        let alternative_immediates = self.tcfg.emit_no_std
+            && arch == Arch::X86_64
+            && self.ast_context.target.contains("-linux")
+            && is_volatile
+            && goto_target.is_none()
+            && outputs.len() == 1
+            && asm.contains("# ALT: oldinstr")
+            && asm.contains(".pushsection .altinstructions")
+            && asm.contains(".pushsection .altinstr_replacement")
+            && inputs.first().is_some_and(|arg| {
+                arg.constraints == "i" && matches!(
+                    self.ast_context[self.ast_context.resolve_parens(arg.expression)].kind,
+                    CExprKind::Literal(_, CLiteral::Integer(0, _))
+                )
+            });
+        if alternative_immediates {
+            for (index, input) in inputs.iter().enumerate() {
+                if input.constraints == "i" && self.is_static_integer_expression(input.expression) {
+                    immediates.insert(outputs.len() + index, None);
+                }
+            }
+        }
+
+        // Linux's ASM_CALL_CONSTRAINT is a dummy "+r" output bound to rsp.
+        // Clang uses it to account for the stack when laying out a call in
+        // inline assembly. With no nostack option Rust already reserves the
+        // stack and aligns it for a call. Neither compiler may assume that
+        // arbitrary declared register clobbers are absent: retain them below.
+        // This only handles a stack-balanced direct call with no textual
+        // reference to the output, not assignment to a fixed register.
+        let mut suffix_template = None;
+        let outputs = if arch == Arch::X86_64
+            && is_volatile
+            && goto_target.is_none()
+        {
+            if let Some((marker, retained)) = outputs.split_last() {
+                // A sole suffix reference can be renumbered because removing
+                // the trailing marker leaves all real outputs unchanged. No
+                // other textual register or immediate reference is permitted.
+                let normalize_suffix = |size: &AsmOperand, input_index| {
+                    let arg = self.ast_context.resolve_parens(size.expression);
+                    let fixed_size = match self.ast_context[arg].kind {
+                        CExprKind::UnaryType(_, c_ast::UnTypeOp::SizeOf, _, ty) => {
+                            let kind = &self.ast_context.resolve_type(ty.ctype).kind;
+                            kind.is_integral_type() || matches!(kind, CTypeKind::Pointer(inner)
+                                if !matches!(
+                                    self.ast_context.resolve_type(inner.ctype).kind,
+                                    CTypeKind::Function(..)
+                                ))
+                        }
+                        _ => false,
+                    };
+                    let index = retained.len() + input_index;
+                    let old_ref = format!("${{{}:c}}", outputs.len() + input_index);
+                    let new_ref = format!("${{{index}:c}}");
+                    asm.trim().strip_suffix(&old_ref).filter(|prefix| {
+                        fixed_size && is_direct_symbol_call(&format!("{prefix}0"))
+                    }).map(|prefix| (format!("{prefix}{new_ref}"), index))
+                };
+                let linux_freestanding = self.tcfg.emit_no_std
+                    && self.ast_context.target.contains("-linux");
+                let normalized_suffix = match (retained, inputs) {
+                    ([status, value], [tied, size])
+                        if linux_freestanding
+                            && matches!(status.constraints.as_str(), "=a" | "={ax}")
+                            && matches!(
+                                value.constraints.as_str(),
+                                "=d" | "={dl}" | "={dx}" | "={edx}" | "={rdx}"
+                            )
+                            && tied.constraints == "0"
+                            && size.constraints == "i" =>
+                    {
+                        normalize_suffix(size, 1).map(|(template, index)| (template, index, false))
+                    }
+                    ([status], [tied, data, size])
+                        if linux_freestanding
+                            && matches!(status.constraints.as_str(), "=c" | "={cx}")
+                            && tied.constraints == "0"
+                            && matches!(data.constraints.as_str(), "a" | "{al}" | "{ax}" | "{eax}" | "{rax}")
+                            && size.constraints == "i"
+                            && matches!(clobbers, [clobber] if clobber == "ebx") =>
+                    {
+                        // This shape cannot allocate any real operand in RBX;
+                        // preserve the full physical register around the call.
+                        normalize_suffix(size, 2).map(|(template, index)| (template, index, true))
+                    }
+                    _ => None,
+                };
+                let literal_call = is_direct_symbol_call(asm) && match (retained, inputs) {
+                    ([], []) => true,
+                    ([output], [input]) => {
+                        matches!(output.constraints.as_str(), "=a" | "={ax}")
+                            && input.constraints == "0"
+                    }
+                    _ => false,
+                };
+                // Both admitted templates were captured from native Clang output.
+                // Keep their bytes and let normal asm lowering retain the fixed
+                // real operands and the declared memory/condition-code effects.
+                let clear_page = linux_freestanding
+                    && (asm == include_str!("clear_page_reduced.att")
+                        || asm == include_str!("clear_page_linux.att"))
+                    && self.linux_clear_page_has_proved_operands(retained, inputs, clobbers);
+                if asm.contains("call __clear_pages_unrolled")
+                    && std::env::var_os("C2RUST_TRACE_CLEAR_PAGE").is_some()
+                {
+                    let expression_kind = |arg: &AsmOperand| {
+                        let kind = &self.ast_context[
+                            self.ast_context.resolve_parens(arg.expression)
+                        ].kind;
+                        let ty = kind.get_qual_type().map(|ty| {
+                            &self.ast_context.resolve_type(ty.ctype).kind
+                        });
+                        format!("{kind:?} resolved={ty:?}")
+                    };
+                    eprintln!(
+                        "C2Rust clear_pages proof: target={:?} accepted={} reduced={} original={} operands={} marker={:?} marker_expr={} outs={:?} ins={:?} clobbers={:?} template={:?}",
+                        self.ast_context.target,
+                        clear_page,
+                        asm == include_str!("clear_page_reduced.att"),
+                        asm == include_str!("clear_page_linux.att"),
+                        self.linux_clear_page_has_proved_operands(retained, inputs, clobbers),
+                        marker.constraints,
+                        expression_kind(marker),
+                        retained.iter().map(|arg| (&arg.constraints, expression_kind(arg))).collect::<Vec<_>>(),
+                        inputs.iter().map(|arg| (&arg.constraints, expression_kind(arg))).collect::<Vec<_>>(),
+                        clobbers,
+                        asm,
+                    );
+                }
+                let supported = literal_call || normalized_suffix.is_some() || clear_page;
+                if supported && marker.constraints == "+r" {
+                    let expr = self.ast_context.resolve_parens(marker.expression);
+                    match self.ast_context[expr].kind {
+                        CExprKind::DeclRef(_, id, _)
+                            if self.is_x86_64_linux_stack_register(&self.ast_context[id].kind) =>
+                        {
+                            suffix_template = normalized_suffix;
+                            retained
+                        }
+                        _ => outputs,
+                    }
+                } else {
+                    outputs
+                }
+            } else {
+                outputs
+            }
+        } else {
+            outputs
+        };
+
+        let mut preserve_call_rbx = false;
+        let asm = if let Some((ref template, index, preserves_rbx)) = suffix_template {
+            immediates.insert(index, None);
+            preserve_call_rbx = preserves_rbx;
+            template.as_str()
+        } else {
+            asm
+        };
+
         self.use_feature("asm");
 
         fn push_expr(tokens: &mut Vec<TokenTree>, expr: Box<Expr>) {
@@ -717,6 +1489,30 @@ impl<'c> Translation<'c> {
         let mut stmts: Vec<Stmt> = vec![];
         let mut post_stmts: Vec<Stmt> = vec![];
         let mut tokens: Vec<TokenTree> = vec![];
+        if initialize_target {
+            if let Some((target, _)) = goto_target {
+                stmts.push(syn::parse_quote!(let mut #target = 0usize;));
+            }
+        }
+        let label_name = |index: usize| format!("__c2rust_asm_label{index}");
+        let mut goto_labels_emitted = false;
+        let mut emit_goto_labels = |tokens: &mut Vec<TokenTree>| {
+            if let Some((target, count)) = goto_target {
+                if !goto_labels_emitted {
+                    for index in 0..count {
+                        let name = mk().ident(label_name(index));
+                        let case = index + 1;
+                        let body: syn::Block = syn::parse_quote!({ #target = #case; });
+                        tokens.push(TokenTree::Punct(Punct::new(',', Alone)));
+                        tokens.push(TokenTree::Ident(name));
+                        tokens.push(TokenTree::Punct(Punct::new('=', Alone)));
+                        tokens.push(TokenTree::Ident(Ident::new("label", span)));
+                        tokens.extend(body.to_token_stream());
+                    }
+                    goto_labels_emitted = true;
+                }
+            }
+        };
 
         // Identify tied operands
         let mut tied_operands = HashMap::new();
@@ -749,6 +1545,10 @@ impl<'c> Translation<'c> {
         let mut other_inputs = Vec::new();
         for (i, input) in inputs.iter().enumerate() {
             let combined_idx = i + outputs.len();
+            if immediates.contains_key(&combined_idx) {
+                other_inputs.push((String::new(), (combined_idx, input.clone())));
+                continue;
+            }
             let (_dir_spec, _mem_only, parsed) = parse_constraints(&input.constraints, arch)?;
             // Only pair operands with an explicit register or index
             if is_regname_or_int(&parsed) {
@@ -766,6 +1566,32 @@ impl<'c> Translation<'c> {
 
         // Add outputs as inout if a matching input is found, else as outputs
         for (output_idx, output) in outputs.iter().enumerate() {
+            if let Some(flag) = x86_flag_name(&output.constraints)
+                .filter(|_| matches!(arch, Arch::X86 | Arch::X86_64))
+            {
+                let condition = x86_setcc(flag).ok_or_else(|| {
+                    TranslationError::generic("Unsupported x86 inline assembly flag condition")
+                })?;
+                let expr = self.ast_context.resolve_parens(output.expression);
+                if !matches!(self.ast_context[expr].kind, CExprKind::DeclRef(..))
+                    || inputs_by_register.contains_key(&output_idx.to_string())
+                {
+                    return Err(TranslationError::generic(
+                        "Expected an untied variable for the x86 inline assembly flag output",
+                    ));
+                }
+                args.push(BidirAsmOperand {
+                    dir_spec: ArgDirSpec::LateOut,
+                    mem_only: false,
+                    name: None,
+                    constraints: "reg_byte".into(),
+                    condition: Some(condition),
+                    in_expr: None,
+                    out_expr: Some((output_idx, output.expression)),
+                });
+                continue;
+            }
+
             match parse_constraints(&output.constraints, arch) {
                 Ok((mut dir_spec, mem_only, parsed)) => {
                     // Add to args list; if a matching in_expr is found, this is
@@ -787,6 +1613,7 @@ impl<'c> Translation<'c> {
                         mem_only,
                         name: None,
                         constraints: parsed,
+                        condition: None,
                         in_expr,
                         out_expr: Some((output_idx, output.expression)),
                     });
@@ -800,11 +1627,15 @@ impl<'c> Translation<'c> {
             .into_iter()
             .chain(other_inputs.into_iter())
         {
-            let (dir_spec, mem_only, parsed) = match parse_constraints(&input.constraints, arch) {
-                Ok(x) => x,
-                Err(e) => {
-                    eprintln!("{}", e);
-                    continue;
+            let (dir_spec, mem_only, parsed) = if immediates.contains_key(&input_idx) {
+                (ArgDirSpec::In, false, String::new())
+            } else {
+                match parse_constraints(&input.constraints, arch) {
+                    Ok(x) => x,
+                    Err(e) => {
+                        eprintln!("{}", e);
+                        continue;
+                    }
                 }
             };
             args.push(BidirAsmOperand {
@@ -812,9 +1643,51 @@ impl<'c> Translation<'c> {
                 mem_only,
                 name: None,
                 constraints: parsed,
+                condition: None,
                 in_expr: Some((input_idx, input.expression)),
                 out_expr: None,
             });
+        }
+
+        // A GNU 'q' constraint chooses a GPR with an accessible low byte.
+        // On x86-64 all GPRs qualify; the operand can still carry a full
+        // integer. Rust's reg_byte class, in contrast, is for an 8-bit value.
+        let linux_fixed_gprs =
+            arch == Arch::X86_64 && self.ast_context.target.contains("linux");
+        if linux_fixed_gprs || (self.tcfg.emit_no_std && matches!(arch, Arch::X86 | Arch::X86_64)) {
+            for operand in &mut args {
+                // Flag outputs are materialized by setcc into a fresh u8.
+                // Their source C declaration may instead be bool or a wider integer.
+                if operand.mem_only || operand.condition.is_some() {
+                    continue;
+                }
+                let types = [operand.in_expr, operand.out_expr].into_iter().flatten()
+                    .filter_map(|(_, expr)| self.ast_context[expr].kind.get_qual_type())
+                    .map(|typ| &self.ast_context.resolve_type(typ.ctype).kind);
+                let is_byte = |kind: &CTypeKind| matches!(kind,
+                    CTypeKind::Char | CTypeKind::SChar | CTypeKind::UChar | CTypeKind::Int8 | CTypeKind::UInt8);
+                if self.tcfg.emit_no_std && operand.constraints == "reg"
+                    && types.clone().all(is_byte) {
+                    operand.constraints = "reg_byte".into();
+                } else if let Some(family) = x86_accumulator_or_data_family(&operand.constraints)
+                    .filter(|_| types.clone().any(is_byte) && types.clone().all(is_byte))
+                {
+                    // GNU names the fixed family even for a byte. Use its low
+                    // byte in Rust without relinquishing the fixed register.
+                    operand.constraints = format!("\"{}\"", family[0]);
+                } else if self.tcfg.emit_no_std && arch == Arch::X86_64
+                    && operand.constraints == "reg_byte"
+                    && types.clone().all(|kind| {
+                        kind.is_integral_type()
+                            || matches!(kind, CTypeKind::Pointer(pointee)
+                                if !matches!(self.ast_context.resolve_type(pointee.ctype).kind,
+                                    CTypeKind::Function(..)))
+                    })
+                    && types.clone().any(|kind| !is_byte(kind))
+                {
+                    operand.constraints = "reg".into();
+                }
+            }
         }
 
         // Determine whether the assembly is in AT&T syntax
@@ -826,25 +1699,51 @@ impl<'c> Translation<'c> {
         // Sort positional args before named ones.
         args.sort_by_key(|arg| !arg.is_positional());
 
+        let renamed_clobber = (arch == Arch::X86_64
+            && self.tcfg.emit_no_std
+            && self.ast_context.target.contains("linux")
+            && att_syntax
+            && goto_target.is_none()
+            && clobbers.iter().any(|reg| reg_is_reserved(&format!("\"{reg}\""), arch).is_some()))
+            .then(|| rename_linux_x86_64_att_rbx_clobber(asm, &args, clobbers))
+            .flatten();
+        let asm = renamed_clobber.as_ref().map_or(asm, |(rewritten, _)| rewritten.as_str());
+
         // Add workaround for reserved registers (e.g. rbx on x86_64)
         let (prolog, epilog) = rewrite_reserved_reg_operands(att_syntax, arch, &mut args);
+        if goto_target.is_some() && (!prolog.is_empty() || !epilog.is_empty()) {
+            return Err(TranslationError::generic(
+                "asm goto with a reserved register is not supported",
+            ));
+        }
 
         // Find new idx by searching args for one with this original idx
         let new_idx_for_orig = |orig_idx| {
             args.iter()
                 .position(|operand| operand.has_orig_idx(orig_idx))
-                .unwrap_or_else(|| panic!("no operand had index {orig_idx} in asm str:\n{asm}"))
         };
 
-        // Rewrite arg references in assembly template
+        // The template references indices from Clang's original [outputs, inputs]
+        // list. A merged Rust operand retains both original indices.
+        let mut referenced = vec![false; args.len()];
         let rewritten_asm = rewrite_asm(
             asm,
             att_syntax,
             |idx: usize| {
-                new_idx_for_orig(tied_output_operand_idx(idx, outputs.len(), &tied_operands))
+                let new_idx = new_idx_for_orig(idx)?;
+                referenced[new_idx] = true;
+                Some(new_idx)
+            },
+            |idx| {
+                let (_, count) = goto_target?;
+                let label = idx.checked_sub(outputs.len() + inputs.len())?;
+                (label < count).then(|| label_name(label))
             },
             |ref_str: &str| {
                 if let Ok(idx) = ref_str.parse::<usize>() {
+                    if immediates.contains_key(&idx) {
+                        return false;
+                    }
                     outputs
                         .iter()
                         .chain(inputs.iter())
@@ -855,10 +1754,117 @@ impl<'c> Translation<'c> {
                     false
                 }
             },
+            |idx| {
+                if arch != Arch::X86_64 {
+                    return None;
+                }
+                let operand = &args[new_idx_for_orig(idx)?];
+                if operand.mem_only || !matches!(operand.constraints.as_str(), "reg" | "reg_abcd") {
+                    return None;
+                }
+                // Rust's default x86-64 GPR spelling uses the full register.
+                // Clang's unmodified reference already uses the C operand's
+                // width. Use the original expression, not a widened register
+                // type chosen for a tied input/output pair.
+                let expr = outputs.iter().chain(inputs).nth(idx)?.expression;
+                let typ = self.ast_context[expr].kind.get_qual_type()?;
+                match self.ast_context.resolve_type(typ.ctype).kind {
+                    CTypeKind::Short | CTypeKind::UShort | CTypeKind::Int16 | CTypeKind::UInt16
+                        if self.tcfg.emit_no_std =>
+                    {
+                        Some('x')
+                    }
+                    CTypeKind::Int | CTypeKind::UInt | CTypeKind::Int32 | CTypeKind::UInt32 => {
+                        Some('e')
+                    }
+                    _ => None,
+                }
+            },
+            |idx, modifier| {
+                if arch != Arch::X86_64 || !(linux_fixed_gprs || self.tcfg.emit_no_std) {
+                    return Ok(None);
+                }
+                let Some(operand) = new_idx_for_orig(idx).map(|pos| &args[pos]) else {
+                    return Ok(None);
+                };
+                let Some(family) = x86_accumulator_or_data_family(&operand.constraints) else {
+                    return Ok(None);
+                };
+                if operand.mem_only {
+                    return Err(TranslationError::generic(
+                        "unsupported memory reference through an x86 fixed-register operand",
+                    ));
+                }
+                let slot = match modifier {
+                    "b" => Some(0),
+                    "h" => Some(1),
+                    "w" => Some(2),
+                    "k" => Some(3),
+                    "q" | "V" => Some(4),
+                    "" => outputs.iter().chain(inputs).nth(idx)
+                        .and_then(|op| self.ast_context[op.expression].kind.get_qual_type())
+                        .and_then(|ty| match self.ast_context.resolve_type(ty.ctype).kind {
+                            CTypeKind::Char | CTypeKind::SChar | CTypeKind::UChar
+                                | CTypeKind::Int8 | CTypeKind::UInt8 => Some(0),
+                            CTypeKind::Short | CTypeKind::UShort
+                                | CTypeKind::Int16 | CTypeKind::UInt16 => Some(2),
+                            CTypeKind::Int | CTypeKind::UInt
+                                | CTypeKind::Int32 | CTypeKind::UInt32 => Some(3),
+                            CTypeKind::Long | CTypeKind::ULong | CTypeKind::LongLong
+                                | CTypeKind::ULongLong | CTypeKind::Int64 | CTypeKind::UInt64
+                                | CTypeKind::IntPtr | CTypeKind::UIntPtr
+                                | CTypeKind::Pointer(_) => Some(4),
+                            _ => None,
+                        }),
+                    _ => None,
+                };
+                slot.map(|i| Some(family[i])).ok_or_else(|| TranslationError::generic(
+                    "unsupported width for an x86 fixed-register template operand",
+                ))
+            },
+            |idx| {
+                new_idx_for_orig(idx).is_some_and(|new_idx| args[new_idx].constraints == "reg_byte")
+            },
+            |idx| immediates.contains_key(&idx),
+            |idx| immediates.get(&idx).and_then(|value| value.map(|addr| addr.addend)),
             arch,
         )?;
 
-        let rewritten_asm = prolog + &rewritten_asm + &epilog;
+        let empty_template = asm.trim().is_empty();
+        let mut rewritten_asm = prolog + &rewritten_asm;
+        for (idx, operand) in args.iter().enumerate() {
+            let empty_register_barrier = empty_template
+                && (operand.in_expr.is_some() && operand.out_expr.is_none()
+                    || operand.out_expr.is_some()
+                        && matches!(operand.dir_spec, ArgDirSpec::InOut | ArgDirSpec::InLateOut));
+            if let Some(condition) = operand.condition {
+                rewritten_asm.push_str(&format!("\n{condition} {{{idx}}}"));
+            } else if matches!(arch, Arch::X86 | Arch::X86_64)
+                && (operand.mem_only || empty_register_barrier
+                    || (alternative_immediates && operand.in_expr.is_some_and(
+                        |(original, _)| original == outputs.len() && immediates.contains_key(&original)
+                    )))
+                && operand.is_positional()
+                && !referenced[idx]
+            {
+                // GNU asm allows operand dependencies outside the template.
+                // Keep the input evaluation and any read-write optimization
+                // barrier without adding an instruction. Rust counts the
+                // operand use in the comment.
+                rewritten_asm.push_str(&format!("\n/* {{{idx}}} */"));
+            }
+        }
+        rewritten_asm.push_str(&epilog);
+        if preserve_call_rbx {
+            // Reserve 16 bytes, not 8: the nested call keeps Rust's incoming
+            // assembly-stack alignment. All stack adjustments are balanced.
+            let (save, restore) = if att_syntax {
+                ("pushq %rbx\nsubq $8, %rsp", "addq $8, %rsp\npopq %rbx")
+            } else {
+                ("push rbx\nsub rsp, 8", "add rsp, 8\npop rbx")
+            };
+            rewritten_asm = format!("{save}\n{rewritten_asm}\n{restore}");
+        }
 
         // Emit assembly template
         for line in rewritten_asm.split('\n') {
@@ -867,23 +1873,94 @@ impl<'c> Translation<'c> {
         }
         tokens.pop();
 
+        // Memory outputs are lowered to pointer inputs in Rust. They still
+        // write memory, and they do not count as outputs for asm!'s pure option.
+        let has_memory_output = args
+            .iter()
+            .any(|arg| arg.mem_only && arg.out_expr.is_some());
+        let has_register_output = args
+            .iter()
+            .any(|arg| !arg.mem_only && arg.out_expr.is_some());
+
         // Outputs and Inputs
         let mut operand_renames = HashMap::new();
         for operand in args {
+            // Rust label operands are named, so they must precede explicit registers.
+            if !operand.is_positional() && operand.name.is_none() {
+                emit_goto_labels(&mut tokens);
+            }
             tokens.push(TokenTree::Punct(Punct::new(',', Alone)));
+
+            if let Some((idx, expr)) = operand.in_expr {
+                if let Some(immediate) = immediates.get(&idx) {
+                    if let Some((name, bytes)) = metadata_strings.get(&idx) {
+                        let literal = syn::LitByteStr::new(bytes, span);
+                        let len = bytes.len();
+                        stmts.push(syn::parse_quote!(static #name: [u8; #len] = *#literal;));
+                        tokens.push(TokenTree::Ident(Ident::new("sym", span)));
+                        tokens.push(TokenTree::Ident(name.clone()));
+                        continue;
+                    }
+                    if let Some(address) = immediate {
+                        let symbol = self.asm_static_symbol_name(address.symbol)?;
+                        tokens.push(TokenTree::Ident(Ident::new("sym", span)));
+                        tokens.push(TokenTree::Ident(symbol));
+                        continue;
+                    }
+                    let expr = metadata_integers.get(&idx).copied().unwrap_or(expr);
+                    let mut expr = self.convert_expr(ctx.used(), expr, None)?;
+                    if !expr.stmts_mut().is_empty() {
+                        return Err(TranslationError::generic(
+                            "inline assembly immediate requires a constant Rust expression",
+                        ));
+                    }
+                    tokens.push(TokenTree::Ident(Ident::new("const", span)));
+                    push_expr(&mut tokens, expr.into_value());
+                    continue;
+                }
+            }
 
             // First, convert output expr if present
             let out_expr = if let Some((output_idx, out_expr)) = operand.out_expr {
+                let qual_type = self.ast_context[out_expr].kind.get_qual_type();
                 let mut out_expr = self.convert_expr(ctx.used(), out_expr, None)?;
                 stmts.append(out_expr.stmts_mut());
                 let mut out_expr = out_expr.into_value();
+
+                if operand.condition.is_some() {
+                    let qual_type = qual_type.ok_or_else(|| {
+                        TranslationError::generic("Missing type of x86 inline assembly flag output")
+                    })?;
+                    let typ = &self.ast_context.resolve_type(qual_type.ctype).kind;
+                    let flag_name = mk().ident_expr(&self.renamer.borrow_mut().fresh());
+                    stmts.push(syn::parse_quote!(let #flag_name: u8;));
+                    if typ.is_bool() {
+                        post_stmts.push(syn::parse_quote!(#out_expr = #flag_name != 0;));
+                    } else if typ.is_integral_type() {
+                        let target = self.convert_type(qual_type.ctype)?;
+                        post_stmts.push(syn::parse_quote!(#out_expr = #flag_name as #target;));
+                    } else {
+                        return Err(TranslationError::generic(
+                            "Expected an integer or boolean x86 inline assembly flag output",
+                        ));
+                    }
+                    out_expr = flag_name;
+                }
 
                 if operand.mem_only {
                     // If the constraint string contains `*`, then
                     // c2rust-ast-exporter added it (there's no gcc equivalent);
                     // in this case, we need to do what clang does and pass in
-                    // the operand by-address instead of by-value
-                    out_expr = mk().mutbl().borrow_expr(out_expr);
+                    // the operand by-address instead of by-value. Kernel
+                    // asm can address unaligned fields or add a segment base
+                    // itself; a typed Rust reference would promise validity
+                    // and alignment *before* that assembly has run.
+                    out_expr = if self.tcfg.emit_no_std {
+                        self.use_feature("raw_ref_op");
+                        mk().mutbl().raw_borrow_expr(out_expr)
+                    } else {
+                        mk().mutbl().borrow_expr(out_expr)
+                    };
                 }
 
                 if let Some(_tied_operand) = tied_operands.get(&(output_idx, true)) {
@@ -895,13 +1972,19 @@ impl<'c> Translation<'c> {
                     // type conversions into the `c2rust-asm-casts` crate,
                     // so we call into that one from here.
 
-                    // Convert `x` into `let freshN = &mut x; *x`
+                    // Save the place once without holding a Rust mutable
+                    // reference across the evaluations of the C inputs.
+                    // A C input may read this same place before asm writes it.
+                    self.use_feature("raw_ref_op");
                     let output_name = self.renamer.borrow_mut().fresh();
-                    let output_local = mk().local(
-                        mk().ident_pat(&output_name),
-                        None,
-                        Some(mk().mutbl().borrow_expr(out_expr)),
-                    );
+                    let mut output_place = mk().mutbl().raw_borrow_expr(out_expr);
+                    if let Some(erased) = self.tied_asm_opaque_pointer_type(qual_type) {
+                        // Both pointer value types have the same thin layout.
+                        // The cast does not access the incomplete C object.
+                        output_place = mk().cast_expr(output_place, mk().mutbl().ptr_ty(erased));
+                    }
+                    let output_local =
+                        mk().local(mk().ident_pat(&output_name), None, Some(output_place));
                     stmts.push(mk().local_stmt(Box::new(output_local)));
 
                     // `let mut freshN;`
@@ -919,37 +2002,47 @@ impl<'c> Translation<'c> {
 
             // Then, handle input expr if present
             let in_expr = if let Some((input_idx, in_expr)) = operand.in_expr {
+                let qual_type = self.ast_context[in_expr].kind.get_qual_type();
                 let mut in_expr = self.convert_expr(ctx.used(), in_expr, None)?;
                 stmts.append(in_expr.stmts_mut());
                 let mut in_expr = in_expr.into_value();
 
                 if operand.mem_only {
-                    in_expr = mk().borrow_expr(in_expr);
+                    in_expr = if self.tcfg.emit_no_std {
+                        self.use_feature("raw_ref_op");
+                        mk().raw_borrow_expr(in_expr)
+                    } else {
+                        mk().borrow_expr(in_expr)
+                    };
                 }
                 if let Some(tied_operand) = tied_operands.get(&(input_idx, false)) {
                     self.use_crate(ExternCrate::C2RustAsmCasts);
 
                     // Import the trait into scope
                     self.with_cur_file_item_store(|item_store| {
-                        item_store.add_use(true, vec!["c2rust_asm_casts".into()], "AsmCastTrait");
+                        item_store.add_use(true, vec!["c2rust_asm_casts".into()], "RawAsmCastTrait");
                     });
 
                     let (output_name, inner_name) = operand_renames.get(tied_operand).unwrap();
 
+                    if let Some(erased) = self.tied_asm_opaque_pointer_type(qual_type) {
+                        in_expr = mk().cast_expr(in_expr, erased);
+                    }
                     let input_name = self.renamer.borrow_mut().fresh();
                     let input_local = mk().local(mk().ident_pat(&input_name), None, Some(in_expr));
                     stmts.push(mk().local_stmt(Box::new(input_local)));
 
                     // Replace `in_expr` with
-                    // `c2rust_asm_casts::AsmCast::cast_in(output, input)`
-                    let path_expr = mk().path_expr(vec!["c2rust_asm_casts", "AsmCast", "cast_in"]);
+                    // The raw output is only a type witness before the assembly.
+                    let path_expr = mk().path_expr(vec!["c2rust_asm_casts", "AsmCast", "cast_in_raw"]);
                     let output = mk().ident_expr(output_name);
                     let input = mk().ident_expr(input_name);
                     in_expr = mk().call_expr(path_expr, vec![output.clone(), input.clone()]);
 
                     // Append the cast-out call after the assembly macro:
-                    // `c2rust_asm_casts::AsmCast::cast_out(output, input, inner);`
-                    let path_expr = mk().path_expr(vec!["c2rust_asm_casts", "AsmCast", "cast_out"]);
+                    // Write back without constructing a Rust reference to a
+                    // possibly unaligned output, such as a packed C field.
+                    let path_expr = mk().path_expr(vec!["c2rust_asm_casts", "AsmCast", "cast_out_raw"]);
                     let inner = mk().ident_expr(inner_name);
                     let cast_out = mk().call_expr(path_expr, vec![output, input, inner]);
                     post_stmts.push(mk().semi_stmt(cast_out));
@@ -996,10 +2089,15 @@ impl<'c> Translation<'c> {
             }
         }
 
-        let mut preserves_flags = true;
-        let mut read_only = true;
+        emit_goto_labels(&mut tokens);
+
+        // Clang adds an implicit flags clobber to x86 inline assembly
+        // even when the C clobber list does not spell out "cc".
+        let mut preserves_flags = !matches!(arch, Arch::X86 | Arch::X86_64);
+        let mut read_only = !has_memory_output;
 
         // Clobbers
+        let mut explicit_scratch = renamed_clobber.as_ref().map(|(_, reg)| *reg);
         for clobber in clobbers {
             // Process and drop non-register clobbers
             if clobber == "cc" {
@@ -1011,20 +2109,26 @@ impl<'c> Translation<'c> {
                 continue;
             };
 
-            // We must drop clobbers of reserved registers, even though this
-            // really means we're misinforming the compiler of what's been
-            // overwritten. Warn verbosely.
-            let quoted = format!("\"{}\"", clobber);
-            if reg_is_reserved(&quoted, arch).is_some() {
-                warn!(
-                    "Attempting to clobber reserved register ({}), dropping clobber! \
-                This likely means the potential for miscompilation has been introduced. \
-                Please rewrite this assembly to save/restore the value of this register \
-                if at all possible.",
-                    clobber
-                );
+            // Rust rejects an explicit operand for this register, but a
+            // generic register class can still allocate it. Dropping the
+            // clobber or using a generic scratch operand can silently
+            // violate the original assembly's register contract.
+            if preserve_call_rbx && clobber == "ebx" {
                 continue;
             }
+            let quoted = format!("\"{}\"", clobber);
+            let clobber = if reg_is_reserved(&quoted, arch).is_some() {
+                if renamed_clobber.is_none() {
+                    return Err(TranslationError::generic(
+                        "cannot translate inline assembly with a reserved x86 register clobber",
+                    ));
+                }
+                // Aliases of the same original physical register share one clobber.
+                let Some(reg) = explicit_scratch.take() else { continue };
+                reg
+            } else {
+                clobber.as_str()
+            };
 
             tokens.push(TokenTree::Punct(Punct::new(',', Alone)));
             let result = mk().call_expr(mk().ident_expr("out"), vec![mk().lit_expr(clobber)]);
@@ -1038,9 +2142,9 @@ impl<'c> Translation<'c> {
             if preserves_flags {
                 options.push(mk().ident_expr("preserves_flags"));
             }
-            if !is_volatile {
+            if !is_volatile && goto_target.is_none() {
                 // Pure cannot be applied if we have no outputs
-                if read_only && (outputs.len() + clobbers.len()) > 0 {
+                if read_only && has_register_output {
                     options.push(mk().ident_expr("pure"));
                     options.push(mk().ident_expr("readonly"));
                 }

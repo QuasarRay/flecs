@@ -53,8 +53,10 @@ impl<'c> Translation<'c> {
     pub fn convert_builtin(
         &self,
         ctx: ExprContext,
+        call: CExprId,
         fexp: CExprId,
         args: &[CExprId],
+        result_ty: CQualTypeId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         let expr = &self.ast_context[fexp];
         let src_loc = &expr.loc;
@@ -196,6 +198,45 @@ impl<'c> Translation<'c> {
             }
             "__builtin_expect" => self.convert_expr(ctx.used(), args[0], None),
 
+            "__builtin_return_address"
+                if self.tcfg.emit_no_std
+                    && self.ast_context.target.starts_with("x86_64-")
+                    && self.ast_context.target.contains("-linux-") =>
+            {
+                let [depth] = args else {
+                    return Err(TranslationError::generic("invalid return_address operand"));
+                };
+                let depth = self.ast_context.unwrap_cast_expr(*depth);
+                if !matches!(self.ast_context[depth].kind, CExprKind::Literal(_, CLiteral::Integer(0, _))) {
+                    return Err(TranslationError::generic(
+                        "__builtin_return_address supports only literal depth zero on freestanding x86-64 Linux",
+                    ));
+                }
+                // Match Clang's LLVM operation rather than assuming anything
+                // about the translated function's physical stack prologue.
+                self.use_feature("link_llvm_intrinsics");
+                let intrinsic = mk().ident(self.renamer.borrow_mut().fresh());
+                Ok(WithStmts::new_unsafe_val(syn::parse_quote!({
+                    unsafe extern "C" {
+                        #[link_name = "llvm.returnaddress"]
+                        fn #intrinsic(depth: u32) -> *mut ::core::ffi::c_void;
+                    }
+                    #intrinsic(0)
+                })))
+            }
+
+            "__builtin_extract_return_addr"
+                if self.ast_context.target.starts_with("x86_64-")
+                    && self.ast_context.target.contains("-linux-") =>
+            {
+                // Clang's x86-64 Linux code generation uses the input pointer
+                // as-is. Other ABIs may need target-specific adjustment.
+                let [address] = args else {
+                    return Err(TranslationError::generic("invalid extract_return_addr operand"));
+                };
+                self.convert_expr(ctx.used(), *address, None)
+            }
+
             "__builtin_popcount" | "__builtin_popcountl" | "__builtin_popcountll" => {
                 let val = self.convert_expr(ctx.used(), args[0], None)?;
                 Ok(val.map(|x| {
@@ -218,6 +259,88 @@ impl<'c> Translation<'c> {
             // void __builtin_prefetch (const void *addr, ...);
             "__builtin_prefetch" => self.convert_expr(ctx.unused(), args[0], None),
 
+            "__builtin_memset" if self.tcfg.emit_no_std => {
+                self.convert_exprs(ctx.used(), args, None)?.and_then(|args| {
+                    let [dest, fill, count] = args.as_slice() else {
+                        return Err(TranslationError::generic("expected three byte-fill arguments"));
+                    };
+                    let dst = mk().ident(self.renamer.borrow_mut().fresh());
+                    let byte = mk().ident(self.renamer.borrow_mut().fresh());
+                    let len = mk().ident(self.renamer.borrow_mut().fresh());
+                    let value = syn::parse_quote! {{
+                        let #dst: *mut ::core::ffi::c_void = #dest;
+                        let #byte = #fill as u8;
+                        let #len = #count as usize;
+                        if #len != 0 {
+                            ::core::ptr::write_bytes(#dst.cast::<u8>(), #byte, #len);
+                        }
+                        #dst
+                    }};
+                    self.convert_side_effects_expr(
+                        ctx,
+                        WithStmts::new_unsafe_val(value),
+                        "byte fill result is unused",
+                    )
+                })
+            }
+            "__builtin_memcpy" | "__builtin_memmove" if self.tcfg.emit_no_std => {
+                let ptr_fn = if builtin_name == "__builtin_memcpy" {
+                    mk().abs_path_expr(vec!["core", "ptr", "copy_nonoverlapping"])
+                } else {
+                    mk().abs_path_expr(vec!["core", "ptr", "copy"])
+                };
+                self.convert_exprs(ctx.used(), args, None)?.and_then(|args| {
+                    let [dest, src, count] = args.as_slice() else {
+                        return Err(TranslationError::generic("expected three byte copy arguments"));
+                    };
+                    let dst = mk().ident(self.renamer.borrow_mut().fresh());
+                    let value = syn::parse_quote! {{
+                        let #dst: *mut ::core::ffi::c_void = #dest;
+                        #ptr_fn(#src as *const u8, #dst.cast::<u8>(), #count as usize);
+                        #dst
+                    }};
+                    self.convert_side_effects_expr(
+                        ctx,
+                        WithStmts::new_unsafe_val(value),
+                        "byte copy result is unused",
+                    )
+                })
+            }
+            "__builtin_memcmp"
+                if self.tcfg.emit_no_std
+                    && self.ast_context.target.starts_with("x86_64-")
+                    && self.ast_context.target.contains("-linux-") =>
+            {
+                self.convert_exprs(ctx.used(), args, None)?.and_then(|args| {
+                    let [left, right, count] = args.as_slice() else {
+                        return Err(TranslationError::generic("expected three byte comparison arguments"));
+                    };
+                    let compare = mk().ident(self.renamer.borrow_mut().fresh());
+                    // Clang's non-inlined implementation calls the target's
+                    // memcmp symbol. The freestanding consumer, not a Rust
+                    // libc dependency, supplies that symbol.
+                    let value = syn::parse_quote! {{
+                        unsafe extern "C" {
+                            #[link_name = "memcmp"]
+                            fn #compare(
+                                left: *const ::core::ffi::c_void,
+                                right: *const ::core::ffi::c_void,
+                                count: usize,
+                            ) -> ::core::ffi::c_int;
+                        }
+                        #compare(
+                            #left as *const ::core::ffi::c_void,
+                            #right as *const ::core::ffi::c_void,
+                            #count as usize,
+                        )
+                    }};
+                    self.convert_side_effects_expr(
+                        ctx,
+                        WithStmts::new_unsafe_val(value),
+                        "byte comparison result is unused",
+                    )
+                })
+            }
             "__builtin_memcpy" | "__builtin_memcmp" | "__builtin_memmove" | "__builtin_strncmp"
             | "__builtin_strncpy" | "__builtin_strncat" => self.convert_libc_fns(
                 builtin_name,
@@ -285,16 +408,107 @@ impl<'c> Translation<'c> {
                 self.convert_overflow_arith(ctx, "overflowing_mul", args)
             }
 
-            // Should be safe to always return 0 here.  "A return of 0 does not indicate that the
-            // value is *not* a constant, but merely that GCC cannot prove it is a constant with
-            // the specified value of the -O option. "
-            "__builtin_constant_p" => Ok(WithStmts::new_val(mk().lit_expr(mk().int_lit(0, "")))),
+            "__builtin_constant_p" => {
+                let target = self.ast_context.target.as_str();
+                let aarch64 = target.starts_with("aarch64");
+                let x86_linux = target.starts_with("x86_64") && target.contains("linux");
+                if self.tcfg.emit_no_std && (aarch64 || x86_linux) {
+                    let [arg] = args else {
+                        return Err(TranslationError::generic("invalid constant_p operand"));
+                    };
+                    if self.is_asm_integer_constant(*arg)
+                        || (aarch64 && self.is_static_aarch64_shift(*arg))
+                    {
+                        return Ok(WithStmts::new_val(mk().lit_expr(mk().int_lit(1, ""))));
+                    }
+                    // Let LLVM recognize facts exposed by inlining, as Clang
+                    // does. The C operand is unevaluated, so use this only for
+                    // a plain by-value integer or enum parameter (possibly cast).
+                    if self.is_value_integer_parameter(*arg) {
+                        self.use_feature("core_intrinsics");
+                        let intrinsic =
+                            mk().abs_path_expr(vec!["core", "intrinsics", "is_val_statically_known"]);
+                        let ty = mk().abs_path_ty(vec!["core", "ffi", "c_int"]);
+                        return Ok(self.convert_expr(ctx.used(), *arg, None)?.map(|value| {
+                            mk().cast_expr(mk().call_expr(intrinsic, vec![value]), ty)
+                        }));
+                    }
+                }
+                // Refuse to evaluate an arbitrary (potentially effectful) operand.
+                Ok(WithStmts::new_val(mk().lit_expr(mk().int_lit(0, ""))))
+            }
+
+            "__builtin_dynamic_object_size" => {
+                let [pointer, mode] = args else {
+                    return Err(TranslationError::generic("invalid dynamic object-size arguments"));
+                };
+                let CExprKind::Literal(_, CLiteral::Integer(mode, _)) = self.ast_context[*mode].kind
+                else {
+                    return Err(TranslationError::generic("unproven dynamic object-size mode"));
+                };
+                if self.supports_fixed_dynamic_bounds() {
+                    if let Some([(0, recorded_mode, recipe)]) =
+                        self.ast_context.call_object_size_args.get(&call).map(Vec::as_slice)
+                    {
+                        if u64::from(*recorded_mode) == mode {
+                            let bound = match *recipe {
+                                CObjectBound::ArrayRemaining { bytes, stride, index } =>
+                                    Some(self.lower_array_remaining(ctx, bytes, stride, index)?),
+                                CObjectBound::ConditionalExact { condition, true_bytes, false_bytes } =>
+                                    Some(self.lower_conditional_exact(ctx, condition,
+                                                                      true_bytes, false_bytes)?),
+                                _ => None,
+                            };
+                            if let Some(bound) = bound {
+                                let ty = self.convert_type(result_ty.ctype)?;
+                                return Ok(WithStmts::new_val(mk().cast_expr(bound, ty)));
+                            }
+                        }
+                    }
+                }
+                // Clang's CGBuiltin.cpp uses a hidden bound in these
+                // directions only. This is the builtin lookup rule, not
+                // a license to rewrite a different callee's hidden ABI.
+                let bound = self.incoming_object_bound_with_mode(*pointer)
+                    .filter(|(incoming, _)| {
+                        u64::from(*incoming) == mode
+                            || matches!((*incoming, mode), (0, 1) | (3, 2))
+                    })
+                    .map(|(_, ident)| ident);
+                let Some(bound) = bound else {
+                    return Err(format_translation_err!(
+                        self.ast_context.display_loc(src_loc),
+                        "Unimplemented builtin __builtin_dynamic_object_size: unproven runtime bound (mode {}: {})",
+                        mode,
+                        self.describe_missing_object_bound(*pointer, mode)
+                    ));
+                };
+                let ty = self.convert_type(result_ty.ctype)?;
+                Ok(WithStmts::new_val(mk().cast_expr(mk().ident_expr(bound), ty)))
+            }
 
             "__builtin_object_size" => {
-                // We can't convert this to Rust, but it should be safe to always return -1/0
-                // (depending on the value of `type`), so we emit the following:
-                // `(if (type & 2) == 0 { -1isize } else { 0isize }) as libc::size_t`
-                let ptr_arg = self.convert_expr(ctx.unused(), args[0], None)?;
+                // Preserve the unknown-size fallback when C's object-size analysis
+                // cannot be reproduced. In freestanding mode take the actual size_t
+                // representation from Clang and do not evaluate the pointer argument.
+                let (ptr_arg, size_t) = if self.tcfg.emit_no_std {
+                    let CDeclKind::Function { typ, .. } = self.ast_context[decl_id].kind else {
+                        unreachable!("builtin name was resolved to a function");
+                    };
+                    let CTypeKind::Function(ret, ..) = self.ast_context.resolve_type(typ).kind else {
+                        return Err(TranslationError::generic("expected object size function type"));
+                    };
+                    (
+                        WithStmts::new_val(()),
+                        self.convert_type(self.ast_context.resolve_type_id(ret.ctype))?,
+                    )
+                } else {
+                    self.use_crate(ExternCrate::Libc);
+                    (
+                        self.convert_expr(ctx.unused(), args[0], None)?.map(|_| ()),
+                        mk().abs_path_ty(vec!["libc", "size_t"]),
+                    )
+                };
                 let type_arg = self.convert_expr(ctx.used(), args[1], None)?;
                 ptr_arg.and_then(|_| {
                     Ok(type_arg.map(|type_arg| {
@@ -317,8 +531,6 @@ impl<'c> Translation<'c> {
                             mk().block(vec![mk().expr_stmt(minus_one)]),
                             Some(mk().lit_expr(mk().int_lit(0, "isize"))),
                         );
-                        self.use_crate(ExternCrate::Libc);
-                        let size_t = mk().abs_path_ty(vec!["libc", "size_t"]);
                         mk().cast_expr(if_expr, size_t)
                     }))
                 })
@@ -328,7 +540,11 @@ impl<'c> Translation<'c> {
                 if ctx.is_unused() && args.len() == 2 {
                     if let Some(va_id) = self.match_vastart(args[0]) {
                         if self.ast_context.get_decl(&va_id).is_some() {
-                            let dst = self.convert_expr(ctx.used(), args[0], None)?;
+                            let dst = if self.modern_x86_va_list() {
+                                self.convert_modern_va_list_place(ctx.used(), args[0])?
+                            } else {
+                                self.convert_expr(ctx.used(), args[0], None)?
+                            };
                             let fn_ctx = self.function_context.borrow();
                             let src = fn_ctx.get_va_list_arg_name();
 
@@ -348,9 +564,19 @@ impl<'c> Translation<'c> {
             }
             "__builtin_va_copy" => {
                 if ctx.is_unused() && args.len() == 2 {
-                    if let Some((_dst_va_id, _src_va_id)) = self.match_vacopy(args[0], args[1]) {
-                        let dst = self.convert_expr(ctx.used(), args[0], None)?;
-                        let src = self.convert_expr(ctx.used(), args[1], None)?;
+                    if self.match_vacopy_destination(args[0], args[1]).is_some() {
+                        let (dst, src) = if self.modern_x86_va_list() {
+                            let dst = self.convert_modern_va_list_place(ctx.used(), args[0])?;
+                            let src = self.convert_expr(ctx.used(), args[1], None)?.map(
+                                |value| mk().unary_expr(UnOp::Deref(Default::default()), value),
+                            );
+                            (dst, src)
+                        } else {
+                            (
+                                self.convert_expr(ctx.used(), args[0], None)?,
+                                self.convert_expr(ctx.used(), args[1], None)?,
+                            )
+                        };
 
                         let call_expr = mk().method_call_expr(src.to_expr(), "clone", vec![]);
                         let assign_expr = mk().assign_expr(dst.to_expr(), call_expr);
@@ -740,6 +966,21 @@ impl<'c> Translation<'c> {
             "__builtin_assume_aligned" => Ok(self.convert_expr(ctx.used(), args[0], None)?),
             // Skip over, there's no way to implement it in Rust
             "__builtin_unwind_init" => Ok(WithStmts::new_val(self.panic_or_err("no value"))),
+            "__builtin_unreachable"
+                if self.tcfg.emit_no_std
+                    && self.ast_context.target.starts_with("x86_64-")
+                    && self.ast_context.target.contains("-linux") =>
+            {
+                // In C, reaching this builtin is undefined. After a kernel
+                // terminal asm instruction it is an optimizer directive, not
+                // a request to add a Rust panic path.
+                let function = mk().abs_path_expr(vec!["core", "hint", "unreachable_unchecked"]);
+                self.convert_side_effects_expr(
+                    ctx,
+                    WithStmts::new_unsafe_val(mk().call_expr(function, vec![])),
+                    "__builtin_unreachable does not produce a value",
+                )
+            }
             "__builtin_unreachable" => Ok(WithStmts::new(
                 vec![mk().semi_stmt(mk().mac_expr(mk().mac::<Vec<TokenTree>>(
                     mk().path(vec!["unreachable"]),
@@ -775,11 +1016,91 @@ impl<'c> Translation<'c> {
         method_name: &str,
         args: &[CExprId],
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
+        let widths = self.unsigned_overflow_widths(args);
+        let widen_to_output = widths.and_then(|(ty, lhs, rhs, output)| {
+            (lhs <= output && rhs <= output && (lhs < output || rhs < output)).then_some(ty)
+        });
+        let narrow_from_u128 = widths.and_then(|(ty, lhs, rhs, output)| {
+            ((lhs == 128 || rhs == 128) && output < 128).then_some(ty)
+        });
+        let exact_destination = if widen_to_output.is_none() && narrow_from_u128.is_none() {
+            self.exact_overflow_destination(args, method_name)
+        } else {
+            None
+        };
+        let full_width = if widen_to_output.is_none()
+            && narrow_from_u128.is_none()
+            && exact_destination.is_none()
+        {
+            self.full_width_overflow_types(args)
+        } else {
+            None
+        };
         let args = self.convert_exprs(ctx.used(), args, None)?;
         args.and_then(|args| {
-            let [a, b, c]: [_; 3] = args
+            let [mut a, mut b, c]: [_; 3] = args
                 .try_into()
                 .map_err(|_| "`convert_overflow_arith` must have exactly 3 arguments")?;
+            if let Some(output) = widen_to_output {
+                let ty = self.convert_type(output)?;
+                a = mk().cast_expr(a, ty.clone());
+                b = mk().cast_expr(b, ty);
+            }
+            if let Some(output) = narrow_from_u128 {
+                // In the unsigned domain, exceeding u128 (or going below
+                // zero on subtraction) proves overflow for every smaller
+                // unsigned result. The wrapped bits still provide the C
+                // conversion's low bits, even when that wide operation overflows.
+                let ty = self.convert_type(output)?;
+                let method = mk().ident(method_name);
+                let wide = mk().ident(self.renamer.borrow_mut().fresh());
+                let wide_overflow = mk().ident(self.renamer.borrow_mut().fresh());
+                let result = mk().ident(self.renamer.borrow_mut().fresh());
+                let overflowed = mk().ident(self.renamer.borrow_mut().fresh());
+                return Ok(WithStmts::new(
+                    vec![
+                        syn::parse_quote!(let (#wide, #wide_overflow) =
+                            ((#a) as u128).#method((#b) as u128);),
+                        syn::parse_quote!(let #result = #wide as #ty;),
+                        syn::parse_quote!(let #overflowed = #wide_overflow || #result as u128 != #wide;),
+                        syn::parse_quote!(*(#c) = #result;),
+                    ],
+                    mk().ident_expr(overflowed),
+                ));
+            }
+            if let Some((output, unsigned_product, signed_output)) = exact_destination {
+                let output_ty = self.convert_type(output)?;
+                let wide_ty = mk().path_ty(vec![if unsigned_product { "u128" } else { "i128" }]);
+                let method = syn::Ident::new(
+                    match method_name {
+                        "overflowing_add" => "wrapping_add",
+                        "overflowing_sub" => "wrapping_sub",
+                        "overflowing_mul" => "wrapping_mul",
+                        _ => unreachable!("not a C overflow builtin"),
+                    },
+                    Span::call_site(),
+                );
+                let exact = mk().ident(self.renamer.borrow_mut().fresh());
+                let result = mk().ident(self.renamer.borrow_mut().fresh());
+                let overflowed = mk().ident(self.renamer.borrow_mut().fresh());
+                let predicate: Expr = if unsigned_product && signed_output {
+                    syn::parse_quote!((#result as #wide_ty != #exact) || #result < 0)
+                } else {
+                    syn::parse_quote!(#result as #wide_ty != #exact)
+                };
+                return Ok(WithStmts::new(
+                    vec![
+                        syn::parse_quote!(let #exact = ((#a) as #wide_ty).#method((#b) as #wide_ty);),
+                        syn::parse_quote!(let #result = #exact as #output_ty;),
+                        syn::parse_quote!(let #overflowed = #predicate;),
+                        syn::parse_quote!(*(#c) = #result;),
+                    ],
+                    mk().ident_expr(overflowed),
+                ));
+            }
+            if let Some(types) = full_width {
+                return self.full_width_overflow_arith(method_name, [a, b, c], types);
+            }
             let overflowing = mk().method_call_expr(a, method_name, vec![b]);
             let sum_name = self.renamer.borrow_mut().fresh();
             let over_name = self.renamer.borrow_mut().fresh();
@@ -802,6 +1123,171 @@ impl<'c> Translation<'c> {
                 mk().ident_expr(over_name),
             ))
         })
+    }
+
+    // Widths for the unsigned-only paths. All three C types must be
+    // recognized before steering away from ordinary same-type lowering.
+    fn unsigned_overflow_widths(&self, args: &[CExprId]) -> Option<(CTypeId, u8, u8, u8)> {
+        let target = &self.ast_context.target;
+        if !target.starts_with("x86_64") || !target.contains("linux") {
+            return None;
+        }
+        let [lhs, rhs, output] = *args else { return None };
+        let ty = |expr: CExprId| self.ast_context.index(expr).kind.get_type();
+        let width = |id| {
+            use CTypeKind::*;
+            match self.ast_context.resolve_type(id).kind {
+                UChar | UInt8 => Some(8),
+                UShort | UInt16 => Some(16),
+                UInt | UInt32 => Some(32),
+                ULongLong | UInt64 => Some(64),
+                UInt128 => Some(128),
+                _ => None,
+            }
+        };
+        let lhs_width = width(ty(lhs)?)?;
+        let rhs_width = width(ty(rhs)?)?;
+        let output = self.ast_context.get_pointee_qual_type(ty(output)?)?.ctype;
+        let output_width = width(output)?;
+        Some((output, lhs_width, rhs_width, output_width))
+    }
+
+    // A wide signed intermediate holds exact addition, subtraction and any
+    // mixed-sign product of operands of at most 64 bits. Two unsigned inputs
+    // may need all 128 bits for multiplication. Never assume that first
+    // converting a signed or too-wide input into the output type is lossless.
+    fn exact_overflow_destination(
+        &self,
+        args: &[CExprId],
+        method: &str,
+    ) -> Option<(CTypeId, bool, bool)> {
+        let target = &self.ast_context.target;
+        if !target.starts_with("x86_64") || !target.contains("linux") {
+            return None;
+        }
+        let [lhs, rhs, output] = *args else { return None };
+        let ty = |expr: CExprId| self.ast_context.index(expr).kind.get_type();
+        let lhs = self.ast_context.resolve_type_id(ty(lhs)?);
+        let rhs = self.ast_context.resolve_type_id(ty(rhs)?);
+        let output = self.ast_context.get_pointee_qual_type(ty(output)?)?.ctype;
+        let result = self.ast_context.resolve_type_id(output);
+        if lhs == result && rhs == result {
+            return None; // Rust's same-type overflowing_* already has C semantics.
+        }
+        let signed = |id| {
+            use CTypeKind::*;
+            match self.ast_context.resolve_type(id).kind {
+                SChar | Short | Int | Long | LongLong | Int8 | Int16 | Int32 | Int64
+                | IntPtr | IntMax | SSize | PtrDiff => Some(true),
+                UChar | UShort | UInt | ULong | ULongLong | UInt8 | UInt16 | UInt32
+                | UInt64 | UIntPtr | UIntMax | Size => Some(false),
+                _ => None,
+            }
+        };
+        let lhs_signed = signed(lhs)?;
+        let rhs_signed = signed(rhs)?;
+        let output_signed = signed(result)?;
+        let unsigned_product = !lhs_signed && !rhs_signed && method == "overflowing_mul";
+        Some((output, unsigned_product, output_signed))
+    }
+
+    fn full_width_overflow_types(&self, args: &[CExprId]) -> Option<(CTypeId, bool, bool, bool)> {
+        let target = &self.ast_context.target;
+        if !target.starts_with("x86_64") || !target.contains("linux") {
+            return None;
+        }
+        let [lhs, rhs, output] = *args else { return None };
+        let ty = |expr: CExprId| self.ast_context.index(expr).kind.get_type();
+        let lhs = self.ast_context.resolve_type_id(ty(lhs)?);
+        let rhs = self.ast_context.resolve_type_id(ty(rhs)?);
+        let output = self.ast_context.get_pointee_qual_type(ty(output)?)?.ctype;
+        let result = self.ast_context.resolve_type_id(output);
+        if lhs == result && rhs == result {
+            return None; // Same-type overflow already uses the destination domain.
+        }
+        let shape = |id| {
+            use CTypeKind::*;
+            match self.ast_context.resolve_type(id).kind {
+                Int128 => Some((true, true)),
+                UInt128 => Some((false, true)),
+                SChar | Short | Int | Long | LongLong | Int8 | Int16 | Int32 | Int64
+                | IntPtr | IntMax | SSize | PtrDiff => Some((true, false)),
+                UChar | UShort | UInt | ULong | ULongLong | UInt8 | UInt16 | UInt32
+                | UInt64 | UIntPtr | UIntMax | Size => Some((false, false)),
+                _ => None,
+            }
+        };
+        let (lhs_signed, lhs_wide) = shape(lhs)?;
+        let (rhs_signed, rhs_wide) = shape(rhs)?;
+        let (output_signed, output_wide) = shape(result)?;
+        (lhs_wide || rhs_wide || output_wide).then_some((output, lhs_signed, rhs_signed, output_signed))
+    }
+
+    fn full_width_overflow_arith(
+        &self,
+        method: &str,
+        [lhs, rhs, out]: [Box<Expr>; 3],
+        (output, lhs_signed, rhs_signed, output_signed): (CTypeId, bool, bool, bool),
+    ) -> TranslationResult<WithStmts<Box<Expr>>> {
+        let output_ty = self.convert_type(output)?;
+        let lhs_bits = mk().ident(self.renamer.borrow_mut().fresh());
+        let rhs_bits = mk().ident(self.renamer.borrow_mut().fresh());
+        let value = mk().ident(self.renamer.borrow_mut().fresh());
+        let overflowed = mk().ident(self.renamer.borrow_mut().fresh());
+
+        // C operates on exact integers before converting to the result type.
+        // Carry the sign separately: cancelling magnitudes can fit even when
+        // converting either input to i128 first would change its value.
+        let operation: Expr = if method == "overflowing_mul" {
+            syn::parse_quote!({
+                let (magnitude, carry) = lhs_magnitude.overflowing_mul(rhs_magnitude);
+                (lhs_negative != rhs_negative, magnitude, carry)
+            })
+        } else {
+            let subtract = match method {
+                "overflowing_add" => false,
+                "overflowing_sub" => true,
+                _ => unreachable!("not a C overflow builtin"),
+            };
+            syn::parse_quote!({
+                let rhs_negative = rhs_negative ^ #subtract;
+                if lhs_negative == rhs_negative {
+                    let (magnitude, carry) = lhs_magnitude.overflowing_add(rhs_magnitude);
+                    (lhs_negative, magnitude, carry)
+                } else if lhs_magnitude >= rhs_magnitude {
+                    (lhs_negative, lhs_magnitude.wrapping_sub(rhs_magnitude), false)
+                } else {
+                    (rhs_negative, rhs_magnitude.wrapping_sub(lhs_magnitude), false)
+                }
+            })
+        };
+        let negative_limit: Expr = if output_signed {
+            syn::parse_quote!((<#output_ty>::MIN as ::core::primitive::u128).wrapping_neg())
+        } else {
+            syn::parse_quote!(0)
+        };
+        Ok(WithStmts::new(
+            vec![
+                syn::parse_quote! {
+                    let (#value, #overflowed) = {
+                        // Both operand expressions are captured before introducing
+                        // any of the internal sign/magnitude temporary variables.
+                        let #lhs_bits = (#lhs) as ::core::primitive::u128;
+                        let #rhs_bits = (#rhs) as ::core::primitive::u128;
+                        let lhs_negative = #lhs_signed && (#lhs_bits as ::core::primitive::i128) < 0;
+                        let rhs_negative = #rhs_signed && (#rhs_bits as ::core::primitive::i128) < 0;
+                        let lhs_magnitude = if lhs_negative { #lhs_bits.wrapping_neg() } else { #lhs_bits };
+                        let rhs_magnitude = if rhs_negative { #rhs_bits.wrapping_neg() } else { #rhs_bits };
+                        let (negative, magnitude, carry) = #operation;
+                        let limit = if negative { #negative_limit } else { <#output_ty>::MAX as ::core::primitive::u128 };
+                        let bits = if negative { magnitude.wrapping_neg() } else { magnitude };
+                        (bits as #output_ty, carry || magnitude > limit)
+                    };
+                },
+                syn::parse_quote!(*(#out) = #value;),
+            ],
+            mk().ident_expr(overflowed),
+        ))
     }
 
     /// Converts a `__builtin_{mem|str}*` use by calling the equivalent libc fn.

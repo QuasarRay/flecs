@@ -27,6 +27,7 @@ enum ASTEntryTag {
 
     TagMacroObjectDef,
     TagMacroFunctionDef,
+    TagFileScopeAsmDecl,
 
     TagCompoundStmt = 100,
     TagReturnStmt,

@@ -3,8 +3,12 @@ use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Mutex;
 
 use c2rust_transpile::{ReplaceMode, TranspilerConfig};
+
+// The embedded Clang tooling uses process-global state during translation.
+static CLANG_LOCK: Mutex<()> = Mutex::new(());
 
 fn config() -> TranspilerConfig {
     TranspilerConfig {
@@ -35,6 +39,7 @@ fn config() -> TranspilerConfig {
         fail_on_error: true,
         replace_unsupported_decls: ReplaceMode::Extern,
         translate_valist: true,
+        modern_x86_va_list: false,
         overwrite_existing: true,
         reduce_type_annotations: false,
         reorganize_definitions: false,
@@ -147,7 +152,228 @@ fn transpile(platform: Option<&str>, c_path: &Path) {
 }
 
 #[test]
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn file_scope_assembly_defines_a_linkable_symbol() {
+    let _clang = CLANG_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let c_path = dir.path().join("file_scope_asm.c");
+    fs::write(
+        &c_path,
+        r#"asm(".pushsection c2rust_asm_data,\"a\",@progbits\n"
+               ".balign 4\n"
+               ".globl c2rust_asm_fixture_value\n"
+               "c2rust_asm_fixture_value:\n"
+               ".long 37 # {literal braces}\n"
+               ".popsection");"#,
+    )
+    .unwrap();
+
+    let (_db_dir, db_path) = c2rust_transpile::create_temp_compile_commands(&[c_path.to_owned()]);
+    let mut cfg = config();
+    cfg.emit_modules = true;
+    cfg.disable_rustfmt = true;
+    c2rust_transpile::transpile(cfg, &db_path, &["-std=gnu11"]);
+
+    let harness = dir.path().join("main.rs");
+    fs::write(
+        &harness,
+        r#"mod file_scope_asm;
+extern "C" { static c2rust_asm_fixture_value: u32; }
+fn main() { assert_eq!(unsafe { c2rust_asm_fixture_value }, 37); }
+"#,
+    )
+    .unwrap();
+    let binary = dir.path().join("test_asm");
+    assert!(Command::new("rustc")
+        .args(["--edition=2021", "-o"])
+        .arg(&binary)
+        .arg(&harness)
+        .status()
+        .unwrap()
+        .success());
+    assert!(Command::new(binary).status().unwrap().success());
+}
+
+#[test]
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn static_function_address_stays_in_its_linker_section() {
+    let _clang = CLANG_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let c_path = dir.path().join("function_address.c");
+    fs::write(
+        &c_path,
+        r#"#include <stdint.h>
+int exported_fixture(void) { return 11; }
+__attribute__((used, section(".discard.address_fixture")))
+static void *entry = (void *)(uintptr_t)&exported_fixture;
+"#,
+    )
+    .unwrap();
+
+    let (_db_dir, db_path) = c2rust_transpile::create_temp_compile_commands(&[c_path.to_owned()]);
+    let mut cfg = config();
+    cfg.emit_no_std = true;
+    cfg.disable_rustfmt = true;
+    c2rust_transpile::transpile(cfg, &db_path, &["-std=gnu11"]);
+
+    let rust_path = c_path.with_extension("rs");
+    let rust = fs::read_to_string(&rust_path).unwrap();
+    assert!(rust.contains(".discard.address_fixture"), "{rust}");
+    assert!(!rust.contains("run_static_initializers"), "{rust}");
+    assert!(Command::new("rustc")
+        .args(["--edition=2021", "--crate-type=lib", "--emit=obj", "-o"])
+        .arg(dir.path().join("address.o"))
+        .arg(rust_path)
+        .status()
+        .unwrap()
+        .success());
+}
+
+#[test]
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn unmodified_x86_register_operands_use_the_c_integer_width() {
+    let _clang = CLANG_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let c_path = dir.path().join("default_gpr.c");
+    fs::write(
+        &c_path,
+        r#"int bit_scan_32(unsigned value) {
+    int bit_index;
+    asm("bsrl %1,%0" : "=r"(bit_index) : "r"(value));
+    return bit_index;
+}"#,
+    )
+    .unwrap();
+
+    let (_db_dir, db_path) = c2rust_transpile::create_temp_compile_commands(&[c_path.to_owned()]);
+    let mut cfg = config();
+    cfg.emit_no_std = true;
+    cfg.disable_rustfmt = true;
+    c2rust_transpile::transpile(cfg, &db_path, &["-std=gnu11"]);
+
+    let rust = fs::read_to_string(c_path.with_extension("rs")).unwrap();
+    assert!(rust.contains("bsrl {1:e},{0:e}"), "{rust}");
+    assert!(!rust.contains("preserves_flags"), "{rust}");
+}
+
+#[test]
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn unused_global_register_does_not_define_storage() {
+    let _clang = CLANG_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let c_path = dir.path().join("named_register.c");
+    fs::write(
+        &c_path,
+        r#"register unsigned long stack_pointer asm("rsp");
+int answer(void) { return 7; }"#,
+    )
+    .unwrap();
+
+    let (_db_dir, db_path) = c2rust_transpile::create_temp_compile_commands(&[c_path.to_owned()]);
+    let mut cfg = config();
+    cfg.emit_no_std = true;
+    cfg.disable_rustfmt = true;
+    c2rust_transpile::transpile(cfg, &db_path, &["-std=gnu11"]);
+
+    let rust = fs::read_to_string(c_path.with_extension("rs")).unwrap();
+    assert!(rust.contains("fn answer"), "{rust}");
+    assert!(!rust.contains("stack_pointer"), "{rust}");
+}
+
+#[test]
+fn generic_selection_evaluates_only_the_chosen_association() {
+    let _clang = CLANG_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let c_path = dir.path().join("generic_selection.c");
+    fs::write(
+        &c_path,
+        r#"int generic_selection(void) {
+    unsigned selector = 0;
+    int selected = 5, discarded = 7;
+
+    int result = _Generic(++selector, unsigned: ++selected, default: ++discarded);
+    int *destination = &_Generic(selector, unsigned: selected, default: discarded);
+    *destination = 9;
+    return selector * 10000 + selected * 1000 + discarded * 10 + result;
+}"#,
+    )
+    .unwrap();
+
+    let (_db_dir, db_path) = c2rust_transpile::create_temp_compile_commands(&[c_path.to_owned()]);
+    let mut cfg = config();
+    cfg.emit_modules = true;
+    cfg.disable_rustfmt = true;
+    c2rust_transpile::transpile(cfg, &db_path, &["-std=gnu11"]);
+
+    let harness = dir.path().join("main.rs");
+    fs::write(
+        &harness,
+        r#"mod generic_selection;
+fn main() {
+    assert_eq!(unsafe { generic_selection::generic_selection() }, 9076);
+}
+"#,
+    )
+    .unwrap();
+    let binary = dir.path().join("test_generic");
+    assert!(Command::new("rustc")
+        .args(["--edition=2021", "-o"])
+        .arg(&binary)
+        .arg(&harness)
+        .status()
+        .unwrap()
+        .success());
+    assert!(Command::new(binary).status().unwrap().success());
+}
+
+#[test]
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+fn reading_the_named_stack_register_does_not_create_storage() {
+    let _clang = CLANG_LOCK.lock().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let c_path = dir.path().join("stack_read.c");
+    fs::write(
+        &c_path,
+        r#"register unsigned long stack_pointer asm("rsp");
+int stack_read(void) {
+    unsigned long sp = stack_pointer;
+    return sp != 0 && !(sp & (sizeof(void *) - 1));
+}"#,
+    )
+    .unwrap();
+
+    let (_db_dir, db_path) = c2rust_transpile::create_temp_compile_commands(&[c_path.to_owned()]);
+    let mut cfg = config();
+    cfg.emit_modules = true;
+    cfg.disable_rustfmt = true;
+    c2rust_transpile::transpile(cfg, &db_path, &["-std=gnu11"]);
+
+    let rust = fs::read_to_string(c_path.with_extension("rs")).unwrap();
+    assert!(!rust.contains("static mut stack_pointer"), "{rust}");
+    assert!(rust.contains("mov {}, rsp"), "{rust}");
+
+    let harness = dir.path().join("main.rs");
+    fs::write(
+        &harness,
+        r#"mod stack_read;
+fn main() { assert_eq!(unsafe { stack_read::stack_read() }, 1); }
+"#,
+    )
+    .unwrap();
+    let binary = dir.path().join("test_stack_read");
+    assert!(Command::new("rustc")
+        .args(["--edition=2021", "-o"])
+        .arg(&binary)
+        .arg(&harness)
+        .status()
+        .unwrap()
+        .success());
+    assert!(Command::new(binary).status().unwrap().success());
+}
+
+#[test]
 fn transpile_all() {
+    let _clang = CLANG_LOCK.lock().unwrap();
     insta::glob!("snapshots/*.c", |x| transpile(None, x));
 
     // Some things transpile differently on Linux vs. macOS,

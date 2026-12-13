@@ -42,7 +42,9 @@ fn immediate_expr_children(kind: &CExprKind) -> Vec<SomeId> {
         BadExpr => vec![],
         DesignatedInitExpr(..) => vec![], // the relevant information will be found in the semantic initializer
         ShuffleVector(..) | ConvertVector(..) => vec![],
-        OffsetOf(..) | Literal(..) | ImplicitValueInit(..) => vec![],
+        OffsetOf(_, OffsetOfKind::Indexed { ref terms, .. }) =>
+            terms.iter().map(|&(index, _)| index.into()).collect(),
+        OffsetOf(_, OffsetOfKind::Constant(_)) | Literal(..) | ImplicitValueInit(..) => vec![],
         DeclRef(..) => vec![], // don't follow references back!
         Unary(_, _, subexpr, _) | ConstantExpr(_, subexpr, _) => intos![subexpr],
         UnaryType(_ty, _op, opt_expr_id, _) => opt_expr_id.iter().map(|&x| x.into()).collect(),
@@ -90,10 +92,9 @@ fn immediate_expr_children_all_types(kind: &CExprKind) -> Vec<SomeId> {
         ShuffleVector(_, ref kids) | ConvertVector(_, ref kids) => {
             kids.iter().map(|&x| x.into()).collect()
         }
-        // We need to iterate the struct type if this offsetof is variable,
-        // since it may not get instantiated
-        OffsetOf(_, OffsetOfKind::Variable(qty, _, _)) => intos![qty.ctype],
-        OffsetOf(..) | Literal(..) | ImplicitValueInit(..) => vec![],
+        OffsetOf(_, OffsetOfKind::Indexed { ref terms, .. }) =>
+            terms.iter().map(|&(index, _)| index.into()).collect(),
+        OffsetOf(_, OffsetOfKind::Constant(_)) | Literal(..) | ImplicitValueInit(..) => vec![],
         DeclRef(..) => vec![], // don't follow references back!
         Unary(_, _, subexpr, _) | ConstantExpr(_, subexpr, _) => intos![subexpr],
         UnaryType(_ty, _op, opt_expr_id, qty) => {
@@ -184,6 +185,7 @@ fn immediate_decl_children(kind: &CDeclKind) -> Vec<SomeId> {
         Field { typ, .. } => intos![typ.ctype],
         MacroObject { .. } | MacroFunction { .. } => vec![],
         NonCanonicalDecl { canonical_decl } => intos![canonical_decl],
+        FileScopeAsm { .. } => vec![],
         StaticAssert { assert_expr, .. } => intos![assert_expr],
     }
 }

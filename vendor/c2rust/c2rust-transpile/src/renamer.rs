@@ -108,6 +108,11 @@ impl<T: Clone + Eq + Hash> Renamer<T> {
         self.pick_name_in_scope(basename, None)
     }
 
+    /// Reserve an already-chosen spelling in every value scope.
+    pub fn reserve_root(&mut self, name: String) {
+        self.scopes[0].reserve(name);
+    }
+
     /// Permanently assign a name that doesn't collide with anything
     /// currently in scope, and also never goes out of scope
     pub fn pick_name_root(&mut self, basename: &str) -> String {

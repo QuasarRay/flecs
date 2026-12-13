@@ -1,0 +1,34 @@
+771:
+	771:
+	call __clear_pages_unrolled
+772:
+.skip -((((775f-774f)-(772b-771b))) > 0) * (((775f-774f)-(772b-771b))), 0x90
+773:
+.pushsection .altinstructions, "aM", @progbits, 14
+.long 771b - .
+.long 774f - .
+.4byte 1
+.byte 773b - 771b
+.byte 775f-774f
+.popsection
+.pushsection .altinstr_replacement, "ax"
+774:
+	shrq $$3, %rcx; rep stosq
+775:
+.popsection
+
+772:
+.skip -((((775f-774f)-(772b-771b))) > 0) * (((775f-774f)-(772b-771b))), 0x90
+773:
+.pushsection .altinstructions, "aM", @progbits, 14
+.long 771b - .
+.long 774f - .
+.4byte 2
+.byte 773b - 771b
+.byte 775f-774f
+.popsection
+.pushsection .altinstr_replacement, "ax"
+774:
+	rep stosb
+775:
+.popsection

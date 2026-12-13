@@ -148,6 +148,7 @@ pub struct AstContext {
     pub files: Vec<SrcFile>,
     pub va_list_kind: BuiltinVaListKind,
     pub target: String,
+    pub wrapping_pointer_arithmetic: bool,
 }
 
 pub fn expect_opt_str(val: &Value) -> Option<Option<&str>> {
@@ -189,6 +190,14 @@ pub fn process(items: Value) -> error::Result<AstContext> {
     type RawComment = (u64, u64, u64, ByteBuf);
     type VaListKind = u64;
     type Target = String;
+    let mut items = items;
+    // Older serialized ASTs carried the default pointer behavior only.
+    let wrapping_pointer_arithmetic = match &mut items {
+        Value::Array(elements) if elements.len() == 7 => {
+            from_value::<bool>(elements.pop().expect("expected pointer arithmetic flag"))?
+        }
+        _ => false,
+    };
     let (all_nodes, top_nodes, files, raw_comments, va_list_kind, target): (
         Vec<AllNode>,
         Vec<TopNode>,
@@ -301,5 +310,6 @@ pub fn process(items: Value) -> error::Result<AstContext> {
         files,
         va_list_kind,
         target,
+        wrapping_pointer_arithmetic,
     })
 }

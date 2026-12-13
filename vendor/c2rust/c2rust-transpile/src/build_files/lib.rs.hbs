@@ -20,8 +20,8 @@ static C2RUST_ALLOC: ::std::alloc::System = ::std::alloc::System;
 {{~/if}}
 
 {{#each modules~}}
-{{~#if this.path~}}
-#[path = "{{this.path}}"]
+{{~#if this.rust_path_literal~}}
+#[path = {{{this.rust_path_literal}}}]
 {{/if~}}
 {{#unless this.close~}}
 pub mod {{this.name}}

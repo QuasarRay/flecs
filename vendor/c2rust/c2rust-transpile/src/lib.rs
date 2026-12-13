@@ -12,7 +12,7 @@ pub mod rust_ast;
 pub mod translator;
 pub mod with_stmts;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::prelude::*;
 use std::path::{Path, PathBuf};
@@ -32,7 +32,10 @@ use crate::c_ast::*;
 pub use crate::diagnostics::Diagnostic;
 use c2rust_ast_exporter as ast_exporter;
 
-use crate::build_files::{emit_build_files, get_build_dir, CrateConfig};
+use crate::build_files::{
+    build_metadata_rust_paths, emit_build_files, get_build_dir, validate_library_module_paths,
+    CrateConfig,
+};
 use crate::compile_cmds::get_compile_commands;
 use crate::convert_type::RESERVED_NAMES;
 pub use crate::translator::ReplaceMode;
@@ -92,6 +95,7 @@ pub struct TranspilerConfig {
     pub fail_on_error: bool,
     pub replace_unsupported_decls: ReplaceMode,
     pub translate_valist: bool,
+    pub modern_x86_va_list: bool,
     pub overwrite_existing: bool,
     pub reduce_type_annotations: bool,
     pub reorganize_definitions: bool,
@@ -117,14 +121,19 @@ pub struct TranspilerConfig {
 }
 
 impl TranspilerConfig {
+    fn binary_key(name: &str) -> String {
+        str_to_ident_checked(name, false)
+    }
+
     fn binary_name_from_path(file: &Path) -> String {
-        let file = Path::new(file.file_stem().unwrap());
-        get_module_name(file, false, false, false).unwrap()
+        Self::binary_key(file.file_stem().unwrap().to_str().unwrap())
     }
 
     fn is_binary(&self, file: &Path) -> bool {
         let module_name = Self::binary_name_from_path(file);
-        self.binaries.contains(&module_name)
+        self.binaries
+            .iter()
+            .any(|binary| Self::binary_key(binary) == module_name)
     }
 
     fn check_if_all_binaries_used(
@@ -137,7 +146,7 @@ impl TranspilerConfig {
             .collect::<HashSet<_>>();
         let mut ok = true;
         for binary in &self.binaries {
-            if !module_names.contains(binary) {
+            if !module_names.contains(&Self::binary_key(binary)) {
                 ok = false;
                 warn!("binary not used: {binary}");
             }
@@ -239,7 +248,13 @@ fn str_to_ident(s: &str) -> String {
 /// - does not contain illegal characters,
 /// - does not clash with reserved keywords.
 fn str_to_ident_checked(s: &str, check_reserved: bool) -> String {
-    let s = str_to_ident(s);
+    let mut s = str_to_ident(s);
+    // Keep the emitted file/directory and its module identifier in sync.
+    // C inputs such as lib/842/842_compress.c can start with an ASCII digit;
+    // a Rust identifier cannot.
+    if s.as_bytes().first().is_some_and(u8::is_ascii_digit) {
+        s.insert(0, '_');
+    }
 
     // make sure the name does not clash with keywords
     if check_reserved && RESERVED_NAMES.contains(&s.as_str()) {
@@ -320,25 +335,61 @@ pub fn transpile(tcfg: TranspilerConfig, cc_db: &Path, extra_clang_args: &[&str]
 
     let build_dir = get_build_dir(&tcfg, cc_db);
 
-    let lcmds = get_compile_commands(cc_db, &tcfg.filter).unwrap_or_else(|_| {
-        panic!(
-            "Could not parse compile commands from {}",
-            cc_db.to_string_lossy()
-        )
-    });
+    let lcmds = match get_compile_commands(cc_db, &tcfg.filter, tcfg.fail_on_error) {
+        Ok(commands) => commands,
+        Err(error) => {
+            let message = format!("Could not use compilation database {}: {error}", cc_db.display());
+            if tcfg.fail_on_error {
+                translator::translate_failure(&tcfg, &message);
+            }
+            panic!("{message}");
+        }
+    };
+
+    if lcmds.iter().all(|link| link.cmd_inputs.is_empty()) {
+        let message = if tcfg.filter.is_some() {
+            "No C files match the requested filter in the compilation database."
+        } else {
+            "No C files found in the compilation database."
+        };
+        if tcfg.fail_on_error {
+            translator::translate_failure(&tcfg, message);
+        }
+        warn!("{message} Nothing to do.");
+        return;
+    }
+
+    // Clang's LibTooling discovery only recognizes compile_commands.json.
+    // Keep the user's original path for our build files and link database,
+    // but give Clang a scoped copy under the filename it actually reads.
+    let staged_clang_db = if cc_db
+        .file_name()
+        .is_some_and(|name| name == "compile_commands.json")
+    {
+        None
+    } else {
+        let directory = tempfile::Builder::new()
+            .prefix("c2rust-clang-db-")
+            .tempdir()
+            .expect("Failed to make a temporary Clang compilation database directory");
+        let path = directory.path().join("compile_commands.json");
+        fs::copy(cc_db, &path).unwrap_or_else(|e| {
+            panic!("Could not stage compilation database {}: {e}", cc_db.display())
+        });
+        Some((directory, path))
+    };
+    let clang_db = staged_clang_db
+        .as_ref()
+        .map_or(cc_db, |(_, path)| path.as_path());
 
     // Specify path to system include dir on macOS 10.14 and later. Disable the blocks extension.
     let clang_args: Vec<String> = get_extra_args_macos();
     let mut clang_args: Vec<&str> = clang_args.iter().map(AsRef::as_ref).collect();
     clang_args.extend_from_slice(extra_clang_args);
 
-    let mut top_level_ccfg = None;
-    let mut workspace_members = vec![];
-    let mut num_transpiled_files = 0;
-    let mut transpiled_modules = Vec::new();
-
+    let mut planned_links = Vec::new();
+    let mut output_sources = HashMap::new();
     for lcmd in &lcmds {
-        let cmds = &lcmd.cmd_inputs;
         let lcmd_name = lcmd
             .output
             .as_ref()
@@ -358,38 +409,114 @@ pub fn transpile(tcfg: TranspilerConfig, cc_db: &Path, extra_clang_args: &[&str]
             build_dir.join(&lcmd_name)
         };
 
-        // Compute the common ancestor of all input files
-        // FIXME: this is quadratic-time in the length of the ancestor path
-        let mut ancestor_path = cmds
+        let inputs: Vec<_> = lcmd.cmd_inputs.iter().map(|cmd| cmd.abs_file()).collect();
+        // Compute the common ancestor of all input files, starting with the
+        // first file's parent and moving upwards only when needed.
+        let mut ancestor_path = inputs
             .first()
-            .map(|cmd| {
-                let mut dir = cmd.abs_file();
-                dir.pop(); // discard the file part
-                dir
-            })
-            .unwrap_or_else(PathBuf::new);
-        if cmds.len() > 1 {
-            for cmd in &cmds[1..] {
-                let cmd_path = cmd.abs_file();
-                ancestor_path = ancestor_path
-                    .ancestors()
-                    .find(|a| cmd_path.starts_with(a))
-                    .map(ToOwned::to_owned)
-                    .unwrap_or_else(PathBuf::new);
+            .and_then(|input| input.parent())
+            .unwrap_or_else(|| Path::new(""));
+        for input in inputs.iter().skip(1) {
+            ancestor_path = ancestor_path
+                .ancestors()
+                .find(|ancestor| input.starts_with(ancestor))
+                .unwrap_or_else(|| Path::new(""));
+        }
+        let outputs = inputs
+            .iter()
+            .map(|input| get_output_path(&tcfg, input, ancestor_path, &build_dir))
+            .collect::<Vec<_>>();
+        if tcfg.fail_on_error {
+            for (input, output) in inputs.iter().zip(&outputs) {
+                if let Some(previous) = output_sources.insert(output.clone(), input.clone()) {
+                    translator::translate_failure(
+                        &tcfg,
+                        &format!(
+                            "C inputs {} and {} map to the same Rust output {}",
+                            previous.display(),
+                            input.display(),
+                            output.display(),
+                        ),
+                    );
+                }
             }
         }
+        if tcfg.fail_on_error && tcfg.emit_build_files {
+            if let Err(message) = validate_library_module_paths(&tcfg, &build_dir, &outputs) {
+                translator::translate_failure(&tcfg, &message);
+            }
+        }
+        planned_links.push((lcmd, lcmd_name, build_dir, inputs, outputs));
+    }
 
-        let results = cmds
-            .iter()
-            .map(|cmd| {
-                transpile_single(
+    if tcfg.fail_on_error {
+        for selector in &tcfg.binaries {
+            let key = TranspilerConfig::binary_key(selector);
+            let mut matching = planned_links
+                .iter()
+                .flat_map(|(_, _, _, inputs, _)| inputs)
+                .filter(|input| TranspilerConfig::binary_name_from_path(input) == key);
+            let Some(first) = matching.next() else {
+                translator::translate_failure(
                     &tcfg,
-                    &cmd.abs_file(),
-                    &ancestor_path,
-                    &build_dir,
-                    cc_db,
-                    &clang_args,
-                )
+                    &format!("binary selector {selector:?} does not match a selected C input"),
+                );
+                continue;
+            };
+            if let Some(second) = matching.next() {
+                translator::translate_failure(
+                    &tcfg,
+                    &format!(
+                        "binary selector {selector:?} matches multiple C inputs: {} and {}; select one with a filter",
+                        first.display(),
+                        second.display(),
+                    ),
+                );
+            }
+        }
+    }
+
+    if tcfg.fail_on_error && tcfg.emit_build_files {
+        for (_, _, build_dir, inputs, outputs) in &planned_links {
+            for metadata in build_metadata_rust_paths(&tcfg, build_dir) {
+                if let Some(input) = output_sources.get(&metadata) {
+                    translator::translate_failure(
+                        &tcfg,
+                        &format!(
+                            "C input {} maps to build metadata path {}; use a separate --output-dir",
+                            input.display(),
+                            metadata.display(),
+                        ),
+                    );
+                }
+            }
+            if !tcfg.overwrite_existing {
+                for (input, output) in inputs.iter().zip(outputs) {
+                    if input.exists() && output.exists() {
+                        translator::translate_failure(
+                            &tcfg,
+                            &format!(
+                                "cannot emit build files with cached translation {}; use --overwrite-existing or a clean --output-dir",
+                                output.display(),
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    let mut top_level_ccfg = None;
+    let mut workspace_members = vec![];
+    let mut num_transpiled_files = 0;
+    let mut transpiled_modules = Vec::new();
+
+    for (lcmd, lcmd_name, build_dir, inputs, outputs) in planned_links {
+        let results = inputs
+            .iter()
+            .zip(outputs)
+            .map(|(input, output)| {
+                transpile_single(&tcfg, input, output, &build_dir, clang_db, &clang_args)
             })
             .collect::<Vec<TranspileResult>>();
         let mut modules = vec![];
@@ -422,6 +549,12 @@ pub fn transpile(tcfg: TranspilerConfig, cc_db: &Path, extra_clang_args: &[&str]
         if tcfg.emit_build_files {
             if modules_skipped {
                 // If we skipped a file, we may not have collected all required pragmas
+                if tcfg.fail_on_error {
+                    translator::translate_failure(
+                        &tcfg,
+                        "cannot emit build files after skipping a translation unit; use --overwrite-existing or a clean --output-dir",
+                    );
+                }
                 warn!("Can't emit build files after incremental transpiler run; skipped.");
                 return;
             }
@@ -561,38 +694,46 @@ fn reorganize_definitions(
 fn transpile_single(
     tcfg: &TranspilerConfig,
     input_path: &Path,
-    ancestor_path: &Path,
+    output_path: PathBuf,
     build_dir: &Path,
     cc_db: &Path,
     extra_clang_args: &[&str],
 ) -> TranspileResult {
-    let output_path = get_output_path(tcfg, input_path, ancestor_path, build_dir);
+    // An incremental output is not evidence that the C input still exists.
+    if !input_path.exists() {
+        let message = format!("Input C file {} does not exist", input_path.display());
+        if tcfg.fail_on_error {
+            translator::translate_failure(tcfg, &message);
+        }
+        warn!("{}, skipping!", message);
+        return Err(());
+    }
     if output_path.exists() && !tcfg.overwrite_existing {
         warn!("Skipping existing file {}", output_path.display());
         return Err(());
     }
 
     let file = input_path.file_name().unwrap().to_str().unwrap();
-    if !input_path.exists() {
-        warn!(
-            "Input C file {} does not exist, skipping!",
-            input_path.display()
-        );
-        return Err(());
-    }
 
     if tcfg.verbose {
         println!("Additional Clang arguments: {}", extra_clang_args.join(" "));
     }
 
     // Extract the untyped AST from the CBOR file
-    let untyped_context = match ast_exporter::get_untyped_ast(
+    let untyped_context = match ast_exporter::get_untyped_ast_with_policy(
         input_path,
         cc_db,
         extra_clang_args,
         tcfg.debug_ast_exporter,
+        tcfg.fail_on_error,
     ) {
         Err(e) => {
+            if tcfg.fail_on_error {
+                translator::translate_failure(
+                    tcfg,
+                    &format!("Clang AST extraction failed for {}: {e}", input_path.display()),
+                );
+            }
             warn!(
                 "Error: {}. Skipping {}; is it well-formed C?",
                 e,
@@ -619,6 +760,22 @@ fn transpile_single(
         conv.into_typed_context()
     };
 
+    if tcfg.fail_on_error && tcfg.is_binary(input_path) {
+        let main_is_defined = typed_context
+            .c_main
+            .and_then(|id| typed_context.get_decl(&id))
+            .is_some_and(|decl| matches!(decl.kind, CDeclKind::Function { body: Some(_), .. }));
+        if !main_is_defined {
+            translator::translate_failure(
+                tcfg,
+                &format!(
+                    "{} was selected as a binary but has no definition of C main",
+                    input_path.display(),
+                ),
+            );
+        }
+    }
+
     if tcfg.dump_typed_context {
         println!("Clang AST");
         println!("{:#?}", typed_context);
@@ -632,6 +789,13 @@ fn transpile_single(
     // Perform the translation
     let (translated_string, maybe_decl_map, pragmas, crates) =
         translator::translate(typed_context, tcfg, input_path);
+
+    if tcfg.output_dir.is_some() {
+        let parent = output_path.parent().unwrap();
+        fs::create_dir_all(parent).unwrap_or_else(|e| {
+            panic!("Couldn't create source directory {}: {e}", parent.display());
+        });
+    }
 
     if let Some(decl_map) = maybe_decl_map {
         let decl_map_path = output_path.with_extension("c_decls.json");
@@ -711,13 +875,6 @@ fn get_output_path(
             output_path.push(name);
         }
 
-        // Create the parent directory if it doesn't exist
-        let parent = output_path.parent().unwrap();
-        if !parent.exists() {
-            fs::create_dir_all(parent).unwrap_or_else(|_| {
-                panic!("couldn't create source directory: {}", parent.display())
-            });
-        }
         output_path
     } else {
         input_path

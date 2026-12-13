@@ -18,17 +18,45 @@ pub trait AsmCastTrait<Out, In> {
     fn cast_out(out: &mut Out, _: In, x: Self::Type);
 }
 
+/// Raw-place counterpart for C asm outputs, which need not be Rust-aligned.
+#[doc(hidden)]
+pub trait RawAsmCastTrait<Out, In> {
+    type Type;
+
+    fn cast_in_raw(_: *mut Out, x: In) -> Self::Type;
+
+    /// # Safety
+    /// `out` must be valid for a write of `Out`; it need not be aligned.
+    unsafe fn cast_out_raw(out: *mut Out, _: In, x: Self::Type);
+}
+
 macro_rules! impl_triple {
 	{<$($param:ident),*> ($out:ty, $in:ty) => $inner:ty} => {
 		impl<$($param),*> AsmCastTrait<$out, $in> for AsmCast<$out, $in> {
 			type Type = $inner;
 
+			#[inline]
 			fn cast_in(_: &mut $out, x: $in) -> Self::Type {
 				x as Self::Type
 			}
 
+			#[inline]
 			fn cast_out(out: &mut $out, _: $in, x: Self::Type) {
 				*out = x as $out;
+			}
+		}
+
+		impl<$($param),*> RawAsmCastTrait<$out, $in> for AsmCast<$out, $in> {
+			type Type = $inner;
+
+			#[inline]
+			fn cast_in_raw(_: *mut $out, x: $in) -> Self::Type {
+				x as Self::Type
+			}
+
+			#[inline]
+			unsafe fn cast_out_raw(out: *mut $out, _: $in, x: Self::Type) {
+				unsafe { out.write_unaligned(x as $out) };
 			}
 		}
 	}

@@ -6,7 +6,6 @@
 use super::*;
 use c2rust_ast_builder::CaptureBy;
 use failure::format_err;
-use proc_macro2::{TokenStream, TokenTree};
 
 impl<'c> Translation<'c> {
     pub fn convert_main(&self, main_id: CDeclId) -> TranslationResult<Box<Item>> {
@@ -41,8 +40,6 @@ impl<'c> Translation<'c> {
             let main_fn = mk().path_expr(vec![main_fn_name]);
 
             let exit_fn = mk().abs_path_expr(vec!["std", "process", "exit"]);
-            let args_fn = mk().abs_path_expr(vec!["std", "env", "args"]);
-            let vars_fn = mk().abs_path_expr(vec!["std", "env", "vars"]);
 
             let no_args: Vec<Box<Expr>> = vec![];
 
@@ -54,52 +51,24 @@ impl<'c> Translation<'c> {
             if n >= 2 {
                 // `argv` and `argc`
 
-                stmts.push(mk().local_stmt(Box::new({
-                    // ty = Vec<Vec<u8>>
-                    let ty = mk().path_ty(vec![mk().path_segment_with_args(
-                        "Vec",
-                        mk().angle_bracketed_args(vec![mk().path_ty(vec![mk()
-                            .path_segment_with_args(
-                                "Vec",
-                                mk().angle_bracketed_args(vec![mk().ident_ty("u8")]),
-                            )])]),
-                    )]);
-                    // map_arg = |arg| {
-                    //     (::std::ffi::CString::new(arg))
-                    //         .expect("Failed to convert argument into CString.")
-                    //         .into_bytes_with_nul()
-                    // }
-                    let cstring_call = mk().call_expr(
-                        // TODO(kkysen) change `"std"` to `"alloc"` after `#![feature(alloc_c_string)]` is stabilized in `1.63.0`
-                        mk().abs_path_expr(vec!["std", "ffi", "CString", "new"]),
-                        vec![mk().path_expr(vec!["arg"])],
-                    );
-                    let expect_arg = mk().lit_expr("Failed to convert argument into CString.");
-                    let map_arg = mk().closure_expr(
-                        CaptureBy::Ref,
-                        Movability::Movable,
-                        vec![mk().ident_pat("arg")],
-                        ReturnType::Default,
-                        mk().method_chain_expr(
-                            cstring_call,
-                            vec![
-                                (mk().path_segment("expect"), vec![expect_arg]),
-                                (mk().path_segment("into_bytes_with_nul"), vec![]),
-                            ],
-                        ),
-                    );
-                    // init = args_fn
-                    //     .map(map_arg)
-                    //     .collect();
-                    let init = mk().method_chain_expr(
-                        mk().call_expr(args_fn, vec![]),
-                        vec![
-                            (mk().path_segment("map"), vec![map_arg]),
-                            (mk().path_segment("collect"), vec![]),
-                        ],
-                    );
-                    mk().local(mk().mutbl().ident_pat("args_strings"), Some(ty), Some(init))
-                })));
+                // C's Unix argv contains native bytes, which need not be UTF-8.
+                // Keep the existing Unicode behavior on other platforms.
+                stmts.push(syn::parse_quote! {
+                    fn os_bytes(value: ::std::ffi::OsString) -> ::std::vec::Vec<u8> {
+                        #[cfg(unix)]
+                        { ::std::os::unix::ffi::OsStringExt::into_vec(value) }
+                        #[cfg(not(unix))]
+                        { value.into_string().expect("Failed to decode OS string as Unicode.").into_bytes() }
+                    }
+                });
+                stmts.push(syn::parse_quote! {
+                    let mut args_strings: ::std::vec::Vec<::std::vec::Vec<u8>> =
+                        ::std::env::args_os().map(|arg| {
+                            ::std::ffi::CString::new(os_bytes(arg))
+                                .expect("Failed to convert argument into CString.")
+                                .into_bytes_with_nul()
+                        }).collect();
+                });
 
                 stmts.push(mk().local_stmt(Box::new({
                     // ty = Vec<*mut ::core::ffi::c_char>
@@ -173,87 +142,17 @@ impl<'c> Translation<'c> {
             if n >= 3 {
                 // non-standard `envp`
 
-                stmts.push(mk().local_stmt(Box::new(mk().local(
-                    mk().mutbl().ident_pat("vars"),
-                    Some(mk().path_ty(vec![mk().path_segment_with_args(
-                        "Vec",
-                        mk().angle_bracketed_args(vec![
-                            mk().mutbl().ptr_ty(mk().abs_path_ty(vec!["core", "ffi", "c_char"])),
-                        ]),
-                    )])),
-                    Some(mk().call_expr(mk().path_expr(vec!["Vec", "new"]), vec![])),
-                ))));
-                let var_name_ident = mk().ident("var_name");
-                let var_value_ident = mk().ident("var_value");
-                stmts.push(mk().semi_stmt(mk().for_expr(
-                    mk().tuple_pat(vec![
-                        mk().ident_pat("var_name"),
-                        mk().ident_pat("var_value"),
-                    ]),
-                    mk().call_expr(vars_fn, vec![]),
-                    mk().block(vec![
-                        mk().local_stmt(Box::new(
-                            mk().local(
-                                mk().ident_pat("var"),
-                                Some(mk().path_ty(vec!["String"])),
-                                Some(
-                                    mk().mac_expr(
-                                        mk().mac(
-                                            mk().path(vec!["format"]),
-                                            vec![
-                                                TokenTree::Literal(
-                                                    proc_macro2::Literal::string("{}={}"),
-                                                ),
-                                                TokenTree::Punct(Punct::new(
-                                                    ',',
-                                                    proc_macro2::Spacing::Alone,
-                                                )),
-                                                TokenTree::Ident(var_name_ident),
-                                                TokenTree::Punct(Punct::new(
-                                                    ',',
-                                                    proc_macro2::Spacing::Alone,
-                                                )),
-                                                TokenTree::Ident(var_value_ident),
-                                            ]
-                                            .into_iter()
-                                            .collect::<TokenStream>(),
-                                            MacroDelimiter::Paren(Default::default()),
-                                        ),
-                                    ),
-                                ),
-                            ),
-                        )),
-                        mk().semi_stmt(mk().method_call_expr(
-                            mk().path_expr(vec!["vars"]),
-                            "push",
-                            vec![mk().method_call_expr(
-                                mk().method_call_expr(
-                                    mk().call_expr(
-                                        mk().abs_path_expr(vec![
-                                            // TODO(kkysen) change `"std"` to `"alloc"` after `#![feature(alloc_c_string)]` is stabilized in `1.63.0`
-                                            "std", "ffi", "CString", "new",
-                                        ]),
-                                        vec![mk().path_expr(vec!["var"])],
-                                    ),
-                                    "expect",
-                                    vec![mk().lit_expr(
-                                    "Failed to convert environment variable into CString."
-                                )],
-                                ),
-                                "into_raw",
-                                vec![],
-                            )],
-                        )),
-                    ]),
-                    None as Option<Ident>,
-                )));
-                stmts.push(mk().semi_stmt(mk().method_call_expr(
-                    mk().path_expr(vec!["vars"]),
-                    "push",
-                    vec![
-                        mk().call_expr(mk().abs_path_expr(vec!["core", "ptr", "null_mut"]), vec![]),
-                    ],
-                )));
+                stmts.push(syn::parse_quote! {
+                    let mut vars: ::std::vec::Vec<*mut ::core::ffi::c_char> =
+                        ::std::env::vars_os().map(|(name, value)| {
+                            let mut bytes = os_bytes(name);
+                            bytes.push(b'=');
+                            bytes.extend(os_bytes(value));
+                            ::std::ffi::CString::new(bytes)
+                                .expect("Failed to convert environment variable into CString.")
+                                .into_raw()
+                        }).chain(::core::iter::once(::core::ptr::null_mut())).collect();
+                });
 
                 let envp_ty: Box<Type> = match self.ast_context.index(parameters[2]).kind {
                     CDeclKind::Variable { ref typ, .. } => self.convert_type(typ.ctype),

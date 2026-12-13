@@ -173,18 +173,35 @@ fn parse_attributes(attributes: Vec<Value>) -> IndexSet<Attribute> {
     let mut expect_section_value = false;
     let mut expect_alias_value = false;
     let mut expect_visibility_value = false;
+    let mut expect_register_name = false;
 
     for attr in attributes.into_iter() {
         let attr_str = from_value::<String>(attr).expect("Decl attributes should be strings");
+        if expect_register_name {
+            attrs.insert(Attribute::GlobalRegister(attr_str));
+            expect_register_name = false;
+            continue;
+        }
 
+        if let Some(mode) = attr_str.strip_prefix("c2rust_pass_dynamic_object_size_") {
+            attrs.insert(Attribute::PassDynamicObjectSize(mode.parse().expect("invalid bound mode")));
+            continue;
+        }
         match attr_str.as_str() {
+            "c2rust_private_inline_object_size" => {
+                attrs.insert(Attribute::PrivateInlineObjectSize);
+            }
             "alias" => expect_alias_value = true,
+            "weak" | "__weak__" => {
+                attrs.insert(Attribute::Weak);
+            }
             "always_inline" => {
                 attrs.insert(Attribute::AlwaysInline);
             }
             "cold" => {
                 attrs.insert(Attribute::Cold);
             }
+            "c2rust_global_register" => expect_register_name = true,
             "gnu_inline" => {
                 attrs.insert(Attribute::GnuInline);
             }
@@ -554,6 +571,7 @@ impl ConversionContext {
 
         self.typed_context.va_list_kind = untyped_context.va_list_kind;
         self.typed_context.target = untyped_context.target.clone();
+        self.typed_context.wrapping_pointer_arithmetic = untyped_context.wrapping_pointer_arithmetic;
     }
 
     /// Visit child nodes of a `RecordDecl` (`struct` or `union`) and collect `FieldDecl` node IDs.
@@ -1077,6 +1095,9 @@ impl ConversionContext {
                         Some("fallthrough") | Some("__fallthrough__") => {
                             attributes.push(Attribute::Fallthrough)
                         }
+                        Some("c2rust-unroll-full-hint") if node.extras.len() == 1 => {
+                            attributes.push(Attribute::UnrollFullHint)
+                        }
                         Some(str) => panic!("Unknown statement attribute: {}", str),
                         None => panic!("Invalid statement attribute"),
                     };
@@ -1217,8 +1238,10 @@ impl ConversionContext {
                     let raw_clobbers =
                         from_value::<Vec<Value>>(node.extras[4].clone()).expect("clobber array");
 
-                    let (input_children, output_children) =
+                    let (input_children, outputs_and_labels) =
                         node.children.split_at(raw_inputs.len());
+                    let (output_children, label_children) =
+                        outputs_and_labels.split_at(raw_outputs.len());
 
                     let inputs: Vec<AsmOperand> = raw_inputs
                         .into_iter()
@@ -1251,12 +1274,22 @@ impl ConversionContext {
                         .map(|c| from_value(c).expect("clobber string"))
                         .collect();
 
+                    let labels = label_children
+                        .iter()
+                        .map(|child| {
+                            CStmtId(
+                                self.visit_node_type(child.expect("asm goto label"), LABEL_STMT),
+                            )
+                        })
+                        .collect();
+
                     let stmt = CStmtKind::Asm {
                         is_volatile,
                         asm,
                         inputs,
                         outputs,
                         clobbers,
+                        labels,
                     };
                     self.add_stmt(new_id, located(node, stmt));
                     self.processed_nodes.insert(new_id, OTHER_STMT);
@@ -1276,25 +1309,20 @@ impl ConversionContext {
                 ASTEntryTag::TagOffsetOfExpr if expected_ty & (EXPR | STMT) != 0 => {
                     let ty_old = node.type_id.expect("Expected expression to have type");
                     let ty = self.visit_qualified_type(ty_old);
-                    // Either we're able to evaluate the offsetof to an int constant expr
-                    // or else we have to use the offset_of! macro from the memoffset crate
-                    let offset_of = if let Ok(value) = from_value(node.extras[0].clone()) {
-                        let kind = OffsetOfKind::Constant(value);
-
-                        CExprKind::OffsetOf(ty, kind)
-                    } else {
-                        let qty_int = from_value(node.extras[1].clone())
-                            .expect("Expected offset of to have struct type");
-                        let qty = self.visit_qualified_type(qty_int);
-                        let field =
-                            from_value(node.extras[2].clone()).expect("Expected offset of field");
-                        let field_id = self.visit_decl(field);
-                        let index = from_value(node.extras[3].clone())
-                            .expect("Expected offset of index expr");
-                        let index_expr_id = self.visit_expr(index);
-                        let kind = OffsetOfKind::Variable(qty, field_id, index_expr_id);
-
-                        CExprKind::OffsetOf(ty, kind)
+                    let offset_of = match from_value(node.extras[0].clone()) {
+                        Ok(base) if node.children.is_empty() => {
+                            CExprKind::OffsetOf(ty, OffsetOfKind::Constant(base))
+                        }
+                        Ok(base) if node.extras.len() == node.children.len() + 1 => {
+                            let terms = node.children.iter().zip(&node.extras[1..])
+                                .map(|(child, stride)| {
+                                    let index = self.visit_expr(child.expect("missing offsetof index"));
+                                    let stride = from_value(stride.clone()).expect("invalid offsetof stride");
+                                    (index, stride)
+                                }).collect();
+                            CExprKind::OffsetOf(ty, OffsetOfKind::Indexed { base, terms })
+                        }
+                        _ => CExprKind::BadExpr,
                     };
 
                     self.expr_possibly_as_stmt(expected_ty, new_id, node, offset_of);
@@ -1467,6 +1495,51 @@ impl ConversionContext {
                     let call = CExprKind::Call(ty, func, args);
 
                     self.expr_possibly_as_stmt(expected_ty, new_id, node, call);
+                    if !node.extras.is_empty() {
+                        assert_eq!(node.extras.len() % 3, 0, "invalid call bound metadata");
+                        let expr = if expected_ty & STMT != 0 {
+                            let CStmtKind::Expr(id) = self.typed_context[CStmtId(new_id)].kind else {
+                                unreachable!()
+                            };
+                            id
+                        } else {
+                            CExprId(new_id)
+                        };
+                        let bounds = node.extras.chunks_exact(3).map(|values| {
+                            let index = from_value::<usize>(values[0].clone()).expect("bound argument index");
+                            let mode = from_value::<u8>(values[1].clone()).expect("bound mode");
+                            let bound = if let Ok(recipe) = from_value::<Vec<u64>>(values[2].clone()) {
+                                match recipe.as_slice() {
+                                    [bytes, old_index] => CObjectBound::ArrayRemaining {
+                                        bytes: *bytes,
+                                        stride: 1,
+                                        index: self.visit_expr(*old_index),
+                                    },
+                                    [bytes, stride, old_index] if *stride != 0 =>
+                                        CObjectBound::ArrayRemaining {
+                                            bytes: *bytes,
+                                            stride: *stride,
+                                            index: self.visit_expr(*old_index),
+                                        },
+                                    [0, condition, true_bytes, false_bytes] =>
+                                        CObjectBound::ConditionalExact {
+                                            condition: self.visit_expr(*condition),
+                                            true_bytes: *true_bytes,
+                                            false_bytes: *false_bytes,
+                                        },
+                                    _ => panic!("invalid dynamic bounds recipe"),
+                                }
+                            } else if let Some(value) =
+                                expect_opt_u64(&values[2]).expect("bound value")
+                            {
+                                CObjectBound::Exact(value)
+                            } else {
+                                CObjectBound::Unknown
+                            };
+                            (index, mode, bound)
+                        }).collect();
+                        self.typed_context.call_object_size_args.insert(expr, bounds);
+                    }
                 }
 
                 ASTEntryTag::TagMemberExpr if expected_ty & (EXPR | STMT) != 0 => {
@@ -2234,7 +2307,10 @@ impl ConversionContext {
                         .expect("Expected to find type on variable declaration");
                     let typ = self.visit_qualified_type(typ_id);
 
-                    let attrs = parse_attributes(attributes);
+                    let mut attrs = parse_attributes(attributes);
+                    if let Some(Some(cleanup)) = node.children.get(1) {
+                        attrs.insert(Attribute::Cleanup(self.visit_decl(*cleanup)));
+                    }
 
                     let variable_decl = CDeclKind::Variable {
                         has_static_duration,
@@ -2402,6 +2478,20 @@ impl ConversionContext {
                             _ => {}
                         }
                     }
+                }
+
+                ASTEntryTag::TagFileScopeAsmDecl if expected_ty & DECL != 0 => {
+                    let assembly = from_value::<ByteBuf>(node.extras[0].clone())
+                        .expect("Expected file-scope assembly bytes")
+                        .into_vec();
+                    let att_syntax =
+                        from_value(node.extras[1].clone()).expect("Expected assembly dialect");
+                    let record = CDeclKind::FileScopeAsm {
+                        assembly,
+                        att_syntax,
+                    };
+                    self.add_decl(new_id, located(node, record));
+                    self.processed_nodes.insert(new_id, OTHER_DECL);
                 }
 
                 ASTEntryTag::TagStaticAssertDecl if expected_ty & DECL != 0 => {

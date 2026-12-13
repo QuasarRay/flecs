@@ -1,7 +1,7 @@
 # Execute Flecs v4.2.0's original six C/C++ CTest groups against a Rust staticlib.
 # Never recompile or link original Flecs C implementations into the tested binary.
 [CmdletBinding()]
-param()
+param([string] $RustArchive, [string] $CtestDirectory)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -10,8 +10,8 @@ $PSNativeCommandUseErrorActionPreference = $false
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 Set-Location -LiteralPath $repo
 $temp = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
-$archive = Join-Path $temp 'flecs-c2rust-target/debug/libflecs_rs.a'
-$buildDir = Join-Path $temp 'flecs-rust-ctest'
+$archive = if ($RustArchive) { $RustArchive } else { Join-Path $temp 'flecs-c2rust-target/debug/libflecs_rs.a' }
+$buildDir = if ($CtestDirectory) { $CtestDirectory } else { Join-Path $temp 'flecs-rust-ctest' }
 $bakeDir = Join-Path $repo 'bake'
 
 if (-not (Test-Path -LiteralPath $archive)) {

@@ -575,9 +575,13 @@ impl Cfg<Label, StmtOrDecl> {
             .iter()
             .flat_map(|&stmt_id| DFExpr::new(&translator.ast_context, stmt_id.into()))
             .flat_map(SomeId::stmt)
-            .flat_map(|x| match translator.ast_context[x].kind {
-                CStmtKind::Goto(target) => Some((target, x)),
-                _ => None,
+            .flat_map(|x| {
+                let targets = match &translator.ast_context[x].kind {
+                    CStmtKind::Goto(target) => std::slice::from_ref(target),
+                    CStmtKind::Asm { labels, .. } => labels.as_slice(),
+                    _ => &[],
+                };
+                targets.iter().copied().map(move |target| (target, x))
             })
         {
             c_label_to_goto.entry(target).or_default().insert(x);
@@ -841,6 +845,13 @@ struct CfgBuilder {
     multiples: Vec<(Label, Vec<Label>)>,
 }
 
+#[derive(Clone, Copy, Debug)]
+enum CleanupExit {
+    Goto(CLabelId),
+    Break,
+    Continue,
+}
+
 /// We keep a stack of these in `CfgBuilder`. We push a new one on every time we start a statement
 /// and pop it off when the statement ends.
 #[derive(Debug, Clone)]
@@ -908,7 +919,9 @@ impl PerStmt {
         self.saw_unmatched_case |= other.saw_unmatched_case;
 
         self.c_labels_defined.extend(other.c_labels_defined);
-        self.c_labels_used.extend(other.c_labels_used);
+        for (label, uses) in other.c_labels_used {
+            self.c_labels_used.entry(label).or_default().extend(uses);
+        }
     }
 
     /// Check if a current `PerStmt` is self contained
@@ -955,6 +968,31 @@ impl PerStmt {
         }
 
         true
+    }
+
+    /// A cleanup block may consume one outgoing C target as a value and
+    /// dispatch it from the surrounding graph after its Rust scope ends.
+    /// No other edge may cross the boundary.
+    fn cleanup_exit(
+        &self,
+        c_label_to_goto: &IndexMap<CLabelId, IndexSet<CStmtId>>,
+        currently_live: &IndexSet<CDeclId>,
+    ) -> Option<CleanupExit> {
+        if self.saw_unmatched_case || self.saw_unmatched_default
+            || &self.live_in != currently_live
+            || self.c_labels_defined.iter().any(|label| {
+                self.c_labels_used.get(label) != c_label_to_goto.get(label)
+            })
+        {
+            return None;
+        }
+        let outgoing = self.c_labels_used.keys()
+            .filter(|label| !self.c_labels_defined.contains(*label));
+        let mut targets = outgoing.map(|&id| CleanupExit::Goto(id))
+            .chain(self.saw_unmatched_break.then_some(CleanupExit::Break))
+            .chain(self.saw_unmatched_continue.then_some(CleanupExit::Continue));
+        let target = targets.next()?;
+        targets.next().is_none().then_some(target)
     }
 
     /// Flatten the current `PerStmt` into
@@ -1370,6 +1408,18 @@ impl CfgBuilder {
         })
     }
 
+    fn discarded_statement_expression(ast: &TypedAstContext, mut expr: CExprId) -> Option<CStmtId> {
+        loop {
+            // AST indexing already treats parentheses as transparent. GNU
+            // __extension__ also does not evaluate anything on its own.
+            match ast[expr].kind {
+                CExprKind::Statements(_, body) => return Some(body),
+                CExprKind::Unary(_, UnOp::Extension, inner, _) => expr = inner,
+                _ => return None,
+            }
+        }
+    }
+
     /// Translate a C statement, inserting it into the CFG under the label key passed in.
     ///
     /// If the input C statement naturally passes control to the statement that follows it, the
@@ -1396,6 +1446,23 @@ impl CfgBuilder {
         // in which case we must cast.
         ret_ty: Option<CQualTypeId>,
     ) -> TranslationResult<Option<Label>> {
+        // The unroll hint does not introduce a C scope or a control-flow
+        // edge. Lower the underlying loop using the existing entry label.
+        let stmt_id = match &translator.ast_context[stmt_id].kind {
+            CStmtKind::Attributed { attributes, substatement }
+                if attributes.as_slice() == [Attribute::UnrollFullHint] =>
+            {
+                if !matches!(
+                    translator.ast_context[*substatement].kind,
+                    CStmtKind::ForLoop { .. } | CStmtKind::While { .. } | CStmtKind::DoWhile { .. }
+                ) {
+                    return Err(format_err!("Clang full-unroll hint is not attached to a loop").into());
+                }
+                *substatement
+            }
+            _ => stmt_id,
+        };
+
         // Add to the per_stmt_stack
         let live_in: IndexSet<CDeclId> = self.currently_live.last().unwrap().clone();
         self.per_stmt_stack
@@ -1406,6 +1473,21 @@ impl CfgBuilder {
         wip.span = translator
             .get_span(SomeId::Stmt(stmt_id))
             .unwrap_or_else(Span::call_site);
+
+        let has_cleanup_decls = |id: CStmtId| {
+            let CStmtKind::Decls(ref decls) = translator.ast_context[id].kind else {
+                return false;
+            };
+            decls.iter().any(|id| {
+                matches!(&translator.ast_context[*id].kind,
+                    CDeclKind::Variable { attrs, .. } if attrs.iter().any(|x| matches!(x, Attribute::Cleanup(_))))
+            })
+        };
+        let cleanup_scope = match translator.ast_context[stmt_id].kind {
+            CStmtKind::Compound(ref stmts) => stmts.iter().copied().any(has_cleanup_decls),
+            CStmtKind::ForLoop { init: Some(init), .. } => has_cleanup_decls(init),
+            _ => false,
+        };
 
         let out_wip: TranslationResult<Option<WipBlock>> = match translator
             .ast_context
@@ -1693,12 +1775,27 @@ impl CfgBuilder {
                     match increment {
                         None => slf.add_block(incr_entry, BasicBlock::new_jump(cond_entry)),
                         Some(incr) => {
-                            let incr_stmts = translator
-                                .convert_expr(ctx.unused(), incr, None)?
-                                .into_stmts();
-                            let mut incr_wip = slf.new_wip_block(incr_entry);
-                            incr_wip.extend(incr_stmts);
-                            slf.add_wip_block(incr_wip, Jump(cond_entry));
+                            let ast = &translator.ast_context;
+                            let incr = ast.resolve_parens(incr);
+                            // The increment discards the value of a GNU statement
+                            // expression. Lower its scoped statements directly in
+                            // the enclosing CFG, where an outward goto has a target.
+                            // Only its fallthrough path resumes the loop condition.
+                            if let Some(body) = Self::discarded_statement_expression(ast, incr) {
+                                if let Some(step_end) = slf.convert_stmt_help(
+                                    translator, ctx, body, None, incr_entry, ret_ty,
+                                )? {
+                                    let step_wip = slf.new_wip_block(step_end);
+                                    slf.add_wip_block(step_wip, Jump(cond_entry));
+                                }
+                            } else {
+                                let incr_stmts = translator
+                                    .convert_expr(ctx.unused(), incr, None)?
+                                    .into_stmts();
+                                let mut incr_wip = slf.new_wip_block(incr_entry);
+                                incr_wip.extend(incr_stmts);
+                                slf.add_wip_block(incr_wip, Jump(cond_entry));
+                            }
                         }
                     }
 
@@ -1776,52 +1873,50 @@ impl CfgBuilder {
                 Ok(next_lbl.map(|l| self.new_wip_block(l)))
             }
 
-            CStmtKind::Expr(expr) => {
-                // This case typically happens in macros from system headers.
-                // We simply inline the common statement at this point rather
-                // than to try and create new control-flow blocks.
-                let blk_or_wip = if let CExprKind::Unary(_, UnOp::Extension, sube, _) =
-                    translator.ast_context[expr].kind
-                {
-                    if let CExprKind::Statements(_, stmtid) = translator.ast_context[sube].kind {
-                        let comp_entry = self.fresh_label();
-                        self.add_wip_block(wip, Jump(comp_entry.clone()));
-                        let next_lbl = self.convert_stmt_help(
-                            translator,
-                            ctx,
-                            stmtid,
-                            in_tail.clone(),
-                            comp_entry,
-                            ret_ty,
-                        )?;
-
-                        Ok(next_lbl.map(|l| self.new_wip_block(l)))
-                    } else {
-                        Err(wip)
-                    }
-                } else {
-                    Err(wip)
+            CStmtKind::Expr(expr)
+                if matches!(&in_tail, Some(ImplicitReturnType::StmtExpr(_, value, _)) if *value == expr) =>
+            {
+                let Some(ImplicitReturnType::StmtExpr(value_ctx, _, result_label)) = &in_tail else {
+                    unreachable!("guard checked for a statement-expression result")
                 };
+                let (stmts, value) = translator
+                    .convert_expr(*value_ctx, expr, None)?
+                    .discard_unsafe();
+                wip.extend(stmts);
+                wip.push_stmt(mk().semi_stmt(mk().break_expr_value(
+                    Some(result_label.pretty_print()),
+                    value_ctx.is_used().then_some(value),
+                )));
+                self.add_wip_block(wip, End);
+                Ok(None)
+            }
 
-                match blk_or_wip {
-                    Ok(blk) => Ok(blk),
-                    Err(mut wip) => {
-                        wip.extend(
-                            translator
-                                .convert_expr(ctx.unused(), expr, None)?
-                                .into_stmts(),
-                        );
-
-                        // If we can tell the expression is going to diverge, there is no falling through to
-                        // the next block.
-                        let next = if translator.ast_context.expr_diverges(expr) {
-                            self.add_wip_block(wip, End);
-                            None
-                        } else {
-                            Some(wip)
-                        };
-
-                        Ok(next)
+            CStmtKind::Expr(expr) => {
+                if let Some(body) =
+                    Self::discarded_statement_expression(&translator.ast_context, expr)
+                {
+                    let comp_entry = self.fresh_label();
+                    self.add_wip_block(wip, Jump(comp_entry.clone()));
+                    let next_lbl = self.convert_stmt_help(
+                        translator,
+                        ctx,
+                        body,
+                        in_tail.clone(),
+                        comp_entry,
+                        ret_ty,
+                    )?;
+                    Ok(next_lbl.map(|l| self.new_wip_block(l)))
+                } else {
+                    wip.extend(
+                        translator
+                            .convert_expr(ctx.unused(), expr, None)?
+                            .into_stmts(),
+                    );
+                    if translator.ast_context.expr_diverges(expr) {
+                        self.add_wip_block(wip, End);
+                        Ok(None)
+                    } else {
+                        Ok(Some(wip))
                     }
                 }
             }
@@ -2004,7 +2099,9 @@ impl CfgBuilder {
                 ref inputs,
                 ref outputs,
                 ref clobbers,
+                ref labels,
             } => {
+                let target = (!labels.is_empty()).then(|| translator.fresh_asm_target());
                 wip.extend(translator.convert_asm(
                     ctx,
                     Span::call_site(),
@@ -2013,8 +2110,38 @@ impl CfgBuilder {
                     inputs,
                     outputs,
                     clobbers,
+                    target.as_ref().map(|name| (name, labels.len())),
                 )?);
-                Ok(Some(wip))
+                if let Some(target) = target {
+                    let fallthrough = self.fresh_label();
+                    let mut cases = Vec::with_capacity(labels.len() + 1);
+                    for (index, &label_id) in labels.iter().enumerate() {
+                        let name = translator
+                            .ast_context
+                            .label_names
+                            .get(&label_id)
+                            .cloned()
+                            .expect("missing name for an asm goto label");
+                        self.last_per_stmt_mut()
+                            .c_labels_used
+                            .entry(label_id)
+                            .or_default()
+                            .insert(stmt_id);
+                        let case = syn::LitInt::new(&(index + 1).to_string(), Span::call_site());
+                        cases.push((syn::parse_quote!(#case), Label::FromC(label_id, Some(name))));
+                    }
+                    cases.push((syn::parse_quote!(_), fallthrough.clone()));
+                    self.add_wip_block(
+                        wip,
+                        Switch {
+                            expr: mk().ident_expr(target),
+                            cases,
+                        },
+                    );
+                    Ok(Some(self.new_wip_block(fallthrough)))
+                } else {
+                    Ok(Some(wip))
+                }
             }
         };
         let out_wip: Option<WipBlock> = out_wip?; // This statement exists to help type inference...
@@ -2026,14 +2153,30 @@ impl CfgBuilder {
         });
 
         // Is the CFG for this statement self contained so can we reloop it immediately?
-        if translator.tcfg.incremental_relooper
+        let can_reloop_here = translator.tcfg.incremental_relooper
             && self
                 .per_stmt_stack
                 .last()
                 .unwrap()
-                .is_contained(&self.c_label_to_goto, self.currently_live.last().unwrap())
-        {
-            self.incrementally_reloop_subgraph(translator, in_tail, entry, out_wip)
+                .is_contained(&self.c_label_to_goto, self.currently_live.last().unwrap());
+        let cleanup_exit = if cleanup_scope && !can_reloop_here {
+            let target = if translator.tcfg.incremental_relooper && in_tail.is_none() {
+                self.per_stmt_stack.last().unwrap().cleanup_exit(
+                    &self.c_label_to_goto, self.currently_live.last().unwrap(),
+                )
+            } else {
+                None
+            };
+            Some(target.ok_or_else(|| TranslationError::generic(
+                "cannot preserve cleanup scope across nonlocal control-flow edges",
+            ))?)
+        } else {
+            None
+        };
+        if can_reloop_here || cleanup_exit.is_some() {
+            self.incrementally_reloop_subgraph(
+                translator, in_tail, entry, out_wip, cleanup_scope, cleanup_exit,
+            )
         } else {
             let last_per_stmt = self.per_stmt_stack.pop().unwrap();
             self.per_stmt_stack
@@ -2072,6 +2215,8 @@ impl CfgBuilder {
 
         // Exit WIP
         out_wip: Option<WipBlock>,
+        preserve_scope: bool,
+        cleanup_exit: Option<CleanupExit>,
     ) -> TranslationResult<Option<Label>> {
         // Close off the `wip` using a `break` terminator
         let brk_lbl: Label = self.fresh_label();
@@ -2091,17 +2236,68 @@ impl CfgBuilder {
         };
 
         let fallthrough_id: Option<Label> = out_wip.map(|mut w| {
-            w.push_stmt(mk().semi_stmt(tail_expr.clone()));
+            let exit = if cleanup_exit.is_some() {
+                mk().break_expr_value(
+                    Some(brk_lbl.pretty_print()), Some(Box::new(syn::parse_quote!(false))),
+                )
+            } else {
+                tail_expr.clone()
+            };
+            w.push_stmt(mk().semi_stmt(exit));
             let id = w.label.clone();
             self.add_wip_block(w, GenTerminator::End);
             id
         });
 
-        let last_per_stmt = self.per_stmt_stack.pop().unwrap();
+        let bridge = cleanup_exit.map(|exit| {
+            let destination = match exit {
+                CleanupExit::Goto(label_id) => {
+                    let name = translator.ast_context.label_names.get(&label_id)
+                        .cloned().expect("missing name for an outward C goto");
+                    Label::FromC(label_id, Some(name))
+                }
+                CleanupExit::Break => self.break_labels.last().cloned()
+                    .expect("an outward break must have an enclosing destination"),
+                CleanupExit::Continue => self.continue_labels.last().cloned()
+                    .expect("an outward continue must have an enclosing destination"),
+            };
+            let bridge = self.fresh_label();
+            // The inner graph ends in a labeled Rust break. Its boolean result
+            // crosses the boundary; the C control target remains outside it.
+            for block in self.last_per_stmt_mut().nodes.values_mut() {
+                for label in block.terminator.get_labels_mut() {
+                    if *label == destination {
+                        *label = bridge.clone();
+                    }
+                }
+            }
+            let mut end = self.new_wip_block(bridge.clone());
+            end.push_stmt(mk().semi_stmt(mk().break_expr_value(
+                Some(brk_lbl.pretty_print()), Some(Box::new(syn::parse_quote!(true))),
+            )));
+            self.add_wip_block(end, GenTerminator::End);
+            (exit, destination, bridge)
+        });
+
+        let mut last_per_stmt = self.per_stmt_stack.pop().unwrap();
+        if let Some((exit, _, _)) = &bridge {
+            let parent = self.last_per_stmt_mut();
+            match exit {
+                CleanupExit::Goto(id) => {
+                    let uses = last_per_stmt.c_labels_used.shift_remove(id).unwrap();
+                    parent.c_labels_used.entry(*id).or_default().extend(uses);
+                }
+                CleanupExit::Break => parent.saw_unmatched_break = true,
+                CleanupExit::Continue => parent.saw_unmatched_continue = true,
+            }
+        }
         let stmt_id = last_per_stmt.stmt_id.unwrap_or(CStmtId(0));
 
         // Make a CFG from the PerStmt.
         let (graph, store, live_in) = last_per_stmt.into_cfg();
+        let routed_destination = bridge.as_ref().and_then(|(_, dest, bridge)| {
+            graph.nodes.contains_key(bridge).then(|| dest.clone())
+        });
         let has_fallthrough: bool = if let Some(fid) = fallthrough_id {
             graph.nodes.contains_key(&fid)
         } else {
@@ -2122,6 +2318,34 @@ impl CfgBuilder {
             false,
         )?;
 
+        if bridge.is_some() {
+            let body = mk().block(stmts);
+            let block = if routed_destination.is_some() || has_fallthrough {
+                translator.use_feature("label_break_value");
+                mk().labelled_block_expr(body, brk_lbl.pretty_print())
+            } else {
+                mk().block_expr(body)
+            };
+            let mut flattened = self.new_wip_block(entry);
+            let term = match (routed_destination, next_lbl.clone()) {
+                (Some(exit), Some(next)) => Branch(block, exit, next),
+                (Some(exit), None) => {
+                    flattened.push_stmt(mk().semi_stmt(block));
+                    Jump(exit)
+                }
+                (None, Some(next)) => {
+                    flattened.push_stmt(mk().semi_stmt(block));
+                    Jump(next)
+                }
+                (None, None) => {
+                    flattened.push_stmt(mk().semi_stmt(block));
+                    End
+                }
+            };
+            self.add_wip_block(flattened, term);
+            return Ok(next_lbl);
+        }
+
         let inner_span = stmts.first().map(|stmt| stmt.span());
 
         // Remove unnecessary break statements. We only need a break statement if we failed to
@@ -2134,6 +2358,9 @@ impl CfgBuilder {
             let block_body = mk().block(stmts);
             let block: Box<Expr> = mk().labelled_block_expr(block_body, brk_lbl.pretty_print());
             stmts = vec![mk().expr_stmt(block)]
+        } else if preserve_scope {
+            let block = mk().block_expr(mk().block(stmts));
+            stmts = vec![mk().expr_stmt(block)];
         }
 
         let mut flattened_wip = self.new_wip_block(entry);

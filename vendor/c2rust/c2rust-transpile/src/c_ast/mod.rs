@@ -42,6 +42,15 @@ pub type CTypedefId = CDeclId; // Typedef types need to point to 'DeclKind::Type
 pub type CEnumId = CDeclId; // Enum types need to point to 'DeclKind::Enum'
 pub type CEnumConstantId = CDeclId; // Enum's need to point to child 'DeclKind::EnumConstant's
 
+/// A Clang-proven pointer bound expression, or an explicitly unknown bound.
+#[derive(Clone, Copy, Debug)]
+pub enum CObjectBound {
+    Exact(u64),
+    ArrayRemaining { bytes: u64, stride: u64, index: CExprId },
+    ConditionalExact { condition: CExprId, true_bytes: u64, false_bytes: u64 },
+    Unknown,
+}
+
 /// AST context containing all of the nodes in the Clang AST
 #[derive(Debug, Clone, Default)]
 pub struct TypedAstContext {
@@ -85,6 +94,11 @@ pub struct TypedAstContext {
     /// if any
     pub macro_expansion_text: IndexMap<CExprId, String>,
 
+    /// Object-size metadata by call, as (visible argument index, mode, bound).
+    /// A direct object-size builtin uses this for its pointer at index zero;
+    /// other calls use it for the original hidden object-size arguments.
+    pub call_object_size_args: IndexMap<CExprId, Vec<(usize, u8, CObjectBound)>>,
+
     pub comments: Vec<Located<String>>,
 
     /// The key is the typedef decl being squashed away,
@@ -93,6 +107,7 @@ pub struct TypedAstContext {
 
     pub va_list_kind: BuiltinVaListKind,
     pub target: String,
+    pub wrapping_pointer_arithmetic: bool,
 }
 
 /// Comments associated with a typed AST context
@@ -600,6 +615,15 @@ impl TypedAstContext {
         expr_id
     }
 
+    /// Return the identity of the innermost expression without transparent indexing.
+    pub(crate) fn unparenthesized_expr_id(&self, mut id: CExprId) -> CExprId {
+        while let Some(node) = self.c_exprs.get(&id) {
+            let CExprKind::Paren(_, inner) = node.kind else { break; };
+            id = inner;
+        }
+        id
+    }
+
     /// Returns the expression inside an `__extension__` operator.
     pub fn resolve_extension(&self, expr_id: CExprId) -> CExprId {
         if let CExprKind::Unary(_, UnOp::Extension, subexpr, _) = self.index(expr_id).kind {
@@ -787,8 +811,10 @@ impl TypedAstContext {
             Literal(_, _) |
             DeclRef(_, _, _) |
             UnaryType(_, _, _, _) |
-            OffsetOf(..) |
+            OffsetOf(_, OffsetOfKind::Constant(_)) |
             ConstantExpr(..) => true,
+
+            OffsetOf(_, OffsetOfKind::Indexed { .. }) => false,
 
             DesignatedInitExpr(_,_,e) |
             ImplicitCast(_, e, _, _, _) |
@@ -850,8 +876,8 @@ impl TypedAstContext {
             // although it seems we don't handle `sizeof(VLAs)`
             // correctly in macros elsewhere already.
             UnaryType(_, _, expr, _) => expr.map_or(true, is_const),
-            // Not sure what a `OffsetOfKind::Variable` means.
-            OffsetOf(_, _) => true,
+            OffsetOf(_, OffsetOfKind::Constant(_)) => true,
+            OffsetOf(_, OffsetOfKind::Indexed { .. }) => false,
             // `ptr::offset` (ptr `BinOp::Add`) was `const` stabilized in `1.61.0`.
             // `ptr::offset_from` (ptr `BinOp::Subtract`) was `const` stabilized in `1.65.0`.
             // TODO `f128` is not yet handled, as we should eventually
@@ -982,6 +1008,9 @@ impl TypedAstContext {
                     body: Some(_),
                     ..
                 } if want_unused_functions => true,
+                // Named register declarations have no linker-visible storage.
+                // Keep them only when reached via a real reference.
+                Variable { .. } if decl.kind.global_register_name().is_some() => false,
                 Variable {
                     is_defn: true,
                     is_externally_visible: true,
@@ -989,6 +1018,7 @@ impl TypedAstContext {
                 } => true,
                 Variable { ref attrs, .. } | Function { ref attrs, .. }
                     if attrs.contains(&Attribute::Used) => true,
+                FileScopeAsm { .. } => true,
                 _ => false,
             };
 
@@ -1042,6 +1072,16 @@ impl TypedAstContext {
                     Decl(decl_id) => {
                         if wanted.insert(decl_id) {
                             to_walk.push(decl_id);
+                        }
+
+                        if let CDeclKind::Variable { ref attrs, .. } = self.c_decls[&decl_id].kind {
+                            for attr in attrs {
+                                if let Attribute::Cleanup(cleanup) = *attr {
+                                    if wanted.insert(cleanup) {
+                                        to_walk.push(cleanup);
+                                    }
+                                }
+                            }
                         }
 
                         if let CDeclKind::EnumConstant { .. } = self.c_decls[&decl_id].kind {
@@ -1487,6 +1527,11 @@ pub enum CDeclKind {
         canonical_decl: CDeclId,
     },
 
+    FileScopeAsm {
+        assembly: Vec<u8>,
+        att_syntax: bool,
+    },
+
     StaticAssert {
         assert_expr: CExprId,
         message: Option<String>,
@@ -1494,6 +1539,16 @@ pub enum CDeclKind {
 }
 
 impl CDeclKind {
+    pub fn global_register_name(&self) -> Option<&str> {
+        match self {
+            Self::Variable { attrs, .. } => attrs.iter().find_map(|attr| match attr {
+                Attribute::GlobalRegister(name) => Some(name.as_str()),
+                _ => None,
+            }),
+            _ => None,
+        }
+    }
+
     pub fn get_name(&self) -> Option<&String> {
         use CDeclKind::*;
         Some(match self {
@@ -1516,10 +1571,8 @@ impl CDeclKind {
 pub enum OffsetOfKind {
     /// An Integer Constant Expr
     Constant(u64),
-    /// Contains more information to generate
-    /// an offset_of! macro invocation
-    /// Struct Type, Field Decl Id, Index Expr
-    Variable(CQualTypeId, CDeclId, CExprId),
+    /// Native byte displacement plus (index expression, native stride) terms.
+    Indexed { base: u64, terms: Vec<(CExprId, u64)> },
 }
 
 /// Represents an expression in C (6.5 Expressions)
@@ -2093,6 +2146,7 @@ pub enum CStmtKind {
         inputs: Vec<AsmOperand>,
         outputs: Vec<AsmOperand>,
         clobbers: Vec<String>,
+        labels: Vec<CLabelId>,
         is_volatile: bool,
     },
 
@@ -2547,12 +2601,21 @@ pub enum Designator {
 /// Enumeration of supported attributes for Declarations
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum Attribute {
+    Cleanup(CDeclId),
     /// __attribute__((alias("foo"), __alias__("foo")))
     Alias(String),
+    /// __attribute__((weak, __weak__))
+    Weak,
+    /// Clang pass_dynamic_object_size(mode) on a pointer parameter.
+    PassDynamicObjectSize(u8),
+    /// A C2Rust-only private inline bound, never part of the C ABI.
+    PrivateInlineObjectSize,
     /// __attribute__((always_inline, __always_inline__))
     AlwaysInline,
     /// __attribute__((cold, __cold__))
     Cold,
+    /// Register name from a GNU C file-scope register declaration.
+    GlobalRegister(String),
     /// __attribute__((gnu_inline, __gnu_inline__))
     GnuInline,
     /// __attribute__((no_inline, __no_inline__))
@@ -2568,6 +2631,8 @@ pub enum Attribute {
     Visibility(String),
     /// __attribute__((fallthrough, __fallthrough__))
     Fallthrough,
+    /// Clang full-unroll optimization hint, not a C execution effect.
+    UnrollFullHint,
 }
 
 impl CTypeKind {

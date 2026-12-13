@@ -107,47 +107,93 @@ pub fn emit_build_files<'lcmd>(
 #[derive(Serialize)]
 struct Module {
     path: Option<String>,
+    rust_path_literal: Option<String>,
     name: String,
     open: bool,
     close: bool,
 }
 
+impl Module {
+    fn new(name: &str, path: Option<String>, open: bool, close: bool) -> Self {
+        Self {
+            rust_path_literal: path.as_ref().map(|path| format!("{path:?}")),
+            path,
+            name: name.into(),
+            open,
+            close,
+        }
+    }
+}
+
 #[derive(Debug, Default)]
-struct ModuleTree(BTreeMap<String, ModuleTree>);
+struct ModuleTree(BTreeMap<String, ModuleNode>);
+
+#[derive(Debug)]
+struct ModuleNode {
+    component: String,
+    children: ModuleTree,
+}
 
 impl ModuleTree {
-    /// Convert the tree representation into a linear vector
-    /// and push it into `res`
-    fn linearize(&self, res: &mut Vec<Module>) {
-        for (name, child) in self.0.iter() {
-            child.linearize_internal(name, res);
+    fn insert(&mut self, relpath: &Path) -> Result<(), String> {
+        use std::collections::btree_map::Entry;
+        let mut current = self;
+        for component in relpath.iter() {
+            let path = Path::new(component);
+            let name = get_module_name(path, true, false, false).unwrap();
+            let component = component.to_str().unwrap();
+            let node = match current.0.entry(name) {
+                Entry::Vacant(entry) => entry.insert(ModuleNode {
+                    component: component.into(),
+                    children: ModuleTree::default(),
+                }),
+                Entry::Occupied(entry) => {
+                    let previous = &entry.get().component;
+                    if previous != component {
+                        return Err(format!(
+                            "Rust paths containing {previous:?} and {component:?} map to the same Rust module {} (while planning {})",
+                            entry.key(),
+                            relpath.display(),
+                        ));
+                    }
+                    entry.into_mut()
+                }
+            };
+            current = &mut node.children;
         }
+        Ok(())
     }
 
-    fn linearize_internal(&self, name: &str, res: &mut Vec<Module>) {
-        if self.0.is_empty() {
-            res.push(Module {
-                name: name.to_string(),
-                path: None,
-                open: false,
-                close: false,
-            });
-        } else {
-            res.push(Module {
-                name: name.to_string(),
-                path: None,
-                open: true,
-                close: false,
-            });
-            self.linearize(res);
-            res.push(Module {
-                name: name.to_string(),
-                path: None,
-                open: false,
-                close: true,
-            });
+    /// Convert the tree representation into a linear vector.
+    fn linearize(&self, res: &mut Vec<Module>) {
+        for (name, node) in &self.0 {
+            let leaf = node.children.0.is_empty();
+            let bare = name.strip_prefix("r#").unwrap_or(name);
+            let default = if leaf { format!("{bare}.rs") } else { bare.into() };
+            // A normalized identifier need not be the on-disk basename,
+            // especially when running without an explicit output directory.
+            let path = (node.component != default).then(|| node.component.clone());
+            res.push(Module::new(name, path, !leaf, false));
+            if !leaf {
+                node.children.linearize(res);
+                res.push(Module::new(name, None, false, true));
+            }
         }
     }
+}
+
+pub(crate) fn validate_library_module_paths(
+    tcfg: &TranspilerConfig,
+    build_dir: &Path,
+    modules: &[PathBuf],
+) -> Result<(), String> {
+    let mut tree = ModuleTree::default();
+    for module in modules.iter().filter(|module| !tcfg.is_binary(module)) {
+        if let Ok(relpath) = module.strip_prefix(build_dir) {
+            tree.insert(relpath)?;
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -172,28 +218,20 @@ fn convert_module_list(
     });
 
     let mut res = vec![];
-    let mut module_tree = ModuleTree(BTreeMap::new());
+    let mut module_tree = ModuleTree::default();
     for m in &modules {
         match m.strip_prefix(build_dir) {
             Ok(relpath) if !tcfg.is_binary(m) => {
-                // The module is inside the build directory, use nested modules
-                let mut cur = &mut module_tree;
-                for sm in relpath.iter() {
-                    let path = Path::new(sm);
-                    let name = get_module_name(path, true, false, false).unwrap();
-                    cur = cur.0.entry(name).or_default();
+                if let Err(message) = module_tree.insert(relpath) {
+                    // Strict mode preflights this before emitting any sources.
+                    log::warn!("{message}");
                 }
             }
             _ => {
                 let relpath = diff_paths(m, build_dir).unwrap();
-                let path = Some(relpath.to_str().unwrap().to_string());
+                let path = relpath.to_str().unwrap().to_string();
                 let name = get_module_name(m, true, false, false).unwrap();
-                res.push(Module {
-                    path,
-                    name,
-                    open: false,
-                    close: false,
-                });
+                res.push(Module::new(&name, Some(path), false, false));
             }
         }
     }
@@ -209,6 +247,14 @@ fn convert_dependencies_list(
         .into_iter()
         .map(|dep| dep.with_details(c2rust_dir))
         .collect()
+}
+
+/// The library root and build script must never use a translated unit's path.
+pub(crate) fn build_metadata_rust_paths(
+    tcfg: &TranspilerConfig,
+    build_dir: &Path,
+) -> [PathBuf; 2] {
+    [build_dir.join("build.rs"), build_dir.join(get_lib_rs_file_name(tcfg))]
 }
 
 fn get_lib_rs_file_name(tcfg: &TranspilerConfig) -> &str {

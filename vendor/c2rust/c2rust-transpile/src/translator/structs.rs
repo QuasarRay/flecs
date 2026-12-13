@@ -22,7 +22,142 @@ use syn::{
 use itertools::EitherOrBoth::{Both, Right};
 use itertools::Itertools;
 
+/// Layout of a GNU C static object with an initialized flexible array tail.
+pub(super) struct InitializedFlexibleTail<'a> {
+    pub(super) record: CRecordId,
+    pub(super) prefix_inits: &'a [CExprId],
+    pub(super) tail_init: CExprId,
+    pub(super) tail_type: CTypeId,
+    pub(super) tail_field: CDeclId,
+    pub(super) byte_offset: u64,
+    pub(super) alignment: u64,
+}
+
 impl<'a> Translation<'a> {
+    pub(super) fn initialized_flexible_tail(
+        &self,
+        id: CDeclId,
+    ) -> Option<InitializedFlexibleTail<'_>> {
+        use crate::c_ast::{CExprKind, CTypeKind};
+
+        let CDeclKind::Variable {
+            has_static_duration: true,
+            has_thread_duration: false,
+            is_externally_visible: false,
+            is_defn: true,
+            initializer: Some(init),
+            typ,
+            ..
+        } = self.ast_context[id].kind
+        else {
+            return None;
+        };
+        if !typ.qualifiers.is_const || !self.ast_context.c_decls_top.contains(&id) {
+            return None;
+        }
+        let CTypeKind::Struct(record) = self.ast_context.resolve_type(typ.ctype).kind else {
+            return None;
+        };
+        let CDeclKind::Struct {
+            fields: Some(ref fields),
+            platform_byte_size,
+            platform_alignment,
+            ..
+        } = self.ast_context[record].kind
+        else {
+            return None;
+        };
+        let tail_field = *fields.last()?;
+        let CDeclKind::Field {
+            typ: field_type,
+            platform_bit_offset,
+            ..
+        } = self.ast_context[tail_field].kind
+        else {
+            return None;
+        };
+        let CTypeKind::IncompleteArray(element) =
+            self.ast_context.resolve_type(field_type.ctype).kind
+        else {
+            return None;
+        };
+        // The layout below nests the ordinary C prefix, including its
+        // padding. Reject records where the flexible array starts *in*
+        // that padding: their type needs a different storage lowering.
+        if platform_bit_offset != platform_byte_size.checked_mul(8)? {
+            return None;
+        }
+        let CExprKind::InitList(_, ref inits, _, _) = self.ast_context[init].kind else {
+            return None;
+        };
+        if inits.len() != fields.len() || self.static_initializer_is_uncompilable(Some(init), typ) {
+            return None;
+        }
+        let (&tail_init, prefix_inits) = inits.split_last()?;
+        let tail_type = self.ast_context[tail_init].kind.get_qual_type()?.ctype;
+        let CTypeKind::ConstantArray(init_element, 1..) =
+            self.ast_context.resolve_type(tail_type).kind
+        else {
+            return None;
+        };
+        if self.ast_context.resolve_type_id(init_element)
+            != self.ast_context.resolve_type_id(element)
+        {
+            return None;
+        }
+        Some(InitializedFlexibleTail {
+            record,
+            prefix_inits,
+            tail_init,
+            tail_type,
+            tail_field,
+            byte_offset: platform_byte_size,
+            alignment: platform_alignment,
+        })
+    }
+
+    /// GNU C may align a flexible pointer array more strictly than pointers.
+    /// Clang's offset and record alignment, not Rust's natural [*mut T; 0]
+    /// layout, must govern access when C and translated code share the record.
+    fn aligned_flexible_pointer_tail(&self, id: CRecordId) -> Option<(CDeclId, u64)> {
+        use crate::c_ast::CTypeKind;
+
+        let target = self.ast_context.target.as_str();
+        if !self.tcfg.emit_no_std || !target.starts_with("x86_64") || !target.contains("linux") {
+            return None;
+        }
+        let CDeclKind::Struct {
+            fields: Some(ref fields),
+            is_packed: false,
+            manual_alignment: None,
+            max_field_alignment: None,
+            platform_byte_size,
+            platform_alignment,
+            ..
+        } = self.ast_context[id].kind else {
+            return None;
+        };
+        let (&tail, prefix) = fields.split_last()?;
+        let CDeclKind::Field { typ, platform_bit_offset, .. } = self.ast_context[tail].kind else {
+            return None;
+        };
+        let CTypeKind::IncompleteArray(element) = self.ast_context.resolve_type(typ.ctype).kind
+        else {
+            return None;
+        };
+        if !self.ast_context.resolve_type(element).kind.is_pointer()
+            || platform_alignment <= 8
+            || platform_bit_offset != platform_byte_size.checked_mul(8)?
+            || !prefix.iter().all(|field| matches!(
+                self.ast_context[*field].kind,
+                CDeclKind::Field { bitfield_width: None, .. }
+            ))
+        {
+            return None;
+        }
+        Some((tail, platform_alignment))
+    }
+
     pub fn convert_struct(
         &self,
         decl_id: CDeclId,
@@ -63,6 +198,10 @@ impl<'a> Translation<'a> {
         // Gather up all the field names and field types
         let (field_entries, contains_va_list) =
             self.convert_struct_fields(decl_id, fields, platform_byte_size)?;
+        let contains_borrowed_va_list = fields.iter().any(|id| {
+            matches!(self.ast_context[*id].kind,
+                CDeclKind::Field { typ, .. } if self.is_modern_va_list_array_pointer(typ.ctype))
+        });
 
         let mut derives = vec![];
         if !contains_va_list {
@@ -79,9 +218,19 @@ impl<'a> Translation<'a> {
         if has_bitfields {
             derives.push("BitfieldStruct");
             self.use_crate(ExternCrate::C2RustBitfields);
+            if self.tcfg.emit_no_std {
+                // In standalone freestanding output there is no generated
+                // crate root to import the derive macro on this file's behalf.
+                self.with_cur_file_item_store(|store| {
+                    store.add_use(true, vec!["c2rust_bitfields".into()], "BitfieldStruct");
+                });
+            }
         }
 
         let mut reprs = vec![mk().meta_path("C")];
+        if let Some((_, alignment)) = self.aligned_flexible_pointer_tail(decl_id) {
+            reprs.push(mk().meta_list("align", vec![alignment]));
+        }
         let max_field_alignment = if is_packed {
             // `__attribute__((packed))` forces a max alignment of 1,
             // overriding `#pragma pack`; this is also what clang does
@@ -162,7 +311,7 @@ impl<'a> Translation<'a> {
                 .call_attr("derive", derives)
                 .call_attr("repr", reprs);
 
-            if contains_va_list {
+            if contains_va_list || contains_borrowed_va_list {
                 mk_ = mk_.generic_over(mk().lt_param(mk().ident("a")))
             }
 
@@ -200,6 +349,9 @@ impl<'a> Translation<'a> {
         // regular fields alone) and add in padding as necessary
         let reorganized_fields = self.get_field_types(struct_id, field_ids, platform_byte_size)?;
 
+        let has_bitfields = reorganized_fields
+            .iter()
+            .any(|field| matches!(field, FieldType::BitfieldGroup { .. }));
         let contains_va_list = reorganized_fields.iter().any(|field| match field {
             FieldType::Regular { is_va_list, .. } => *is_va_list,
             _ => false,
@@ -251,11 +403,11 @@ impl<'a> Translation<'a> {
                         mk().lit_expr(mk().int_unsuffixed_lit(bytes)),
                     );
 
-                    // Mark it with `#[bitfield(padding)]`
-                    let field = mk()
-                        .call_attr("bitfield", vec!["padding"])
-                        .pub_()
-                        .struct_field(field_name, ty);
+                    let mut builder = mk();
+                    if has_bitfields {
+                        builder = builder.call_attr("bitfield", vec!["padding"]);
+                    }
+                    let field = builder.pub_().struct_field(field_name, ty);
 
                     field_entries.push(field);
                 }
@@ -434,6 +586,13 @@ impl<'a> Translation<'a> {
                     fields.push(field);
                 }
                 Both(field_id, (field_name, ty, bitfield_width, use_inner_type)) => {
+                    if ctx.is_static && self.static_zero_bitfield_initializers()
+                        && bitfield_width.is_some() && self.is_known_integer_zero(*field_id)
+                    {
+                        // This group's storage starts at zero; a runtime setter would
+                        // write the same bits and prevent a freestanding static.
+                        continue;
+                    }
                     let mut expr = self.convert_expr(ctx.used(), *field_id, Some(ty))?;
 
                     if use_inner_type {
@@ -730,6 +889,7 @@ impl<'a> Translation<'a> {
         let mut last_bitfield_group: Option<FieldType> = None;
         let mut next_byte_pos = 0;
         let mut encountered_bytes = HashSet::new();
+        let aligned_tail = self.aligned_flexible_pointer_tail(record_id).map(|(field, _)| field);
 
         for field_id in field_ids {
             if let CDeclKind::Field {
@@ -750,7 +910,20 @@ impl<'a> Translation<'a> {
                 // TODO: clean up code and avoid code duplication
                 // TODO: handle or panic on structs with more than one va_list?
                 let is_va_list = self.ast_context.is_va_list(ctype);
-                let mut ty = if is_va_list {
+                let mut ty = if self.is_modern_va_list_array_pointer(ctype) {
+                    let is_const = self.ast_context.get_pointee_qual_type(ctype)
+                        .is_some_and(|pointee| pointee.qualifiers.is_const);
+                    if is_const {
+                        syn::parse_quote!(*const ::core::ffi::VaList<'a>)
+                    } else {
+                        syn::parse_quote!(*mut ::core::ffi::VaList<'a>)
+                    }
+                } else if is_va_list {
+                    if self.modern_x86_va_list() {
+                        return Err(TranslationError::generic(
+                            "modern x86-64 va_list as a record field is not supported",
+                        ));
+                    }
                     let path = vec![
                         mk().path_segment("core"),
                         mk().path_segment("ffi"),
@@ -784,6 +957,10 @@ impl<'a> Translation<'a> {
                                 let bytes = (platform_bit_offset / 8) - next_byte_pos;
                                 reorganized_fields.push(FieldType::Padding { bytes });
                             }
+                        } else if aligned_tail == Some(*field_id) && platform_bit_offset / 8 > next_byte_pos {
+                            reorganized_fields.push(FieldType::Padding {
+                                bytes: platform_bit_offset / 8 - next_byte_pos,
+                            });
                         }
 
                         let mut use_inner_type = false;

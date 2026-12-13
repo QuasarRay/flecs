@@ -72,6 +72,9 @@ impl<'c> Translation<'c> {
         // spurious casts when trying to treat it like a VaList which
         // has reference semantics.
         if self.ast_context.is_va_list(target_cty.ctype) {
+            if self.modern_x86_va_list() {
+                return Ok(val.map(|cursor| syn::parse_quote!(&raw mut #cursor)));
+            }
             return Ok(val);
         }
 
@@ -111,7 +114,7 @@ impl<'c> Translation<'c> {
 
         let mut needs_cast = false;
         let mut ref_cast_pointee_ty = None;
-        let mutbl = if pointee_cty.qualifiers.is_const {
+        let mut mutbl = if pointee_cty.qualifiers.is_const {
             Mutability::Immutable
         } else if ctx.is_static {
             // static variable initializers aren't able to use &mut, so we work around that
@@ -126,14 +129,23 @@ impl<'c> Translation<'c> {
         // String literals are translated with a transmute, which produces a temporary.
         // Taking the address of a temporary leaves a dangling pointer. So instead,
         // cast the string literal directly so that its 'static lifetime is preserved.
+        // A C macro expanding to a literal has this same storage requirement;
+        // a Rust const array used by value is only a temporary.
+        let use_literal_storage = !arg_is_macro || arg.is_some_and(|expr| {
+            matches!(self.ast_context[expr].kind, CExprKind::Literal(_, CLiteral::String(..)))
+        });
         if let (
             Some(&CExprKind::Literal(literal_cty, CLiteral::String(ref bytes, element_size @ 1))),
-            false,
-        ) = (arg_expr_kind, arg_is_macro)
+            true,
+        ) = (arg_expr_kind, use_literal_storage)
         {
             let bytes_padded = self.string_literal_bytes(literal_cty.ctype, bytes, element_size);
             let len = bytes_padded.len();
             val = WithStmts::new_val(mk().lit_expr(bytes_padded));
+            // C can produce char* from a literal, but modifying its storage
+            // is undefined. Borrow the Rust byte string only as immutable;
+            // the final raw pointer cast still has the exact C target type.
+            mutbl = Mutability::Immutable;
 
             if is_array_decay {
                 ref_cast_pointee_ty = Some(mk().ident_ty("u8"));
@@ -238,6 +250,35 @@ impl<'c> Translation<'c> {
             })
     }
 
+    /// A C address of a static array element can remain a linker relocation.
+    /// Incomplete extern arrays are represented as zero-length arrays in Rust,
+    /// so const evaluation must not require in-bounds arithmetic on that type.
+    pub(super) fn is_static_array_element_address(&self, left: CExprId, right: CExprId) -> bool {
+        let ast = &self.ast_context;
+        if !self.tcfg.emit_no_std || !ast.target.starts_with("x86_64-")
+            || !ast.target.contains("-linux")
+        {
+            return false;
+        }
+        let is_array_and_index = |base, index| {
+            let CExprKind::ImplicitCast(_, array, CastKind::ArrayToPointerDecay, _, _) =
+                ast[ast.resolve_parens(base)].kind
+            else {
+                return false;
+            };
+            let CExprKind::DeclRef(typ, var, _) = ast[ast.resolve_parens(array)].kind else {
+                return false;
+            };
+            matches!(ast.resolve_type(typ.ctype).kind,
+                CTypeKind::ConstantArray(..) | CTypeKind::IncompleteArray(..))
+                && matches!(ast[var].kind, c_ast::CDeclKind::Variable {
+                    has_static_duration: true, has_thread_duration: false, ..
+                })
+                && self.is_static_integer_expression(index)
+        };
+        is_array_and_index(left, right) || is_array_and_index(right, left)
+    }
+
     pub fn convert_array_subscript(
         &self,
         ctx: ExprContext,
@@ -277,6 +318,8 @@ impl<'c> Translation<'c> {
             ));
         }
 
+        let use_relocation = ctx.is_static && !deref
+            && self.is_static_array_element_address(lhs, rhs);
         let rhs = self.convert_expr(ctx.used(), rhs, None)?;
         rhs.and_then(|rhs| {
             let simple_index_array = if ctx.needs_address() {
@@ -361,8 +404,12 @@ impl<'c> Translation<'c> {
                         }
                     };
 
-                    let mut val =
-                        self.convert_pointer_offset(lhs, rhs, pointee_type_id.ctype, false, deref);
+                    let mut val = if use_relocation {
+                        let index = mk().cast_expr(rhs, mk().ident_ty("isize"));
+                        WithStmts::new_val(mk().method_call_expr(lhs, "wrapping_offset", vec![index]))
+                    } else {
+                        self.convert_pointer_offset(lhs, rhs, pointee_type_id.ctype, false, deref)
+                    };
                     // if the context wants a different type, add a cast
                     if let Some(expected_ty) = override_ty {
                         if expected_ty != pointee_type_id {
@@ -376,6 +423,77 @@ impl<'c> Translation<'c> {
         })
     }
 
+    /// Freestanding x86-64 C sometimes constructs numeric sentinels by
+    /// offsetting a void pointer cast from an integer. There is no allocation
+    /// or provenance to which Rust's in-bounds ptr::offset can apply.
+    pub(super) fn integer_address_offset_parts(
+        &self,
+        op: c_ast::BinOp,
+        result: CQualTypeId,
+        lhs: CExprId,
+        rhs: CExprId,
+    ) -> Option<(CExprId, CExprId)> {
+        let ast = &self.ast_context;
+        if !self.tcfg.emit_no_std || !ast.target.starts_with("x86_64-")
+            || !ast.target.contains("-linux")
+            || !matches!(op, c_ast::BinOp::Add | c_ast::BinOp::Subtract)
+        {
+            return None;
+        }
+        let CTypeKind::Pointer(pointee) = ast.resolve_type(result.ctype).kind else {
+            return None;
+        };
+        if !matches!(ast.resolve_type(pointee.ctype).kind, CTypeKind::Void) {
+            return None;
+        }
+        let numeric = |expr: CExprId| match ast[ast.resolve_parens(expr)].kind {
+            CExprKind::ExplicitCast(_, inner, CastKind::IntegralToPointer, _, _)
+                if self.is_static_integer_expression(inner) => Some(inner),
+            _ => None,
+        };
+        let (base, delta) = if let Some(base) = numeric(lhs) {
+            (base, rhs)
+        } else if matches!(op, c_ast::BinOp::Add) {
+            let base = numeric(rhs)?;
+            (base, lhs)
+        } else {
+            return None;
+        };
+        if !self.is_static_integer_expression(delta) {
+            return None;
+        }
+        Some((base, delta))
+    }
+
+    pub(super) fn convert_integer_address_offset(
+        &self,
+        ctx: ExprContext,
+        op: c_ast::BinOp,
+        result: CQualTypeId,
+        lhs: CExprId,
+        rhs: CExprId,
+    ) -> TranslationResult<Option<WithStmts<Box<Expr>>>> {
+        let Some((base, delta)) = self.integer_address_offset_parts(op, result, lhs, rhs) else {
+            return Ok(None);
+        };
+        let base = self.convert_expr(ctx.used(), base, None)?;
+        let delta = self.convert_expr(ctx.used(), delta, None)?;
+        let ty = self.convert_type(result.ctype)?;
+        let method = if matches!(op, c_ast::BinOp::Subtract) {
+            "wrapping_sub"
+        } else {
+            "wrapping_add"
+        };
+        base.and_then(|base| {
+            Ok(delta.map(|delta| {
+                let base = cast_int(base, "usize", false);
+                let delta = cast_int(delta, "usize", false);
+                let address = mk().method_call_expr(base, method, vec![delta]);
+                mk().cast_expr(address, ty)
+            }))
+        }).map(Some)
+    }
+
     /// Pointer offset that casts its argument to isize
     pub fn convert_pointer_offset(
         &self,
@@ -385,19 +503,29 @@ impl<'c> Translation<'c> {
         neg: bool,
         mut deref: bool,
     ) -> WithStmts<Box<Expr>> {
-        let mut offset = cast_int(offset, "isize", false);
+        let wrapping = self.ast_context.wrapping_pointer_arithmetic;
+        let mut offset = cast_int(offset, "isize", wrapping);
 
         if let Some(mul) = self.compute_size_of_expr(pointee_cty) {
             let mul = cast_int(mul, "isize", false);
-            offset = mk().binary_expr(BinOp::Mul(Default::default()), offset, mul);
+            offset = if wrapping {
+                mk().method_call_expr(offset, "wrapping_mul", vec![mul])
+            } else {
+                mk().binary_expr(BinOp::Mul(Default::default()), offset, mul)
+            };
             deref = false;
         }
 
         if neg {
-            offset = mk().unary_expr(UnOp::Neg(Default::default()), offset);
+            offset = if wrapping {
+                mk().method_call_expr(offset, "wrapping_neg", vec![])
+            } else {
+                mk().unary_expr(UnOp::Neg(Default::default()), offset)
+            };
         }
 
-        let mut res = mk().method_call_expr(ptr, "offset", vec![offset]);
+        let method = if wrapping { "wrapping_offset" } else { "offset" };
+        let mut res = mk().method_call_expr(ptr, method, vec![offset]);
 
         if deref {
             res = mk().unary_expr(UnOp::Deref(Default::default()), res);

@@ -404,3 +404,11 @@ material are those of the author(s) and do not necessarily reflect the views
 of the United States Air Force or DARPA.
 
 Distribution Statement A, "Approved for Public Release, Distribution Unlimited."
+
+## Linux migration regression history
+
+This vendored fork tracks Linux-discovered compiler defects in the
+[defect ledger](docs/linux-c2rust-defect-history.md) and
+[chronological implementation index](docs/linux-c2rust-implementation-index.md).
+The Linux x86-64 compiler regressions run with
+`cargo test -p c2rust --test freestanding_x86_regressions`.

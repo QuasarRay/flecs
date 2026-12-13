@@ -32,7 +32,24 @@ pub fn get_untyped_ast(
     extra_args: &[&str],
     debug: bool,
 ) -> Result<clang_ast::AstContext, Error> {
-    let cbors = get_ast_cbors(file_path, cc_db, extra_args, debug);
+    get_untyped_ast_with_policy(file_path, cc_db, extra_args, debug, false)
+}
+
+/// Extract an AST, optionally rejecting partial output after a Clang failure.
+pub fn get_untyped_ast_with_policy(
+    file_path: &Path,
+    cc_db: &Path,
+    extra_args: &[&str],
+    debug: bool,
+    require_clang_success: bool,
+) -> Result<clang_ast::AstContext, Error> {
+    let (status, cbors) = get_ast_cbors(file_path, cc_db, extra_args, debug);
+    if require_clang_success && status != 0 {
+        return Err(Error::new(
+            ErrorKind::InvalidData,
+            format!("Clang frontend reported failure (status {status})"),
+        ));
+    }
     let buffer = cbors
         .values()
         .next()
@@ -53,7 +70,7 @@ fn get_ast_cbors(
     cc_db: &Path,
     extra_args: &[&str],
     debug: bool,
-) -> HashMap<String, Vec<u8>> {
+) -> (c_int, HashMap<String, Vec<u8>>) {
     let mut res = 0;
 
     let mut args_owned = vec![CString::new("ast_exporter").unwrap()];
@@ -69,7 +86,7 @@ fn get_ast_cbors(
 
     let hashmap;
     unsafe {
-        let ptr = ast_exporter(
+        let ptr = ast_exporter_with_status(
             args_ptrs.len() as c_int,
             args_ptrs.as_ptr(),
             debug.into(),
@@ -78,7 +95,7 @@ fn get_ast_cbors(
         hashmap = marshal_result(ptr);
         drop_export_result(ptr);
     }
-    hashmap
+    (res, hashmap)
 }
 
 #[allow(non_camel_case_types)]
@@ -89,8 +106,7 @@ mod ffi {
 }
 
 extern "C" {
-    // ExportResult *ast_exporter(int argc, char *argv[]);
-    fn ast_exporter(
+    fn ast_exporter_with_status(
         argc: c_int,
         argv: *const *const c_char,
         debug: c_int,

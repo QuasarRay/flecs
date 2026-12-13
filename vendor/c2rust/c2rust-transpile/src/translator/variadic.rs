@@ -4,7 +4,7 @@ use super::*;
 pub enum VaPart {
     Start(CDeclId),
     End(CDeclId),
-    Copy(CDeclId, CDeclId),
+    Copy(CDeclId),
 }
 
 macro_rules! match_or {
@@ -23,6 +23,25 @@ macro_rules! match_or {
 }
 
 impl<'c> Translation<'c> {
+    /// Modern Rust owns each va_list, whereas SysV's array parameter borrows
+    /// the original cursor through C array decay. Model that borrow explicitly.
+    pub fn modern_x86_va_list(&self) -> bool {
+        self.type_converter.borrow().modern_x86_va_list
+    }
+
+    pub fn convert_modern_va_list_place(
+        &self,
+        ctx: ExprContext,
+        expr: CExprId,
+    ) -> TranslationResult<WithStmts<Box<Expr>>> {
+        let CExprKind::ImplicitCast(_, operand, CastKind::ArrayToPointerDecay, _, _) =
+            self.ast_context[expr].kind
+        else {
+            return Err(TranslationError::generic("expected local va_list storage"));
+        };
+        self.convert_expr(ctx, operand, None)
+    }
+
     /// Returns true iff `va_start`, `va_end`, or `va_copy` may be called on `decl_id`.
     pub fn is_va_decl(&self, decl_id: CDeclId) -> bool {
         let fn_ctx = self.function_context.borrow();
@@ -101,6 +120,37 @@ impl<'c> Translation<'c> {
         None
     }
 
+    pub fn match_vacopy_destination(&self, dst: CExprId, src: CExprId) -> Option<CDeclId> {
+        if self.modern_x86_va_list()
+            && self.ast_context[src].kind.get_type()
+                .is_some_and(|ty| self.ast_context.is_va_list(ty))
+        {
+            // Moving a view through a C record does not make it an owned
+            // cursor. For this broader source form, require local destination storage.
+            if let CExprKind::ImplicitCast(_, operand, CastKind::ArrayToPointerDecay, _, _) =
+                self.ast_context[dst].kind
+            {
+                if let CExprKind::DeclRef(_, id, _) = self.ast_context[operand].kind {
+                    if matches!(self.ast_context[id].kind, CDeclKind::Variable {
+                        has_static_duration: false, has_thread_duration: false, ..
+                    }) {
+                        return Some(id);
+                    }
+                }
+            }
+        }
+        self.match_vacopy(dst, src).map(|(destination, _)| destination)
+    }
+
+    pub fn is_modern_va_list_array_pointer(&self, ty: CTypeId) -> bool {
+        self.modern_x86_va_list()
+            && self.ast_context.get_pointee_qual_type(ty).is_some_and(|pointee| {
+                self.ast_context.is_va_list(pointee.ctype)
+                    && matches!(self.ast_context.resolve_type(pointee.ctype).kind,
+                        CTypeKind::ConstantArray(_, 1))
+            })
+    }
+
     pub fn match_vapart(&self, expr: CExprId) -> Option<VaPart> {
         match_or! { [self.ast_context[expr].kind]
         CExprKind::Call(_, func, ref args) => (func, args) }
@@ -122,8 +172,7 @@ impl<'c> Translation<'c> {
                 if args.len() != 2 {
                     return None;
                 }
-                self.match_vacopy(args[0], args[1])
-                    .map(|(did, sid)| VaPart::Copy(did, sid))
+                self.match_vacopy_destination(args[0], args[1]).map(VaPart::Copy)
             }
 
             "__builtin_va_end" => {
@@ -144,7 +193,10 @@ impl<'c> Translation<'c> {
         val_id: CExprId,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         if self.tcfg.translate_valist {
-            let val = self.convert_expr(ctx.used(), val_id, None)?;
+            let mut val = self.convert_expr(ctx.used(), val_id, None)?;
+            if self.modern_x86_va_list() {
+                val = val.map(|val| mk().unary_expr(UnOp::Deref(Default::default()), val));
+            }
 
             // The current implementation of the C-variadics feature doesn't allow us to
             // return `Option<fn(...) -> _>` from `VaList::arg`, so we detect function pointers
@@ -200,7 +252,7 @@ impl<'c> Translation<'c> {
 
             val.and_then(|val| {
                 let path = mk().path_segment_with_args(
-                    mk().ident("arg"),
+                    mk().ident(if self.modern_x86_va_list() { "next_arg" } else { "arg" }),
                     mk().angle_bracketed_args(vec![arg_ty]),
                 );
                 let mut val = mk().method_call_expr(val, path, vec![]);
@@ -246,7 +298,7 @@ impl<'c> Translation<'c> {
                 if let Some(part) = self.match_vapart(e) {
                     let id = match part {
                         VaPart::Start(va_id) | VaPart::End(va_id) => va_id,
-                        VaPart::Copy(dst_va_id, _src_va_id) => dst_va_id,
+                        VaPart::Copy(dst_va_id) => dst_va_id,
                     };
                     va_list_decl_ids.insert(id);
                 }

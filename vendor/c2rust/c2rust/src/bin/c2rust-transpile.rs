@@ -151,6 +151,10 @@ struct Args {
     #[clap(long)]
     emit_no_std: bool,
 
+    /// Use the Rust 1.99+ VaList API for the x86-64 System V ABI
+    #[clap(long)]
+    modern_x86_va_list: bool,
+
     /// Disable running rustfmt after translation
     #[clap(long)]
     disable_rustfmt: bool,
@@ -296,6 +300,7 @@ fn main() {
         panic_on_translator_failure: args.invalid_code == InvalidCodes::Panic,
         replace_unsupported_decls: ReplaceMode::Extern,
         emit_no_std: args.emit_no_std,
+        modern_x86_va_list: args.modern_x86_va_list,
         enabled_warnings: args.warn.into_iter().collect(),
         log_level: args.log_level,
     };

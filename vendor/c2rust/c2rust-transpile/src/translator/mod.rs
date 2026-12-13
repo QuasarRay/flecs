@@ -43,6 +43,8 @@ use crate::{c_ast::*, TranslateMacros};
 use crate::{ExternCrate, TranspilerConfig};
 use c2rust_ast_exporter::clang_ast::LRValue;
 
+mod asm_immediates;
+use asm_immediates::SymbolicAsmPlan;
 mod assembly;
 mod atomics;
 mod builtins;
@@ -131,6 +133,7 @@ pub struct ExprContext {
 
     ternary_needs_parens: bool,
     expanding_macro: Option<CDeclId>,
+    static_relocation_zero: Option<CExprId>,
 }
 
 impl ExprContext {
@@ -218,6 +221,11 @@ pub struct FuncContext {
     va_list_decl_ids: Option<IndexSet<CDeclId>>,
     /// The name we give to the Rust variable holding all allocations made with `alloca`.
     alloca_allocations_name: Option<String>,
+    asm_const_parameters: IndexSet<CDeclId>,
+    enclosing_decl: Option<CDeclId>,
+    object_bound_parameters: HashMap<CDeclId, (u8, Ident)>,
+    value_integer_parameters: IndexSet<CDeclId>,
+    symbolic_asm: Option<(Ident, Rc<SymbolicAsmPlan>)>,
 }
 
 impl FuncContext {
@@ -263,6 +271,8 @@ pub struct Translation<'c> {
     renamer: RefCell<Renamer<CDeclId>>,
     zero_inits: RefCell<ZeroInits>,
     function_context: RefCell<FuncContext>,
+    asm_const_parameter_cache: RefCell<HashMap<CDeclId, Vec<(usize, CDeclId)>>>,
+    symbolic_asm_cache: RefCell<HashMap<CDeclId, Option<Rc<SymbolicAsmPlan>>>>,
     potential_flexible_array_members: RefCell<IndexSet<CDeclId>>,
     macro_expansions: RefCell<IndexMap<CDeclId, Option<MacroExpansion>>>,
     /// Sets of imports deferred while translating nested expressions for caching. Imports are
@@ -557,6 +567,7 @@ pub fn translate(
         needs_address: false,
         ternary_needs_parens: false,
         expanding_macro: None,
+        static_relocation_zero: None,
     };
 
     {
@@ -662,7 +673,9 @@ pub fn translate(
                 || prenamed_decls.values().any(|id| *id == *decl_id)
         }
 
-        // Populate renamer with top-level names
+        // Name types before values: an aligned wrapper's tuple constructor
+        // occupies Rust's value namespace too, unlike the original C tag.
+        let mut value_names = Vec::new();
         for (&decl_id, decl) in t.ast_context.iter_decls() {
             use CDeclKind::*;
             let decl_name = match decl.kind {
@@ -691,9 +704,21 @@ pub fn translate(
                         .borrow_mut()
                         .declare_decl_name(decl_id, name);
                 }
-                Name::Var(name) => {
-                    t.renamer.borrow_mut().insert(decl_id, name);
+                Name::Var(name) => value_names.push((decl_id, name)),
+            }
+        }
+        {
+            let mut renamer = t.renamer.borrow_mut();
+            let types = t.type_converter.borrow();
+            for (&decl_id, _) in t.ast_context.iter_decls() {
+                if t.ast_context.has_inner_struct_decl(decl_id) {
+                    if let Some(name) = types.resolve_decl_name(decl_id) {
+                        renamer.reserve_root(name);
+                    }
                 }
+            }
+            for (decl_id, name) in value_names {
+                renamer.insert(decl_id, name);
             }
         }
 
@@ -776,7 +801,7 @@ pub fn translate(
                 use CDeclKind::*;
                 let needs_export = match t.ast_context[top_id].kind {
                     Function { is_implicit, .. } => !is_implicit,
-                    Variable { .. } => true,
+                    Variable { .. } | FileScopeAsm { .. } => true,
                     MacroObject { .. } => true, // Depends on `tcfg.translate_const_macros`, but handled in `fn convert_const_macro_expansion`.
                     MacroFunction { .. } => true, // Depends on `tcfg.translate_fn_macros`, but handled in `fn convert_fn_macro_invocation`.
                     _ => false,
@@ -1384,6 +1409,13 @@ struct ConvertedVariable {
     pub init: TranslationResult<WithStmts<Box<Expr>>>,
 }
 
+struct StaticIntegerRelocation {
+    cast: CExprId,
+    address: CExprId,
+    fields: Vec<String>,
+    bytes: u64,
+}
+
 struct ConvertedFunctionParam {
     pub ty: Box<Type>,
     pub mutbl: Mutability,
@@ -1399,7 +1431,9 @@ impl<'c> Translation<'c> {
         let mut type_converter = TypeConverter::new();
 
         if tcfg.translate_valist {
-            type_converter.translate_valist = true
+            type_converter.translate_valist = true;
+            type_converter.modern_x86_va_list = tcfg.modern_x86_va_list
+                && ast_context.va_list_kind == BuiltinVaListKind::X86_64ABIBuiltinVaList;
         }
 
         let main_file = ast_context.find_file_id(main_file).unwrap_or(0);
@@ -1419,12 +1453,14 @@ impl<'c> Translation<'c> {
                 // Keywords reserved for future use
                 "abstract", "alignof", "become", "box", "do", "final", "macro", "offsetof",
                 "override", "priv", "proc", "pure", "sizeof", "typeof", "unsized", "virtual",
-                "async", "try", "yield", "await", "_", // Prevent use for other reasons
-                "main",  // prelude names
+                "async", "try", "yield", "await", "_",    // Prevent use for other reasons
+                "main", // prelude names
                 "drop", "Some", "None", "Ok", "Err",
             ])),
             zero_inits: RefCell::new(IndexMap::new()),
             function_context: RefCell::new(FuncContext::new()),
+            asm_const_parameter_cache: RefCell::default(),
+            symbolic_asm_cache: RefCell::default(),
             potential_flexible_array_members: RefCell::new(IndexSet::new()),
             macro_expansions: RefCell::new(IndexMap::new()),
             deferred_imports: RefCell::new(Vec::new()),
@@ -1522,6 +1558,127 @@ impl<'c> Translation<'c> {
         }
     }
 
+    /// Recognize a static void pointer initialized from a symbol address
+    /// through uintptr_t. On the supported x86-64 and AArch64 Linux ABIs
+    /// that round trip preserves the address, so Rust can emit the relocation
+    /// without const-evaluating an integer.
+    fn static_symbol_address_roundtrip(
+        &self,
+        initializer: Option<CExprId>,
+        typ: CQualTypeId,
+    ) -> Option<CExprId> {
+        let target = &self.ast_context.target;
+        let has_pointer_sized_symbols =
+            target.starts_with("x86_64-") || (target.starts_with("aarch64-") && target.contains("-linux"));
+        if !has_pointer_sized_symbols {
+            return None;
+        }
+        let CTypeKind::Pointer(pointee) = self.ast_context.resolve_type(typ.ctype).kind else {
+            return None;
+        };
+        if !matches!(
+            self.ast_context.resolve_type(pointee.ctype).kind,
+            CTypeKind::Void
+        ) {
+            return None;
+        }
+
+        let unparen = |expr| &self.ast_context[self.ast_context.resolve_parens(expr)].kind;
+        let CExprKind::ExplicitCast(_, integer, CastKind::IntegralToPointer, _, _) =
+            *unparen(initializer?)
+        else {
+            return None;
+        };
+        let CExprKind::ExplicitCast(integer_ty, pointer, CastKind::PointerToIntegral, _, _) =
+            *unparen(integer)
+        else {
+            return None;
+        };
+        if !matches!(
+            self.ast_context.resolve_type(integer_ty.ctype).kind,
+            CTypeKind::UIntPtr
+        ) {
+            return None;
+        }
+        let CExprKind::Unary(_, c_ast::UnOp::AddressOf, symbol, _) = *unparen(pointer) else {
+            return None;
+        };
+        let CExprKind::DeclRef(_, decl_id, _) = *unparen(symbol) else {
+            return None;
+        };
+        let decl = &self.ast_context[decl_id].kind;
+        match decl {
+            // C's address-of on a function is just its function pointer.
+            CDeclKind::Function { .. } => Some(symbol),
+            // Preserve a direct relocation against ordinary static storage.
+            CDeclKind::Variable {
+                has_static_duration: true,
+                has_thread_duration: false,
+                ..
+            } if self.tcfg.emit_no_std && decl.global_register_name().is_none() => Some(pointer),
+            _ => None,
+        }
+    }
+
+    /// Discover a direct symbol address stored in an unsigned pointer-width
+    /// integer field. Follow only ordinary struct initializers, never
+    /// pointer arithmetic, loads, unions, packed fields or narrow casts.
+    fn static_integer_relocation(
+        &self,
+        id: CExprId,
+        expected: CQualTypeId,
+    ) -> Option<StaticIntegerRelocation> {
+        use c_ast::{CastKind, UnOp};
+        let id = self.ast_context.resolve_parens(id);
+        let expr = &self.ast_context[id].kind;
+        let ty = &self.ast_context.resolve_type(expected.ctype).kind;
+        if let CExprKind::ExplicitCast(out, address, CastKind::PointerToIntegral, _, _) = *expr {
+            if !matches!(ty, CTypeKind::ULong | CTypeKind::UIntPtr)
+                || !matches!(self.ast_context.resolve_type(out.ctype).kind,
+                    CTypeKind::ULong | CTypeKind::UIntPtr)
+            {
+                return None;
+            }
+            let CExprKind::Unary(_, UnOp::AddressOf, symbol, _) = self.ast_context[address].kind else {
+                return None;
+            };
+            let CExprKind::DeclRef(_, decl, _) = self.ast_context[symbol].kind else {
+                return None;
+            };
+            let decl = &self.ast_context[decl].kind;
+            return (matches!(decl, CDeclKind::Variable {
+                has_static_duration: true, has_thread_duration: false, ..
+            }) && decl.global_register_name().is_none()).then(|| StaticIntegerRelocation {
+                cast: id, address, fields: Vec::new(), bytes: 0,
+            });
+        }
+        let CTypeKind::Struct(record) = *ty else { return None };
+        if self.ast_context.is_packed_struct_decl(record)
+            || self.ast_context.has_inner_struct_decl(record)
+        {
+            return None;
+        }
+        if let CExprKind::CompoundLiteral(_, init) = *expr {
+            return self.static_integer_relocation(init, expected);
+        }
+        let CExprKind::InitList(_, inits, _, _) = expr else { return None };
+        let CDeclKind::Struct { fields: Some(fields), .. } = &self.ast_context[record].kind else {
+            return None;
+        };
+        let fields = fields.iter().filter(|&&id| matches!(self.ast_context[id].kind,
+            CDeclKind::Field {bitfield_width, ..} if bitfield_width != Some(0)));
+        fields.zip(inits).find_map(|(&field, &init)| {
+            let CDeclKind::Field {typ, bitfield_width: None, platform_bit_offset, ..} =
+                self.ast_context[field].kind else { return None };
+            if platform_bit_offset % 8 != 0 { return None; }
+            let mut slot = self.static_integer_relocation(init, typ)?;
+            let name = self.type_converter.borrow().resolve_field_name(None, field)?;
+            slot.fields.insert(0, name);
+            slot.bytes = slot.bytes.checked_add(platform_bit_offset / 8)?;
+            Some(slot)
+        })
+    }
+
     fn static_initializer_is_unsafe(&self, expr_id: Option<CExprId>, qty: CQualTypeId) -> bool {
         // SIMD types are always unsafe in statics
         match self.ast_context.resolve_type(qty.ctype).kind {
@@ -1570,12 +1727,165 @@ impl<'c> Translation<'c> {
         false
     }
 
+    // Integer-only constant expressions can use ordinary Rust const `if`
+    // instead of requiring a runtime initializer for a C ternary. Keep a
+    // conservative whitelist: folding pointers or calling functions at
+    // startup must not change accidentally.
+    fn is_static_integer_expression(&self, id: CExprId) -> bool {
+        self.is_static_integer_expression_with_layout(id, false)
+    }
+
+    fn is_static_integer_expression_with_layout(&self, id: CExprId, with_layout: bool) -> bool {
+        use c_ast::{BinOp as CBinOp, UnOp as CUnOp, UnTypeOp};
+
+        let expr = &self.ast_context[id].kind;
+        let Some(typ) = expr.get_qual_type() else {
+            return false;
+        };
+        let typ = &self.ast_context.resolve_type(typ.ctype).kind;
+        if !typ.is_integral_type() && !typ.is_enum() {
+            return false;
+        }
+
+        let valid = |child| self.is_static_integer_expression_with_layout(child, with_layout);
+        match *expr {
+            CExprKind::Literal(_, CLiteral::Integer(..) | CLiteral::Character(_))
+            | CExprKind::ConstantExpr(_, _, Some(_)) => true,
+            CExprKind::UnaryType(_, UnTypeOp::SizeOf, None, operand) if with_layout => self
+                .ast_context
+                .resolve_type(operand.ctype)
+                .kind
+                .is_integral_type(),
+            CExprKind::DeclRef(_, decl, _) => {
+                matches!(self.ast_context[decl].kind, CDeclKind::EnumConstant { .. })
+            }
+            CExprKind::ImplicitCast(_, child, _, _, _)
+            | CExprKind::ExplicitCast(_, child, _, _, _)
+            | CExprKind::Paren(_, child)
+            | CExprKind::Unary(
+                _,
+                CUnOp::Plus | CUnOp::Negate | CUnOp::Complement | CUnOp::Not | CUnOp::Extension,
+                child,
+                _,
+            ) => valid(child),
+            CExprKind::Binary(
+                _,
+                CBinOp::Add
+                | CBinOp::Subtract
+                | CBinOp::Less
+                | CBinOp::Greater
+                | CBinOp::LessEqual
+                | CBinOp::GreaterEqual
+                | CBinOp::EqualEqual
+                | CBinOp::NotEqual
+                | CBinOp::BitAnd
+                | CBinOp::BitOr
+                | CBinOp::BitXor
+                | CBinOp::And
+                | CBinOp::Or,
+                lhs,
+                rhs,
+                _,
+                _,
+            ) => valid(lhs) && valid(rhs),
+            CExprKind::Binary(
+                _,
+                CBinOp::Multiply | CBinOp::Divide | CBinOp::Modulus
+                | CBinOp::ShiftLeft | CBinOp::ShiftRight,
+                lhs,
+                rhs,
+                _,
+                _,
+            ) if with_layout => valid(lhs) && valid(rhs),
+            CExprKind::Conditional(_, test, lhs, rhs) => valid(test) && valid(lhs) && valid(rhs),
+            _ => false,
+        }
+    }
+
+    fn is_known_static_null(&self, id: CExprId) -> bool {
+        use c_ast::CastKind;
+        if self.is_known_integer_zero(id) {
+            return true;
+        }
+        let null_cast = |kind| matches!(kind,
+            CastKind::NullToPointer | CastKind::NoOp | CastKind::ConstCast | CastKind::BitCast);
+        match self.ast_context[id].kind {
+            CExprKind::ImplicitCast(_, operand, kind, _, _)
+            | CExprKind::ExplicitCast(_, operand, kind, _, _) if null_cast(kind) => {
+                self.is_known_static_null(operand)
+            }
+            _ => false,
+        }
+    }
+
+    /// Restrict pointer-valued static choices to nulls and addresses of
+    /// ordinary static symbols. A pointer read from another object is not
+    /// equivalent to a linker relocation for that object's address.
+    fn is_static_pointer_choice_arm(&self, id: CExprId) -> bool {
+        use c_ast::{CastKind, UnOp};
+        let expr = &self.ast_context[id].kind;
+        if !expr.get_qual_type().is_some_and(|ty| self.ast_context.resolve_type(ty.ctype).kind.is_pointer()) {
+            return false;
+        }
+        match *expr {
+            CExprKind::Unary(_, UnOp::AddressOf, operand, _) => {
+                let CExprKind::DeclRef(_, decl, _) = self.ast_context[operand].kind else {
+                    return false;
+                };
+                let decl = &self.ast_context[decl].kind;
+                matches!(decl, CDeclKind::Variable {
+                    has_static_duration: true, has_thread_duration: false, ..
+                }) && decl.global_register_name().is_none()
+            }
+            CExprKind::ImplicitCast(_, expr, CastKind::NullToPointer, _, _)
+            | CExprKind::ExplicitCast(_, expr, CastKind::NullToPointer, _, _) => {
+                // Clang can represent a macro spelled ((void *)0) as a
+                // typed null cast wrapped in another null conversion.
+                self.is_known_static_null(expr)
+            }
+            CExprKind::ImplicitCast(_, expr, CastKind::NoOp | CastKind::ConstCast | CastKind::BitCast, _, _)
+            | CExprKind::ExplicitCast(_, expr, CastKind::NoOp | CastKind::ConstCast | CastKind::BitCast, _, _) => {
+                self.is_static_pointer_choice_arm(expr)
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn static_zero_bitfield_initializers(&self) -> bool {
+        self.tcfg.emit_no_std
+            && self.ast_context.target.starts_with("x86_64-")
+            && self.ast_context.target.contains("-linux")
+    }
+
+    pub(super) fn is_known_integer_zero(&self, id: CExprId) -> bool {
+        use c_ast::{CastKind, ConstIntExpr};
+        match self.ast_context[id].kind {
+            CExprKind::ImplicitValueInit(_)
+            | CExprKind::Literal(_, CLiteral::Integer(0, _))
+            | CExprKind::ConstantExpr(_, _, Some(ConstIntExpr::U(0) | ConstIntExpr::I(0))) => true,
+            CExprKind::ImplicitCast(_, operand, CastKind::NoOp | CastKind::IntegralCast, _, _)
+            | CExprKind::ExplicitCast(_, operand, CastKind::NoOp | CastKind::IntegralCast, _, _) => {
+                self.is_known_integer_zero(operand)
+            }
+            _ => false,
+        }
+    }
+
     /// The purpose of this function is to decide on whether or not a static initializer's
     /// translation is able to be compiled as a valid rust static initializer
     fn static_initializer_is_uncompilable(
         &self,
         expr_id: Option<CExprId>,
         qtype: CQualTypeId,
+    ) -> bool {
+        self.static_initializer_is_uncompilable_except(expr_id, qtype, None)
+    }
+
+    fn static_initializer_is_uncompilable_except(
+        &self,
+        expr_id: Option<CExprId>,
+        qtype: CQualTypeId,
+        relocation: Option<CExprId>,
     ) -> bool {
         use crate::c_ast::BinOp::{Add, Divide, Modulus, Multiply, Subtract};
         use crate::c_ast::CastKind::{IntegralToPointer, PointerToIntegral};
@@ -1592,22 +1902,42 @@ impl<'c> Translation<'c> {
             return true;
         }
 
+        // The AST's indexing operator follows parentheses, but the
+        // depth-first iterator also yields the inner expression's own ID.
+        // Track the canonical node for address-of exemptions.
+        let unparenthesized = |expr| self.ast_context.unparenthesized_expr_id(expr);
         let iter = DFExpr::new(&self.ast_context, expr_id.into());
+        let mut static_addresses = IndexSet::new();
 
         for i in iter {
             let expr_id = match i {
-                SomeId::Expr(expr_id) => expr_id,
+                SomeId::Expr(expr_id) => unparenthesized(expr_id),
                 _ => unreachable!("Found static initializer type other than expr"),
             };
+            if Some(expr_id) == relocation {
+                // Validated separately as a direct, pointer-width ELF relocation.
+                continue;
+            }
 
             use CExprKind::*;
             match self.ast_context[expr_id].kind {
-                // Technically we're being conservative here, but it's only the most
-                // contrived array indexing initializers that would be accepted
-                ArraySubscript(..) => return true,
-                Member(..) => return true,
+                // Do not turn a static data read into a relocation. Only
+                // known address-of expressions enter static_addresses.
+                ArraySubscript(..) | Member(..) if !static_addresses.contains(&expr_id) =>
+                    return true,
 
-                Conditional(..) => return true,
+                Conditional(ty, condition, yes, no) => {
+                    let static_pointer_choice = self.tcfg.emit_no_std
+                        && self.ast_context.resolve_type(ty.ctype).kind.is_pointer()
+                        && self.is_static_integer_expression(condition)
+                        && self.is_static_pointer_choice_arm(yes)
+                        && self.is_static_pointer_choice_arm(no);
+                    if !static_pointer_choice
+                        && (!self.tcfg.emit_no_std || !self.is_static_integer_expression(expr_id))
+                    {
+                        return true;
+                    }
+                }
                 Unary(typ, Negate, _, _) => {
                     if self
                         .ast_context
@@ -1625,41 +1955,82 @@ impl<'c> Translation<'c> {
                 ImplicitCast(_, _, PointerToIntegral, _, _)
                 | ExplicitCast(_, _, PointerToIntegral, _, _) => return true,
 
-                Binary(typ, op, _, _, _, _) => {
+                Binary(typ, op, lhs, rhs, _, _) => {
                     let problematic_op = matches!(op, Add | Subtract | Multiply | Divide | Modulus);
 
                     if problematic_op {
                         let k = &self.ast_context.resolve_type(typ.ctype).kind;
-                        if k.is_unsigned_integral_type() || k.is_pointer() {
+                        // Reuse the lowering's proof: only an explicit
+                        // integer-origin void pointer with a constant byte offset
+                        // is representable without allocating or dereferencing.
+                        if (k.is_pointer()
+                            && self.integer_address_offset_parts(op, typ, lhs, rhs).is_none())
+                            || (k.is_unsigned_integral_type()
+                                && !(self.tcfg.emit_no_std
+                                    && matches!(op, Add | Subtract | Multiply | Divide | Modulus)
+                                    && self.is_static_integer_expression_with_layout(expr_id, true)))
+                        {
                             return true;
                         }
                     }
                 }
                 Unary(_, AddressOf, expr_id, _) => {
-                    if let Member(_, expr_id, _, _, _) = self.ast_context[expr_id].kind {
-                        if let DeclRef(..) = self.ast_context[expr_id].kind {
-                            return true;
+                    let expr_id = unparenthesized(expr_id);
+                    if let ArraySubscript(_, lhs, rhs, _) = self.ast_context[expr_id].kind {
+                        if self.is_static_array_element_address(lhs, rhs) {
+                            static_addresses.insert(expr_id);
+                        }
+                    }
+                    if self.tcfg.emit_no_std && self.ast_context.target.starts_with("x86_64-")
+                        && self.ast_context.target.contains("-linux")
+                    {
+                        // A direct field chain is one relocation to the static
+                        // object's address plus the fields' layout offset. Do
+                        // not whitelist a pointer dereference or a data read.
+                        let mut base = expr_id;
+                        let mut members = Vec::new();
+                        while let Member(_, parent, field, c_ast::MemberKind::Dot, _) =
+                            self.ast_context[base].kind
+                        {
+                            if !matches!(self.ast_context[field].kind, CDeclKind::Field {
+                                bitfield_width: None, ..
+                            }) {
+                                break;
+                            }
+                            members.push(base);
+                            base = unparenthesized(parent);
+                        }
+                        if let DeclRef(_, decl, _) = self.ast_context[base].kind {
+                            if matches!(self.ast_context[decl].kind, CDeclKind::Variable {
+                                has_static_duration: true, has_thread_duration: false, ..
+                            }) {
+                                static_addresses.extend(members);
+                            }
                         }
                     }
                 }
-                InitList(qtype, _, _, _) => {
+                InitList(qtype, ref inits, _, _) => {
                     let ty = &self.ast_context.resolve_type(qtype.ctype).kind;
 
                     if let &CTypeKind::Struct(decl_id) = ty {
                         let decl = &self.ast_context[decl_id].kind;
-
-                        if let CDeclKind::Struct {
-                            fields: Some(fields),
-                            ..
-                        } = decl
-                        {
+                        if let CDeclKind::Struct { fields: Some(fields), .. } = decl {
+                            let mut values = inits.iter();
                             for field_id in fields {
-                                let field_decl = &self.ast_context[*field_id].kind;
-
-                                if let CDeclKind::Field {
-                                    bitfield_width: Some(_),
-                                    ..
-                                } = field_decl
+                                let CDeclKind::Field { bitfield_width, .. } =
+                                    self.ast_context[*field_id].kind
+                                else {
+                                    continue;
+                                };
+                                // Match convert_struct_literal's mapping; zero-width
+                                // markers consume no semantic initializer.
+                                if bitfield_width == Some(0) {
+                                    continue;
+                                }
+                                let value = values.next().copied();
+                                if bitfield_width.is_some()
+                                    && (!self.static_zero_bitfield_initializers()
+                                        || value.is_some_and(|id| !self.is_known_integer_zero(id)))
                                 {
                                     return true;
                                 }
@@ -1692,7 +2063,13 @@ impl<'c> Translation<'c> {
         typ: CQualTypeId,
         init: &mut Box<Expr>,
     ) -> TranslationResult<()> {
-        let mut default_init = self.implicit_default_expr(typ.ctype, true)?.to_expr();
+        // The placeholder is itself a Rust static initializer, not part of
+        // the unsafe constructor body. Preserve any unsafe evaluation needed
+        // to build its zero storage (for example an omitted union field).
+        let mut default_init = self
+            .implicit_default_expr(typ.ctype, true)?
+            .to_unsafe_pure_expr()
+            .ok_or_else(|| format_err!("expected side-effect-free zero storage for a static"))?;
 
         std::mem::swap(init, &mut default_init);
 
@@ -1755,6 +2132,19 @@ impl<'c> Translation<'c> {
         let static_item = static_attributes.static_item("INIT_ARRAY", static_ty, static_val);
 
         (fn_item, static_item)
+    }
+
+    fn is_x86_64_linux_stack_register(&self, decl: &CDeclKind) -> bool {
+        let CDeclKind::Variable { typ, .. } = decl else {
+            return false;
+        };
+        decl.global_register_name() == Some("rsp")
+            && self.ast_context.target.starts_with("x86_64-")
+            && self.ast_context.target.contains("-linux")
+            && matches!(
+                self.ast_context.resolve_type(typ.ctype).kind,
+                CTypeKind::ULong | CTypeKind::UIntPtr
+            )
     }
 
     fn convert_decl(&self, ctx: ExprContext, decl_id: CDeclId) -> TranslationResult<ConvertedDecl> {
@@ -1960,6 +2350,7 @@ impl<'c> Translation<'c> {
                 let converted_function = self.convert_function(
                     ctx,
                     span,
+                    decl_id,
                     is_global,
                     is_inline,
                     is_main,
@@ -1977,6 +2368,7 @@ impl<'c> Translation<'c> {
                     ReplaceMode::Extern if body.is_none() => self.convert_function(
                         ctx,
                         span,
+                        decl_id,
                         is_global,
                         false,
                         is_main,
@@ -2079,6 +2471,18 @@ impl<'c> Translation<'c> {
                 ))
             }
 
+            Variable { ref ident, .. } if decl.kind.global_register_name().is_some() => {
+                if self.is_x86_64_linux_stack_register(&decl.kind) {
+                    Ok(ConvertedDecl::NoItem)
+                } else {
+                    Err(format_translation_err!(
+                        self.ast_context.display_loc(&decl.loc),
+                        "referenced global register variable '{}' is unsupported",
+                        ident
+                    ))
+                }
+            }
+
             // Static-storage or thread-local variable with initializer (definition here)
             Variable {
                 has_static_duration,
@@ -2102,7 +2506,105 @@ impl<'c> Translation<'c> {
 
                 // Collect problematic static initializers and offload them to sections for the linker
                 // to initialize for us
-                let (ty, init) = if self.static_initializer_is_uncompilable(initializer, typ) {
+                let mut extra_items = Vec::new();
+                let mut initialized_at_runtime = false;
+                let address_relocation = if self.static_zero_bitfield_initializers()
+                    && is_externally_visible && !has_thread_duration
+                    && !typ.qualifiers.is_const && !typ.qualifiers.is_volatile
+                    && !attrs.contains(&c_ast::Attribute::Weak)
+                {
+                    initializer.and_then(|id| self.static_integer_relocation(id, typ))
+                        .filter(|slot| !slot.fields.is_empty() &&
+                            !self.static_initializer_is_uncompilable_except(initializer, typ, Some(slot.cast)))
+                } else {
+                    None
+                };
+                let (ty, init) = if let Some(flex) = self.initialized_flexible_tail(decl_id) {
+                    let prefix_type = self.convert_type(typ.ctype)?;
+                    let tail_type = self.convert_type(flex.tail_type)?;
+                    let prefix = self
+                        .convert_struct_literal(ctx.static_(), flex.record, flex.prefix_inits)?
+                        .to_unsafe_pure_expr()
+                        .ok_or_else(|| format_err!("expected a pure flexible array prefix"))?;
+                    let tail = self
+                        .convert_expr(ctx.static_().used(), flex.tail_init, None)?
+                        .to_unsafe_pure_expr()
+                        .ok_or_else(|| format_err!("expected a pure flexible array tail"))?;
+
+                    let storage = mk().ident(self.renamer.borrow_mut().fresh());
+                    let field_name = self
+                        .type_converter
+                        .borrow()
+                        .resolve_field_name(Some(flex.record), flex.tail_field)
+                        .ok_or_else(|| format_err!("missing flexible array field name"))?;
+                    let field = mk().ident(field_name);
+                    let offset = flex.byte_offset as usize;
+                    let alignment = flex.alignment as usize;
+                    extra_items.push(Box::new(syn::parse_quote_spanned! {span=>
+                        #[repr(C)]
+                        pub struct #storage {
+                            pub prefix: #prefix_type,
+                            tail: #tail_type,
+                        }
+                    }));
+                    extra_items.push(Box::new(syn::parse_quote_spanned! {span=>
+                        const _: () = {
+                            assert!(::core::mem::size_of::<#prefix_type>() == #offset);
+                            assert!(::core::mem::offset_of!(#prefix_type, #field) == #offset);
+                            assert!(::core::mem::offset_of!(#storage, tail) == #offset);
+                            assert!(::core::mem::align_of::<#storage>() == #alignment);
+                        };
+                    }));
+                    (
+                        Box::new(syn::parse_quote!(#storage)),
+                        Box::new(syn::parse_quote!(#storage { prefix: #prefix, tail: #tail })),
+                    )
+                } else if let Some(symbol_address) =
+                    self.static_symbol_address_roundtrip(initializer, typ)
+                {
+                    let ty = self.convert_type(typ.ctype)?;
+                    let address = self
+                        .convert_expr(ctx.static_().used(), symbol_address, None)?
+                        .to_unsafe_pure_expr()
+                        .ok_or_else(|| format_err!("expected a pure symbol address"))?;
+                    (ty.clone(), mk().cast_expr(address, ty))
+                } else if let Some(slot) = &address_relocation {
+                    let ctx = ExprContext { static_relocation_zero: Some(slot.cast), ..ctx.static_() };
+                    let ConvertedVariable { ty, init, .. } = self.convert_variable(ctx, initializer, typ)?;
+                    let mut converted = init?;
+                    if self.static_initializer_is_unsafe(initializer, typ) {
+                        converted.set_unsafe();
+                    }
+                    let initial = converted.to_unsafe_pure_expr()
+                        .ok_or_else(|| format_err!("expected a pure relocation initializer"))?;
+                    let target = self.convert_expr(ctx.used(), slot.address, None)?
+                        .to_unsafe_pure_expr()
+                        .ok_or_else(|| format_err!("expected a pure relocation target"))?;
+                    let names: Vec<_> = slot.fields.iter().map(|name| mk().ident(name)).collect();
+                    let bytes = slot.bytes as usize;
+                    let tmp = mk().ident(self.renamer.borrow_mut().fresh());
+                    let dst = mk().ident(self.renamer.borrow_mut().fresh());
+                    // Keep the address pointer-typed throughout Rust const evaluation.
+                    // Linux's linker supplies the integer bits when it resolves the slot.
+                    // The translated C references still use the original integer field type.
+                    let init = Box::new(syn::parse_quote_spanned! {span=> {
+                        assert!(::core::mem::offset_of!(#ty, #(#names).*) == #bytes);
+                        assert!(::core::mem::size_of::<::core::ffi::c_ulong>()
+                            == ::core::mem::size_of::<*const ()>());
+                        assert!(::core::mem::align_of::<#ty>() >= ::core::mem::align_of::<*const ()>());
+                        assert!(#bytes % ::core::mem::align_of::<*const ()>() == 0);
+                        let mut #tmp = ::core::mem::MaybeUninit::new(#initial);
+                        let #dst = #tmp.as_mut_ptr();
+                        unsafe {
+                            (&raw mut (*#dst).#(#names).*)
+                                .cast::<*const ()>()
+                                .write(#target as *const ());
+                        }
+                        #tmp
+                    }});
+                    (ty, init)
+                } else if self.static_initializer_is_uncompilable(initializer, typ) {
+                    initialized_at_runtime = true;
                     // Note: We don't pass has_static_duration through here. Extracted initializers
                     // are run outside of the static initializer.
                     let ConvertedVariable { ty, mutbl: _, init } =
@@ -2146,17 +2648,55 @@ impl<'c> Translation<'c> {
                     (ty, init)
                 };
 
+                // For freestanding C's read-only integer tables, preserve read-only storage.
+                // Integer arrays are Sync and require no runtime writes. Keep the existing mutable
+                // representation for raw-pointer types, TLS, explicit sections and deferred
+                // initialization; those need separate layout and initialization guarantees.
+                let read_only_table = self.tcfg.emit_no_std
+                    && typ.qualifiers.is_const
+                    && !typ.qualifiers.is_volatile
+                    && !has_thread_duration
+                    && !initialized_at_runtime
+                    && !attrs
+                        .iter()
+                        .any(|attr| matches!(attr, c_ast::Attribute::Section(_)))
+                    && matches!(
+                        self.ast_context.resolve_type(typ.ctype).kind,
+                        CTypeKind::ConstantArray(element, _)
+                            if self.ast_context.resolve_type(element).kind.is_integral_type()
+                    );
+                let weak_data = self.tcfg.emit_no_std
+                    && is_externally_visible
+                    && !has_thread_duration
+                    && self.ast_context.target.starts_with("x86_64-")
+                    && self.ast_context.target.contains("-linux")
+                    && attrs.contains(&c_ast::Attribute::Weak);
+                // Rust's immutable static binding can fold reads to its initializer.
+                // C code can observe a different initializer through a strong ELF
+                // override. Keep the read-only weak definition, but make C uses
+                // go through a foreign (link-time-resolved) binding to that name.
+                let storage_name = if (read_only_table && weak_data) || address_relocation.is_some() {
+                    let foreign = mk_linkage(true, new_name, ident)
+                        .span(span)
+                        .pub_()
+                        .set_mutbl(if read_only_table { Mutability::Immutable } else { Mutability::Mutable })
+                        .static_foreign_item(new_name, ty.clone());
+                    self.insert_foreign_item(*foreign, decl);
+                    self.renamer.borrow_mut().fresh()
+                } else {
+                    new_name.clone()
+                };
                 let static_def = if is_externally_visible {
-                    mk_linkage(false, new_name, ident).pub_().extern_("C")
+                    mk_linkage(false, &storage_name, ident).pub_().extern_("C")
                 } else if self.cur_file.get().is_some() {
                     mk().pub_()
                 } else {
                     mk()
                 };
-
-                // Force mutability due to the potential for raw pointers occurring in the type
-                // and because we may be assigning to these variables in the external initializer
-                let mut static_def = static_def.span(span).mutbl();
+                let mut static_def = static_def.span(span);
+                if !read_only_table {
+                    static_def = static_def.mutbl();
+                }
                 if has_thread_duration {
                     static_def = static_def.single_attr("thread_local");
                 }
@@ -2165,6 +2705,10 @@ impl<'c> Translation<'c> {
                 for attr in attrs {
                     static_def = match attr {
                         c_ast::Attribute::Used => static_def.single_attr("used"),
+                        c_ast::Attribute::Weak if weak_data => {
+                            self.use_feature("linkage");
+                            static_def.str_attr("linkage", "weak")
+                        }
                         c_ast::Attribute::Section(name) => {
                             static_def.str_attr("link_section", name)
                         }
@@ -2172,9 +2716,18 @@ impl<'c> Translation<'c> {
                     }
                 }
 
-                Ok(ConvertedDecl::Item(
-                    static_def.static_item(new_name, ty, init),
-                ))
+                let ty = if address_relocation.is_some() {
+                    Box::new(syn::parse_quote!(::core::mem::MaybeUninit<#ty>))
+                } else {
+                    ty
+                };
+                let item = static_def.static_item(&storage_name, ty, init);
+                if extra_items.is_empty() {
+                    Ok(ConvertedDecl::Item(item))
+                } else {
+                    extra_items.push(item);
+                    Ok(ConvertedDecl::Items(extra_items))
+                }
             }
 
             Variable { .. } => Err(TranslationError::generic(
@@ -2231,11 +2784,116 @@ impl<'c> Translation<'c> {
             // their canonical declaration.
             NonCanonicalDecl { .. } => Ok(ConvertedDecl::NoItem),
 
+            FileScopeAsm {
+                ref assembly,
+                att_syntax,
+            } => {
+                if !self.tcfg.translate_asm {
+                    return Err(TranslationError::generic(
+                        "file-scope assembly translation is disabled",
+                    ));
+                }
+                let assembly = std::str::from_utf8(assembly).map_err(|_| {
+                    TranslationError::generic("file-scope assembly is not valid UTF-8")
+                })?;
+                if self.tcfg.emit_no_std && !self.tcfg.reorganize_definitions {
+                    let (rewritten, symbols) = self.file_asm_symbol_operands(assembly);
+                    if !symbols.is_empty() {
+                        let literal = syn::LitStr::new(&rewritten, span);
+                        let item: Item = if att_syntax {
+                            syn::parse_quote_spanned! {span=>
+                                ::core::arch::global_asm!(#literal, #(sym #symbols,)* options(att_syntax));
+                            }
+                        } else {
+                            syn::parse_quote_spanned! {span=>
+                                ::core::arch::global_asm!(#literal, #(sym #symbols,)*);
+                            }
+                        };
+                        return Ok(ConvertedDecl::Item(Box::new(item)));
+                    }
+                }
+                let literal = syn::LitStr::new(assembly, span);
+                let item: Item = if att_syntax {
+                    syn::parse_quote_spanned! {span=>
+                        ::core::arch::global_asm!(#literal, options(raw, att_syntax));
+                    }
+                } else {
+                    syn::parse_quote_spanned! {span=>
+                        ::core::arch::global_asm!(#literal, options(raw));
+                    }
+                };
+                Ok(ConvertedDecl::Item(Box::new(item)))
+            }
+
             StaticAssert { .. } => {
                 warn!("ignoring static assert during translation");
                 Ok(ConvertedDecl::NoItem)
             }
         }
+    }
+
+    // Module assembly can reference a private C function with its original
+    // spelling. Rust mangles that function; pass it to global_asm! as a
+    // symbol operand without giving it global linkage or renaming it.
+    fn file_asm_symbol_operands(&self, assembly: &str) -> (String, Vec<Ident>) {
+        let local_functions: HashMap<_, _> = self
+            .ast_context
+            .c_decls_top
+            .iter()
+            .filter_map(|id| {
+                let CDeclKind::Function {
+                    name,
+                    is_global: false,
+                    body: Some(_),
+                    ..
+                } = &self.ast_context[*id].kind else {
+                    return None;
+                };
+                self.renamer.borrow().get(id).map(|name_in_rust| (name.as_str(), name_in_rust))
+            })
+            .collect();
+
+        let is_symbol_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '.');
+        let mut output = String::new();
+        let mut symbols = Vec::new();
+        let mut indexes = HashMap::new();
+        let mut chars = assembly.char_indices().peekable();
+        let mut quoted = false;
+        let mut backslash = false;
+        while let Some((start, c)) = chars.next() {
+            if !quoted && is_symbol_char(c) {
+                let mut end = start + c.len_utf8();
+                while let Some(&(_, next)) = chars.peek() {
+                    if !is_symbol_char(next) {
+                        break;
+                    }
+                    chars.next();
+                    end += next.len_utf8();
+                }
+                let symbol = &assembly[start..end];
+                if let Some(name) = local_functions.get(symbol) {
+                    let index = *indexes.entry(symbol).or_insert_with(|| {
+                        let index = symbols.len();
+                        symbols.push(mk().ident(name.as_str()));
+                        index
+                    });
+                    output.push_str(&format!("{{{index}}}"));
+                } else {
+                    output.push_str(symbol);
+                }
+                continue;
+            }
+
+            if c == '"' && !backslash {
+                quoted = !quoted;
+            }
+            backslash = quoted && c == '\\' && !backslash;
+            if matches!(c, '{' | '}') {
+                output.push(c);
+            }
+            output.push(c);
+        }
+        (output, symbols)
     }
 
     /// Determine if we're able to convert this const macro expansion.
@@ -2323,10 +2981,116 @@ impl<'c> Translation<'c> {
         // common type to minimize casts.
     }
 
+    fn dynamic_bound_mode(&self, parameter: CDeclId) -> Option<u8> {
+        let CDeclKind::Variable { ref attrs, .. } = self.ast_context[parameter].kind else {
+            return None;
+        };
+        attrs.iter().find_map(|attr| match *attr {
+            c_ast::Attribute::PassDynamicObjectSize(mode) => Some(mode),
+            c_ast::Attribute::PrivateInlineObjectSize => Some(0),
+            _ => None,
+        })
+    }
+
+    fn private_inline_object_size(&self, parameter: CDeclId) -> bool {
+        matches!(&self.ast_context[parameter].kind, CDeclKind::Variable { attrs, .. }
+                 if attrs.contains(&c_ast::Attribute::PrivateInlineObjectSize))
+    }
+
+    fn direct_object_bound_reference(&self, mut pointer: CExprId) -> Option<CDeclId> {
+        loop {
+            match self.ast_context[pointer].kind {
+                CExprKind::ImplicitCast(_, expr,
+                    CastKind::LValueToRValue | CastKind::NoOp | CastKind::BitCast, _, _) =>
+                    pointer = expr,
+                CExprKind::DeclRef(_, id, _) => return Some(id),
+                _ => return None,
+            }
+        }
+    }
+
+    fn incoming_object_bound_with_mode(&self, pointer: CExprId) -> Option<(u8, Ident)> {
+        let parameter = self.direct_object_bound_reference(pointer)?;
+        self.function_context.borrow().object_bound_parameters.get(&parameter).cloned()
+    }
+
+    fn incoming_object_bound(&self, pointer: CExprId, mode: u8) -> Option<Ident> {
+        self.incoming_object_bound_with_mode(pointer)
+            .filter(|(known_mode, _)| *known_mode == mode)
+            .map(|(_, ident)| ident)
+    }
+
+    fn lower_array_remaining(
+        &self,
+        ctx: ExprContext,
+        bytes: u64,
+        stride: u64,
+        index: CExprId,
+    ) -> TranslationResult<Box<Expr>> {
+        let mut offset = self.convert_expr(ctx.used(), index, None)?;
+        if !offset.stmts_mut().is_empty() {
+            return Err(TranslationError::generic("side effects in dynamic array bound"));
+        }
+        let bytes = mk().lit_expr(mk().int_lit(u128::from(bytes), "usize"));
+        let offset = mk().cast_expr(offset.into_value(), mk().ident_ty("usize"));
+        let offset = if stride == 1 {
+            offset
+        } else {
+            let stride = mk().lit_expr(mk().int_lit(u128::from(stride), "usize"));
+            mk().method_call_expr(offset, "saturating_mul", vec![stride])
+        };
+        Ok(mk().method_call_expr(bytes, "saturating_sub", vec![offset]))
+    }
+
+    fn lower_conditional_exact(
+        &self,
+        ctx: ExprContext,
+        condition: CExprId,
+        true_bytes: u64,
+        false_bytes: u64,
+    ) -> TranslationResult<Box<Expr>> {
+        let mut selector = self.convert_condition(ctx.used(), true, condition)?;
+        if !selector.stmts_mut().is_empty() {
+            return Err(TranslationError::generic("side effects in dynamic array selector"));
+        }
+        let block = |bytes| {
+            let value = mk().lit_expr(mk().int_lit(u128::from(bytes), "usize"));
+            mk().block(vec![mk().expr_stmt(value)])
+        };
+        Ok(mk().paren_expr(mk().ifte_expr(
+            selector.into_value(),
+            block(true_bytes),
+            Some(mk().block_expr(block(false_bytes))),
+        )))
+    }
+
+    fn describe_missing_object_bound(&self, pointer: CExprId, mode: u64) -> String {
+        if mode > 3 {
+            return "invalid object-size mode".to_owned();
+        }
+        let Some(decl) = self.direct_object_bound_reference(pointer) else {
+            return "operand is not a direct pointer reference".to_owned();
+        };
+        let CDeclKind::Variable { ref ident, .. } = self.ast_context[decl].kind else {
+            return "direct reference is not to a variable with a proven bound".to_owned();
+        };
+        match self.function_context.borrow().object_bound_parameters.get(&decl) {
+            Some((other_mode, _)) =>
+                format!("pointer `{ident}` carries an incoming bound for mode {other_mode}"),
+            None => format!("direct pointer `{ident}` has no proven bound"),
+        }
+    }
+
+    fn supports_fixed_dynamic_bounds(&self) -> bool {
+        self.tcfg.emit_no_std && self.ast_context.target.starts_with("x86_64-")
+            && self.ast_context.target.contains("-linux")
+    }
+
     fn convert_function(
         &self,
         ctx: ExprContext,
         span: Span,
+        decl: CDeclId,
         is_global: bool,
         is_inline: bool,
         is_main: bool,
@@ -2339,14 +3103,59 @@ impl<'c> Translation<'c> {
         body: Option<CStmtId>,
         attrs: &IndexSet<c_ast::Attribute>,
     ) -> TranslationResult<ConvertedDecl> {
+        let asm_const_parameters: IndexSet<_> = body
+            .map(|_| self.asm_const_parameters(decl).into_iter().map(|(_, id)| id).collect())
+            .unwrap_or_default();
+        let symbolic_asm = body.and_then(|_| self.symbolic_asm_plan(decl));
+        let has_size_parameters = arguments.iter().any(|&(id, _, _)| {
+            self.dynamic_bound_mode(id).is_some()
+        });
+        // GNU extern inline definitions do not provide an out-of-line
+        // C symbol. Like a private function, their hidden parameters are
+        // consumed only by direct calls translated in this unit.
+        let local_bound_abi = (!is_global && !is_extern)
+            || (is_inline && is_extern && attrs.contains(&c_ast::Attribute::GnuInline)
+                && attrs.contains(&c_ast::Attribute::AlwaysInline));
+        if has_size_parameters && (!self.supports_fixed_dynamic_bounds() || !local_bound_abi
+            || is_variadic || body.is_none() ||
+            !asm_const_parameters.is_empty() || symbolic_asm.is_some())
+        {
+            return Err(TranslationError::generic(
+                "pass_dynamic_object_size requires a local freestanding function with provable call-site bounds",
+            ));
+        }
+        // A block-scope extern declaration is translated by this function too.
+        // Do not lose the enclosing function's parameters, variadic cursor, or
+        // assembly specialization when returning from that declaration.
+        let enclosing_function = self.function_context.replace(FuncContext::new());
         self.function_context.borrow_mut().enter_new(name);
+        self.function_context.borrow_mut().enclosing_decl = Some(decl);
+        self.function_context.borrow_mut().asm_const_parameters = asm_const_parameters.clone();
+        let value_integer_parameters = arguments.iter().filter_map(|&(id, _, typ)| {
+            let kind = &self.ast_context.resolve_type(typ.ctype).kind;
+            (!typ.qualifiers.is_volatile
+                && (kind.is_integral_type() || kind.is_bool() || kind.is_enum()))
+            .then_some(id)
+        }).collect();
+        self.function_context.borrow_mut().value_integer_parameters = value_integer_parameters;
 
-        self.with_scope(|| {
+        let result = self.with_scope(|| {
             let mut args: Vec<FnArg> = vec![];
+            let mut asm_generics: Vec<syn::GenericParam> = vec![];
 
             // handle regular (non-variadic) arguments
             for &(decl_id, ref var, typ) in arguments {
                 let ConvertedFunctionParam { ty, mutbl } = self.convert_function_param(ctx, typ)?;
+
+                if asm_const_parameters.contains(&decl_id) {
+                    let parameter_name = format!("C2RUST_CONST_{}", var);
+                    let rust_name = self.renamer.borrow_mut()
+                        .insert(decl_id, &parameter_name)
+                        .expect("fresh compile-time argument name");
+                    let ident = mk().ident(rust_name);
+                    asm_generics.push(syn::parse_quote!(const #ident: #ty));
+                    continue;
+                }
 
                 let pat = if var.is_empty() {
                     mk().wild_pat()
@@ -2372,7 +3181,19 @@ impl<'c> Translation<'c> {
                     mk().set_mutbl(mutbl).ident_pat(new_var)
                 };
 
-                args.push(mk().arg(ty, pat))
+                args.push(mk().arg(ty, pat));
+                if let Some(mode) = self.dynamic_bound_mode(decl_id) {
+                    let hidden = mk().ident(self.renamer.borrow_mut().pick_name("c2rust_object_bound"));
+                    args.push(syn::parse_quote!(#hidden: usize));
+                    self.function_context.borrow_mut().object_bound_parameters
+                        .insert(decl_id, (mode, hidden));
+                }
+            }
+
+            if let Some(plan) = symbolic_asm {
+                let name = mk().ident(self.renamer.borrow_mut().pick_name("C2RUST_ASM_SITE"));
+                asm_generics.push(syn::parse_quote!(const #name: usize));
+                self.function_context.borrow_mut().symbolic_asm = Some((name, plan));
             }
 
             let variadic = if is_variadic {
@@ -2496,6 +3317,17 @@ impl<'c> Translation<'c> {
                         c_ast::Attribute::AlwaysInline => mk_.call_attr("inline", vec!["always"]),
                         c_ast::Attribute::Cold => mk_.single_attr("cold"),
                         c_ast::Attribute::NoInline => mk_.call_attr("inline", vec!["never"]),
+                        c_ast::Attribute::Weak
+                            if self.tcfg.emit_no_std && is_global && !is_inline && !is_main
+                                && self.ast_context.target.starts_with("x86_64-")
+                                && self.ast_context.target.contains("-linux") =>
+                        {
+                            self.use_feature("linkage");
+                            mk_.str_attr("linkage", "weak")
+                        }
+                        c_ast::Attribute::Section(name) if self.tcfg.emit_no_std => {
+                            mk_.str_attr("link_section", name)
+                        }
                         _ => continue,
                     };
                 }
@@ -2526,6 +3358,9 @@ impl<'c> Translation<'c> {
                     // specifies internal linkage in all other cases due to name mangling by rustc.
                 }
 
+                for param in asm_generics {
+                    mk_ = mk_.generic_over(param);
+                }
                 Ok(ConvertedDecl::Item(
                     mk_.span(span).unsafe_().fn_item(decl, block),
                 ))
@@ -2549,7 +3384,9 @@ impl<'c> Translation<'c> {
 
                 Ok(ConvertedDecl::ForeignItem(function_decl))
             }
-        })
+        });
+        self.function_context.replace(enclosing_function);
+        result
     }
 
     pub fn convert_cfg(
@@ -2663,9 +3500,9 @@ impl<'c> Translation<'c> {
                     Ok(WithStmts::new_val(
                         if self.ast_context.is_function_pointer(ptr_type) {
                             if negated {
-                                mk().method_call_expr(e, "is_some", vec![])
+                                syn::parse_quote!(matches!({ #e }, ::core::option::Option::Some(_)))
                             } else {
-                                mk().method_call_expr(e, "is_none", vec![])
+                                syn::parse_quote!(matches!({ #e }, ::core::option::Option::None))
                             }
                         } else {
                             // TODO: `pointer::is_null` becomes stably const in Rust 1.84.
@@ -2765,7 +3602,9 @@ impl<'c> Translation<'c> {
             ..
         } = self.ast_context.index(decl_id).kind
         {
-            if self.static_initializer_is_uncompilable(initializer, typ) {
+            if self.static_symbol_address_roundtrip(initializer, typ).is_none()
+                && self.static_initializer_is_uncompilable(initializer, typ)
+            {
                 let ident2 = self
                     .renamer
                     .borrow_mut()
@@ -2809,8 +3648,12 @@ impl<'c> Translation<'c> {
                 ref ident,
                 initializer,
                 typ,
-                ..
+                ref attrs,
             } => {
+                let cleanup = attrs.iter().find_map(|attr| match *attr {
+                    Attribute::Cleanup(decl) => Some(decl),
+                    _ => None,
+                });
                 assert!(
                     is_defn,
                     "Only local variable definitions should be extracted"
@@ -2825,7 +3668,11 @@ impl<'c> Translation<'c> {
                 if self.ast_context.is_va_list(typ.ctype) {
                     // translate `va_list` variables to `VaListImpl`s and omit the initializer.
                     let pat_mut = mk().mutbl().ident_pat(rust_name);
-                    let ty = mk().abs_path_ty(vec!["core", "ffi", "VaListImpl"]);
+                    let ty = if self.modern_x86_va_list() {
+                        self.convert_type(typ.ctype)?
+                    } else {
+                        mk().abs_path_ty(vec!["core", "ffi", "VaListImpl"])
+                    };
                     let local_mut = mk().local(pat_mut, Some(ty), None);
 
                     return Ok(cfg::DeclStmtInfo::new(
@@ -2840,6 +3687,12 @@ impl<'c> Translation<'c> {
                 } else {
                     false
                 };
+
+                if cleanup.is_some() && (initializer.is_none() || has_self_reference) {
+                    return Err(TranslationError::generic(
+                        "cleanup variable requires a non-self-referential initializer",
+                    ));
+                }
 
                 let mut stmts = self.compute_variable_array_sizes(ctx, typ.ctype)?;
 
@@ -2883,6 +3736,8 @@ impl<'c> Translation<'c> {
                         decl_and_assign,
                     ))
                 } else {
+                    let cleanup_ty = ty.clone();
+                    let mutbl = if cleanup.is_some() { Mutability::Mutable } else { mutbl };
                     let pat = mk().set_mutbl(mutbl).ident_pat(rust_name.clone());
 
                     let type_annotation = if self.tcfg.reduce_type_annotations
@@ -2894,6 +3749,36 @@ impl<'c> Translation<'c> {
                     };
 
                     let local = mk().local(pat, type_annotation, Some(init.clone()));
+                    if let Some(cleanup) = cleanup {
+                        let cleanup_name = self.renamer.borrow().get(&cleanup).ok_or_else(|| {
+                            TranslationError::generic("cleanup function was not declared")
+                        })?;
+                        if self.tcfg.reorganize_definitions {
+                            self.add_import(cleanup, &cleanup_name);
+                        }
+                        let cleanup_name = mk().ident(cleanup_name);
+                        let variable = mk().ident(rust_name);
+                        let guard = mk().ident(self.renamer.borrow_mut().pick_name("_c2rust_cleanup"));
+                        self.use_feature("raw_ref_op");
+                        stmts.push(mk().local_stmt(Box::new(local)));
+                        stmts.push(syn::parse_quote! {
+                            let #guard = {
+                                struct CleanupGuard(*mut #cleanup_ty);
+                                impl ::core::ops::Drop for CleanupGuard {
+                                    fn drop(&mut self) {
+                                        unsafe { let _ = #cleanup_name(self.0 as _); }
+                                    }
+                                }
+                                CleanupGuard(&raw mut #variable)
+                            };
+                        });
+                        // Never split or lift the declaration away from its guard.
+                        return Ok(cfg::DeclStmtInfo {
+                            decl: None,
+                            assign: None,
+                            decl_and_assign: Some(stmts),
+                        });
+                    }
                     let assign = mk().assign_expr(mk().ident_expr(rust_name), init);
 
                     let mut assign_stmts = stmts.clone();
@@ -2922,7 +3807,7 @@ impl<'c> Translation<'c> {
                 //       then skip subsequent times.
                 use CDeclKind::*;
                 let skip = match decl {
-                    Variable { .. } => !inserted,
+                    Variable { .. } | Function { body: None, .. } => !inserted,
                     Struct { .. } => true,
                     Union { .. } => true,
                     Enum { .. } => true,
@@ -3077,7 +3962,8 @@ impl<'c> Translation<'c> {
             } else {
                 Mutability::Mutable
             };
-            let ty = mk().abs_path_ty(vec!["core", "ffi", "VaList"]);
+            let ty = self.type_converter.borrow_mut()
+                .convert_function_param(&self.ast_context, typ.ctype)?;
             return Ok(ConvertedFunctionParam { mutbl, ty });
         }
 
@@ -3394,6 +4280,9 @@ impl<'c> Translation<'c> {
             self.ast_context[expr_id]
         );
 
+        if ctx.static_relocation_zero == Some(self.ast_context.resolve_parens(expr_id)) {
+            return Ok(WithStmts::new_val(mk().lit_expr(mk().int_unsuffixed_lit(0))));
+        }
         if let Some(converted) = self.convert_const_macro_expansion(ctx, expr_id, override_ty)? {
             return Ok(converted);
         }
@@ -3464,6 +4353,12 @@ impl<'c> Translation<'c> {
                     .get_decl(&decl_id)
                     .ok_or_else(|| format_err!("Missing declref {:?}", decl_id))?
                     .kind;
+                if decl.global_register_name().is_some() {
+                    return Err(format_translation_err!(
+                        self.ast_context.display_loc(src_loc),
+                        "only a value read of the x86-64 Linux stack register is supported"
+                    ));
+                }
                 if ctx.is_const {
                     // TODO Determining which declarations have been declared within the scope of the const macro expr
                     // vs. which are out-of-scope of the const macro is non-trivial,
@@ -3503,6 +4398,11 @@ impl<'c> Translation<'c> {
                 }
 
                 let mut val = mk().path_expr(vec![rustname]);
+                if self.initialized_flexible_tail(decl_id).is_some() {
+                    // The prefix still has the nominal C type and is at the
+                    // same address as the allocation containing its tail.
+                    val = mk().field_expr(val, "prefix");
+                }
 
                 // If the variable is volatile and used as something that isn't an LValue, this
                 // constitutes a volatile read.
@@ -3584,63 +4484,26 @@ impl<'c> Translation<'c> {
                     *val,
                     IntBase::Dec,
                 )?)),
-                OffsetOfKind::Variable(qty, field_id, expr_id) => {
-                    self.use_crate(ExternCrate::Memoffset);
-
-                    // Struct Type
-                    let decl_id = {
-                        let kind = match self.ast_context[qty.ctype].kind {
-                            CTypeKind::Elaborated(ty_id) => &self.ast_context[ty_id].kind,
-                            ref kind => kind,
-                        };
-
-                        kind.as_decl_or_typedef()
-                            .expect("Did not find decl_id for offsetof struct")
-                    };
-                    let name = self.resolve_decl_inner_name(decl_id);
-                    let ty_ident = mk().ident(name);
-
-                    // Field name
-                    let field_name = self
-                        .type_converter
-                        .borrow()
-                        .resolve_field_name(None, *field_id)
-                        .expect("Did not find name for offsetof struct field");
-                    let field_ident = mk().ident(field_name);
-
-                    // Index Expr
-                    let expr = self
-                        .convert_expr(ctx, *expr_id, None)?
-                        .to_pure_expr()
-                        .ok_or_else(|| {
-                            format_err!("Expected Variable offsetof to be a side-effect free")
-                        })?;
-                    let expr = mk().cast_expr(expr, mk().ident_ty("usize"));
-                    use syn::__private::ToTokens;
-                    let index_expr = expr.to_token_stream();
-
-                    // offset_of!(Struct, field[expr as usize]) as ty
-                    let macro_body = vec![
-                        TokenTree::Ident(ty_ident),
-                        TokenTree::Punct(Punct::new(',', Alone)),
-                        TokenTree::Ident(field_ident),
-                        TokenTree::Group(proc_macro2::Group::new(
-                            proc_macro2::Delimiter::Bracket,
-                            index_expr,
-                        )),
-                    ];
-                    let path = mk().path("offset_of");
-                    let mac = mk().mac_expr(mk().mac(
-                        path,
-                        macro_body,
-                        MacroDelimiter::Paren(Default::default()),
-                    ));
-
-                    // Cast type
-                    let cast_ty = self.convert_type(override_ty.unwrap_or(ty).ctype)?;
-                    let cast_expr = mk().cast_expr(mac, cast_ty);
-
-                    Ok(WithStmts::new_val(cast_expr))
+                OffsetOfKind::Indexed { base, terms } => {
+                    let result_type = self.convert_type(ty.ctype)?;
+                    let mut offset = self.mk_int_lit(ty, *base, IntBase::Dec)?;
+                    let mut is_unsafe = false;
+                    for &(index, stride) in terms {
+                        let index = self.convert_expr(ctx.used(), index, None)?;
+                        is_unsafe |= index.is_unsafe();
+                        let index = mk().cast_expr(index.to_expr(), result_type.clone());
+                        let stride = self.mk_int_lit(ty, stride, IntBase::Dec)?;
+                        let term = mk().method_call_expr(index, "wrapping_mul", vec![stride]);
+                        // Keep each index's statements in its own expression block.
+                        // A later index must not run ahead of an earlier one.
+                        offset = mk().method_call_expr(offset, "wrapping_add", vec![term]);
+                    }
+                    if let Some(expected) = override_ty {
+                        offset = mk().cast_expr(offset, self.convert_type(expected.ctype)?);
+                    }
+                    let mut result = WithStmts::new_val(offset);
+                    result.merge_unsafe(is_unsafe);
+                    self.convert_side_effects_expr(ctx, result, "unused runtime offsetof")
                 }
             },
 
@@ -3648,6 +4511,64 @@ impl<'c> Translation<'c> {
 
             ImplicitCast(ty, expr, kind, opt_field_id, _)
             | ExplicitCast(ty, expr, kind, opt_field_id, _) => {
+                if kind == CastKind::LValueToRValue {
+                    let operand = self.ast_context.resolve_parens(expr);
+                    // Clang marks the child of this conversion as an lvalue,
+                    // even though this conversion performs a read. Lower the
+                    // volatile x86 freestanding dereference as a real load,
+                    // including when the resulting value is discarded.
+                    if self.tcfg.emit_no_std && self.ast_context.target.starts_with("x86_64-")
+                        && self.ast_context.target.contains("-linux")
+                    {
+                        if let Unary(source_ty, c_ast::UnOp::Deref, arg, lrvalue) =
+                            self.ast_context[operand].kind
+                        {
+                            let source_kind = &self.ast_context.resolve_type(source_ty.ctype).kind;
+                            if lrvalue.is_lvalue() && source_ty.qualifiers.is_volatile
+                                && (source_kind.is_integral_type() || source_kind.is_pointer())
+                            {
+                                let mut value = self.convert_deref(
+                                    ctx.used(), source_ty, arg, LRValue::RValue,
+                                )?;
+                                if let Some(target_ty) = override_ty {
+                                    let target_kind = &self.ast_context.resolve_type(target_ty.ctype).kind;
+                                    if source_kind.is_integral_type() && target_kind.is_integral_type() {
+                                        value = cast_distinct_integer_aliases(
+                                            value, self.convert_type(source_ty.ctype)?,
+                                            self.convert_type(target_ty.ctype)?,
+                                        );
+                                    }
+                                }
+                                return self.convert_side_effects_expr(
+                                    ctx, value, "discarded volatile value is not supposed to be used",
+                                );
+                            }
+                        }
+                    }
+                    if let DeclRef(_, decl_id, _) = self.ast_context[operand].kind {
+                        if self.is_x86_64_linux_stack_register(&self.ast_context[decl_id].kind) {
+                            if ctx.is_static || ctx.is_const {
+                                return Err(format_translation_err!(
+                                    self.ast_context.display_loc(src_loc),
+                                    "the stack register cannot be read in a constant initializer"
+                                ));
+                            }
+                            let register_value: Box<Expr> = syn::parse_quote! {
+                                unsafe {
+                                    let address: usize;
+                                    ::core::arch::asm!(
+                                        "mov {}, rsp",
+                                        lateout(reg) address,
+                                        options(nomem, nostack, preserves_flags)
+                                    );
+                                    address
+                                }
+                            };
+                            let target = self.convert_type(override_ty.unwrap_or(ty).ctype)?;
+                            return Ok(WithStmts::new_val(mk().cast_expr(register_value, target)));
+                        }
+                    }
+                }
                 let is_explicit = matches!(expr_kind, CExprKind::ExplicitCast(..));
                 // A reference must be decayed if a bitcast is required. Const casts in
                 // LLVM 8 are now NoOp casts, so we need to include it as well.
@@ -3739,8 +4660,13 @@ impl<'c> Translation<'c> {
             }
 
             Unary(type_id, op, arg, lrvalue) => {
-                let translated =
-                    self.convert_unary_operator(ctx, op, override_ty.unwrap_or(type_id), arg, lrvalue)?;
+                let translated = self.convert_unary_operator(
+                    ctx,
+                    op,
+                    override_ty.unwrap_or(type_id),
+                    arg,
+                    lrvalue,
+                )?;
                 // C allows typedef aliases of the same integer width to flow across
                 // expression contexts without conversion. Rust may represent them
                 // differently (uintptr_t -> usize, uint64_t -> u64).
@@ -3824,39 +4750,113 @@ impl<'c> Translation<'c> {
                         ))
                     })
                 } else {
-                    self.name_reference_write_read(ctx, lhs)?.result_map(
-                        |NamedReference {
-                             rvalue: lhs_val, ..
-                         }| {
-                            let cond = self.match_bool(ctx, true, ty.ctype, lhs_val.clone())?;
-                            let ite = mk().ifte_expr(
-                                cond,
-                                mk().block(vec![mk().expr_stmt(lhs_val)]),
-                                Some(self.convert_expr(ctx, rhs, None)?.to_expr()),
-                            );
-                            Ok(ite)
-                        },
-                    )
+                    let common_type = self.ast_context[lhs].kind.get_qual_type()
+                        .ok_or_else(|| format_err!("missing GNU conditional operand type"))?;
+                    let common = self.convert_expr(ctx.used().decay_ref(), lhs, None)?;
+                    let saved = self.renamer.borrow_mut().fresh();
+                    let value = mk().ident_expr(&saved);
+                    let cond = self.match_bool(ctx, true, common_type.ctype, value.clone())?;
+
+                    // Test the unconverted value, then convert it to the C
+                    // conditional expression's common type only on success.
+                    let yes = self.convert_cast(
+                        ctx, common_type, ty, WithStmts::new_val(value), Some(lhs), None, None,
+                    )?;
+                    let no = self.convert_expr(ctx, rhs, Some(ty))?;
+                    let unsafe_arms = yes.is_unsafe() || no.is_unsafe();
+                    let select = mk().ifte_expr(cond, yes.to_block(), Some(no.to_expr()));
+                    let unsafe_common = common.is_unsafe();
+                    let save = mk().local_stmt(Box::new(mk().local(
+                        mk().ident_pat(saved), None, Some(common.to_expr()),
+                    )));
+                    let block = mk().block_expr(mk().block(vec![save, mk().expr_stmt(select)]));
+                    let mut result = WithStmts::new_val(block);
+                    result.merge_unsafe(unsafe_common || unsafe_arms);
+                    Ok(result)
                 }
             }
 
-            Binary(type_id, op, lhs, rhs, opt_lhs_type_id, opt_res_type_id) => self
-                .convert_binary_expr(
-                    ctx,
-                    override_ty.unwrap_or(type_id),
-                    op,
-                    lhs,
-                    rhs,
-                    opt_lhs_type_id,
-                    opt_res_type_id,
-                )
-                .map_err(|e| e.add_loc(self.ast_context.display_loc(src_loc))),
+            Binary(type_id, op, lhs, rhs, opt_lhs_type_id, opt_res_type_id) => {
+                let result_type = override_ty.unwrap_or(type_id);
+                if let Some(value) =
+                    self.convert_integer_address_offset(ctx, op, result_type, lhs, rhs)?
+                {
+                    return Ok(value);
+                }
+                self.convert_binary_expr(
+                    ctx, result_type, op, lhs, rhs, opt_lhs_type_id, opt_res_type_id,
+                ).map_err(|e| e.add_loc(self.ast_context.display_loc(src_loc)))
+            }
 
             ArraySubscript(_, lhs, rhs, _) => self
                 .convert_array_subscript(ctx, lhs, rhs, override_ty, true)
                 .map_err(|e| e.add_loc(self.ast_context.display_loc(src_loc))),
 
             Call(call_expr_ty, func, ref args) => {
+                let direct_decl = self.asm_direct_callee(func);
+                let mut fixed_bounds = HashMap::new();
+                if let Some(decl) = direct_decl {
+                    if let CDeclKind::Function { ref name, ref parameters, .. } = self.ast_context[decl].kind {
+                        let call_bounds = self.ast_context.call_object_size_args.get(&expr_id);
+                        for (index, &parameter) in parameters.iter().enumerate() {
+                            if let Some(mode) = self.dynamic_bound_mode(parameter) {
+                                let recorded = call_bounds.and_then(|bounds| bounds.iter()
+                                    .find(|&&(i, m, _)| i == index && m == mode));
+                                let proven = match recorded.map(|&(_, _, bound)| bound) {
+                                    Some(CObjectBound::Exact(value)) =>
+                                        Some(mk().lit_expr(mk().int_lit(u128::from(value), "usize"))),
+                                    Some(CObjectBound::ArrayRemaining { bytes, stride, index }) =>
+                                        Some(self.lower_array_remaining(ctx, bytes, stride, index)?),
+                                    Some(CObjectBound::ConditionalExact {
+                                        condition, true_bytes, false_bytes,
+                                    }) => Some(self.lower_conditional_exact(ctx, condition,
+                                                                            true_bytes, false_bytes)?),
+                                    Some(CObjectBound::Unknown)
+                                        if !self.private_inline_object_size(parameter) => args.get(index)
+                                        .and_then(|&expr| self.incoming_object_bound(expr, mode))
+                                        .map(|ident| mk().ident_expr(ident)),
+                                    Some(CObjectBound::Unknown) | None => None,
+                                };
+                                let Some(bound) = proven else {
+                                    return Err(format_translation_err!(
+                                        self.ast_context.display_loc(src_loc),
+                                        "unproven runtime pass_dynamic_object_size bound ({} argument {}, mode {})",
+                                        name, index + 1, mode
+                                    ));
+                                };
+                                fixed_bounds.insert(index, bound);
+                            }
+                        }
+                    }
+                }
+                // Builtin metadata describes the query itself, not an
+                // extra argument to a translated C function.
+                if !matches!(
+                    self.ast_context[func].kind,
+                    CExprKind::ImplicitCast(_, _, CastKind::BuiltinFnToFnPtr, _, _)
+                ) && self.ast_context.call_object_size_args.get(&expr_id)
+                    .is_some_and(|bounds| bounds.len() != fixed_bounds.len())
+                {
+                    return Err(TranslationError::generic(
+                        "pass_dynamic_object_size call does not match the translated parameter ABI",
+                    ));
+                }
+                let asm_const_parameters = direct_decl
+                    .map(|decl| self.asm_const_parameters(decl))
+                    .unwrap_or_default();
+                let asm_symbolic_site = direct_decl
+                    .and_then(|decl| self.symbolic_asm_plan(decl))
+                    .map(|plan| plan.call_site_index(expr_id).ok_or_else(|| {
+                        TranslationError::generic("no static assembly specialization for direct call")
+                    }))
+                    .transpose()?;
+                for &(idx, _) in &asm_const_parameters {
+                    if !args.get(idx).is_some_and(|&expr| self.is_asm_integer_constant(expr)) {
+                        return Err(TranslationError::generic(
+                            "always-inline asm goto helper requires a compile-time integer argument",
+                        ));
+                    }
+                }
                 let fn_ty =
                     self.ast_context
                         .get_pointee_qual_type(
@@ -3890,7 +4890,7 @@ impl<'c> Translation<'c> {
 
                     // Builtin function call
                     CExprKind::ImplicitCast(_, fexp, CastKind::BuiltinFnToFnPtr, _, _) => {
-                        return self.convert_builtin(ctx, fexp, args);
+                        return self.convert_builtin(ctx, expr_id, fexp, args, override_ty.unwrap_or(call_expr_ty));
                     }
 
                     // Function pointer call
@@ -3945,7 +4945,28 @@ impl<'c> Translation<'c> {
                     let args =
                         self.convert_call_args(ctx.used(), args, arg_tys.as_deref(), is_variadic)?;
 
-                    let mut call_expr = args.map(|args| mk().call_expr(func, args));
+                    let mut call_expr = args.map(|args| {
+                        if asm_const_parameters.is_empty() && asm_symbolic_site.is_none() {
+                            let mut expanded = Vec::with_capacity(args.len() + fixed_bounds.len());
+                            for (i, arg) in args.into_iter().enumerate() {
+                                expanded.push(arg);
+                                if let Some(bound) = fixed_bounds.get(&i) {
+                                    expanded.push(bound.clone());
+                                }
+                            }
+                            return mk().call_expr(func, expanded);
+                        }
+                        let (const_args, runtime_args): (Vec<_>, Vec<_>) = args.into_iter()
+                            .enumerate()
+                            .partition(|(idx, _)| asm_const_parameters.iter().any(|(i, _)| idx == i));
+                        let mut const_args: Vec<_> = const_args.into_iter().map(|(_, arg)| arg).collect();
+                        if let Some(site) = asm_symbolic_site {
+                            const_args.push(mk().lit_expr(mk().int_lit(site as u128, "usize")));
+                        }
+                        let runtime_args = runtime_args.into_iter().map(|(_, arg)| arg);
+                        let specialized: Expr = syn::parse_quote!(#func::<#({#const_args}),*>);
+                        mk().call_expr(Box::new(specialized), runtime_args.collect())
+                    });
                     if let Some(expected_ty) = override_ty {
                         if call_expr_ty != expected_ty {
                             let ret_ty = self.convert_type(expected_ty.ctype)?;
@@ -4148,7 +5169,9 @@ impl<'c> Translation<'c> {
         {
             // No `override_ty` to avoid unwanted casting.
             val = self.convert_expr(ctx, expr_id, None)?;
-            val = val.map(|val| mk().method_call_expr(val, "as_va_list", Vec::new()));
+            if !self.modern_x86_va_list() {
+                val = val.map(|val| mk().method_call_expr(val, "as_va_list", Vec::new()));
+            }
         } else {
             val = self.convert_expr(ctx, expr_id, override_ty)?;
         }
@@ -4320,10 +5343,22 @@ impl<'c> Translation<'c> {
                 let lbl_ident = self.renamer.borrow_mut().pick_name("c2rust_label");
                 let lbl = cfg::Label::FromC(compound_stmt_id, Some(Rc::from(lbl_ident)));
 
-                let mut stmts = match self.ast_context[result_id].kind {
+                let mut result = result_id;
+                while let CStmtKind::Label(sub_stmt) = self.ast_context[result].kind {
+                    result = sub_stmt;
+                }
+                let mut stmts = match self.ast_context[result].kind {
                     CStmtKind::Expr(expr_id) => {
                         let ret = cfg::ImplicitReturnType::StmtExpr(ctx, expr_id, lbl.clone());
-                        self.convert_function_body(ctx, &name, &substmt_ids[0..(n - 1)], None, ret)?
+                        // A final labelled expression still supplies the GNU
+                        // statement-expression value. Keep the labels and
+                        // their goto edges in the graph in that case.
+                        let body = if result == result_id {
+                            &substmt_ids[..n - 1]
+                        } else {
+                            substmt_ids.as_slice()
+                        };
+                        self.convert_function_body(ctx, &name, body, None, ret)?
                     }
 
                     _ => self.convert_function_body(
@@ -4513,8 +5548,12 @@ impl<'c> Translation<'c> {
             {
                 let target_ty = self.convert_type(target_cty.ctype)?;
                 val.and_then(|x| {
-                    self.use_crate(ExternCrate::Libc);
-                    let intptr_t = mk().abs_path_ty(vec!["libc", "intptr_t"]);
+                    let intptr_t = if self.tcfg.emit_no_std {
+                        mk().path_ty(vec!["isize"])
+                    } else {
+                        self.use_crate(ExternCrate::Libc);
+                        mk().abs_path_ty(vec!["libc", "intptr_t"])
+                    };
                     let intptr = mk().cast_expr(x, intptr_t.clone());
                     if ctx.is_const {
                         return Err(format_translation_err!(
@@ -4773,6 +5812,9 @@ impl<'c> Translation<'c> {
         is_static: bool,
     ) -> TranslationResult<WithStmts<Box<Expr>>> {
         if self.ast_context.is_va_list(ty_id) {
+            if self.modern_x86_va_list() {
+                return Err(TranslationError::generic("cannot implicitly initialize a va_list cursor"));
+            }
             // generate MaybeUninit::uninit().assume_init()
             let path = vec!["core", "mem", "MaybeUninit", "uninit"];
             let call = mk().call_expr(mk().abs_path_expr(path), vec![]);
@@ -4973,9 +6015,9 @@ impl<'c> Translation<'c> {
 
         Ok(if self.ast_context.is_function_pointer(ty_id) {
             if target {
-                mk().method_call_expr(val, "is_some", vec![])
+                syn::parse_quote!(matches!({ #val }, ::core::option::Option::Some(_)))
             } else {
-                mk().method_call_expr(val, "is_none", vec![])
+                syn::parse_quote!(matches!({ #val }, ::core::option::Option::None))
             }
         } else if ty.is_pointer() {
             // TODO: `pointer::is_null` becomes stably const in Rust 1.84.

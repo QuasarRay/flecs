@@ -116,14 +116,14 @@ impl<W: Write> Printer<W> {
                     Constant(val) => {
                         self.writer.write_fmt(format_args!("{}", val))?;
                     }
-                    Variable(qty, decl_id, expr_id) => {
-                        self.writer.write_all(b"offset_of!(")?;
-                        self.print_qtype(*qty, None, context)?;
-                        self.writer.write_all(b", ")?;
-                        self.print_decl_name(*decl_id, context)?;
-                        self.writer.write_all(b"[")?;
-                        self.print_expr(*expr_id, context)?;
-                        self.writer.write_all(b"])")?;
+                    Indexed { base, terms } => {
+                        self.writer.write_fmt(format_args!("({base}"))?;
+                        for (index, stride) in terms {
+                            self.writer.write_all(b" + (")?;
+                            self.print_expr(*index, context)?;
+                            self.writer.write_fmt(format_args!(") * {stride}"))?;
+                        }
+                        self.writer.write_all(b")")?;
                     }
                 }
             }
@@ -664,6 +664,10 @@ impl<W: Write> Printer<W> {
                     .unwrap_or("<unknown>");
                 self.writer
                     .write_fmt(format_args!("// non-canonical decl for {}", name))?;
+            }
+
+            FileScopeAsm { assembly, .. } => {
+                write!(self.writer, "asm({:?});", String::from_utf8_lossy(assembly))?;
             }
 
             StaticAssert { .. } => {

@@ -50,7 +50,7 @@ try {
         }
     }
 
-    & cmake -S $repo -B $cmakeDir -G Ninja '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON' '-DFLECS_STATIC=ON' '-DFLECS_SHARED=OFF' '-DFLECS_TESTS=OFF' '-DCMAKE_C_COMPILER=/usr/bin/clang-18'
+    & cmake -S $repo -B $cmakeDir -G Ninja '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON' '-DFLECS_STATIC=ON' '-DFLECS_SHARED=OFF' '-DFLECS_TESTS=OFF' "-DCMAKE_C_COMPILER=$env:CLANG_PATH"
     if ($LASTEXITCODE -ne 0) { throw "CMake configure failed ($LASTEXITCODE)" }
 
     $stage = 'cmake-build'
@@ -153,7 +153,7 @@ finally {
         "- Failure stage: $($report.failure_stage)",
         "- Error: $($report.error)",
         '',
-        'Only the original C2Rust output is published. Compiler errors are not fixed.'
+        'The original C2Rust output is preserved separately from the refactoring candidate.'
     )
     if ($env:GITHUB_STEP_SUMMARY) {
         Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ($summary -join "`n")
