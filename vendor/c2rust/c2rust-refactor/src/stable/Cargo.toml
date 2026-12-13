@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 serde_json = "=1.0.96"
 proc-macro2 = { version = "=1.0.103", features = ["span-locations"] }
-syn = { version = "=2.0.106", features = ["full"] }
+syn = { version = "=2.0.106", features = ["full", "visit"] }
 
 [[bin]]
 name = "c2rust-refactor-stable"

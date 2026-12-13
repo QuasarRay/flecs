@@ -1,3 +1,5 @@
+mod stack_reads;
+
 use super::{c_record, simple_name, Changes};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::{
@@ -158,11 +160,11 @@ pub(super) fn plan(
     crate_dir: &Path,
     inputs: &HashSet<PathBuf>,
     changes: &mut Changes,
-) -> io::Result<usize> {
+) -> io::Result<(usize, usize)> {
     let root = crate_dir.join("lib.rs");
     let canonical = crate_dir.join(CANONICAL);
     if !inputs.contains(&root) || !inputs.contains(&canonical) {
-        return Ok(0);
+        return Ok((0, 0));
     }
     let root_file = fs::read_to_string(&root)?;
     if parse(&root_file)
@@ -170,35 +172,46 @@ pub(super) fn plan(
         .and_then(has_canonical_module)
         .is_none()
     {
-        return Ok(0);
+        return Ok((0, 0));
     }
     let canonical_source = fs::read_to_string(&canonical)?;
     let Some(canonical_file) = parse(&canonical_source) else {
-        return Ok(0);
+        return Ok((0, 0));
     };
     let items = &canonical_file.items;
     if !["ecs_vec_count", "ecs_vec_size", "ecs_vec_clear"]
         .iter()
         .all(|name| items.iter().any(|item| is_public_c_export(item, name)))
     {
-        return Ok(0);
+        return Ok((0, 0));
     }
     let Some(layout) = record(items).and_then(|r| vector_layout(items, r)) else {
-        return Ok(0);
+        return Ok((0, 0));
     };
+    let providers = stack_reads::providers(&canonical_source, items, layout);
     let mut count = 0;
+    let mut reads = 0;
     for file in inputs {
         if file == &canonical || file == &root {
             continue;
         }
         let source = fs::read_to_string(file)?;
-        // Avoid parsing modules that cannot contain the duplicate.
-        if !source.contains("struct ecs_vec_t") {
+        // Avoid parsing unrelated modules.
+        if !source.contains("struct ecs_vec_t") && !source.contains(REEXPORT) {
             continue;
         }
         let candidate = changes
             .get(file)
             .map_or(source.as_str(), |(_, current)| current.as_str());
+        if candidate.contains(REEXPORT) {
+            if let Some((rewrite, n)) = stack_reads::rewrite(candidate, &providers) {
+                if n != 0 {
+                    changes.insert(file.clone(), (source, rewrite));
+                    reads += n;
+                }
+            }
+            continue;
+        }
         let Some(parsed) = parse(candidate) else {
             continue;
         };
@@ -222,8 +235,12 @@ pub(super) fn plan(
         }
         let mut rewritten = candidate.to_owned();
         rewritten.replace_range(replace, REEXPORT);
+        if let Some((rewrite, n)) = stack_reads::rewrite(&rewritten, &providers) {
+            rewritten = rewrite;
+            reads += n;
+        }
         changes.insert(file.clone(), (source, rewritten));
         count += 1;
     }
-    Ok(count)
+    Ok((count, reads))
 }

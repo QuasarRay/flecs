@@ -224,11 +224,13 @@ fn main() -> io::Result<()> {
             println!("rewrote {count} private scalar helper signatures as safe");
         }
         Some("add_scalar_field_readers") => {
-            let (count, resets, defaults, reexports) = field_readers::add(candidate, scratch)?;
+            let (count, resets, defaults, reexports, reads) =
+                field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
             println!("generated {resets} safe scalar count resets");
             println!("generated {defaults} safe owned defaults");
             println!("re-exported {reexports} equivalent vector records");
+            println!("rewrote {reads} vector reads on typed Rust stack places");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

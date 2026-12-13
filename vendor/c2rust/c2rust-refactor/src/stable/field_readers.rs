@@ -652,7 +652,10 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, us
     Ok((out, count, resets_count, defaults_count))
 }
 
-pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize, usize, usize)> {
+pub(super) fn add(
+    candidate: &Path,
+    scratch: &Path,
+) -> io::Result<(usize, usize, usize, usize, usize)> {
     let (candidate, scratch) = prepare(candidate, scratch)?;
     let (inputs, _) = run_analysis(&candidate, &scratch, "before", false)?;
     let mut changes = Changes::new();
@@ -678,10 +681,10 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize,
             defaults_count += defaults;
         }
     }
-    let reexports = vector_records::plan(&candidate, &inputs, &mut changes)?;
+    let (reexports, reads) = vector_records::plan(&candidate, &inputs, &mut changes)?;
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
     })?;
-    Ok((count, resets_count, defaults_count, reexports))
+    Ok((count, resets_count, defaults_count, reexports, reads))
 }

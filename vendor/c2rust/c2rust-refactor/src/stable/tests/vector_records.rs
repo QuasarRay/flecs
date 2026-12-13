@@ -48,6 +48,24 @@ pub type Count = Counts;
 pub struct ecs_vec_t { pub array: *mut ::core::ffi::c_void, pub count: Count, pub size: Count }
 extern "C" { fn ecs_vec_count(v: *const ecs_vec_t) -> Count; }
 pub unsafe fn original(v: *const ecs_vec_t) -> Count { ecs_vec_count(v) }
+pub unsafe fn stack_local(initial: ecs_vec_t) -> Count {
+    let mut local: ecs_vec_t = initial;
+    ecs_vec_count(&raw mut local)
+}
+pub unsafe fn shadowed(initial: ecs_vec_t) -> Count {
+    let mut local: ecs_vec_t = initial;
+    { let local: ecs_vec_t = initial; let _ = ecs_vec_count(&raw const local); }
+    ecs_vec_count(&raw mut local)
+}
+pub unsafe fn complicated(initial: ecs_vec_t) -> Count {
+    let mut locals: [ecs_vec_t; 1] = [initial];
+    ecs_vec_count(&raw mut locals[0])
+}
+pub unsafe fn local_function(initial: ecs_vec_t) -> Count {
+    let mut local: ecs_vec_t = initial;
+    let ecs_vec_count = |_: *const ecs_vec_t| 44;
+    ecs_vec_count(&raw mut local)
+}
 "#;
     let different = duplicate.replace("pub size: Count", "pub size: i64");
     let own_impl =
@@ -72,6 +90,9 @@ pub unsafe fn original(v: *const ecs_vec_t) -> Count { ecs_vec_count(v) }
     let merged = duplicate.replace(
         "#[derive(Copy, Clone)]\n#[repr(C)]\npub struct ecs_vec_t { pub array: *mut ::core::ffi::c_void, pub count: Count, pub size: Count }",
         "pub use crate::src::datastructures::vec::ecs_vec_t;",
+    ).replace(
+        "pub unsafe fn stack_local(initial: ecs_vec_t) -> Count {\n    let mut local: ecs_vec_t = initial;\n    ecs_vec_count(&raw mut local)\n}",
+        "pub unsafe fn stack_local(initial: ecs_vec_t) -> Count {\n    let mut local: ecs_vec_t = initial;\n    local.count\n}",
     );
     assert_eq!(
         fs::read_to_string(dir.join("src/commands.rs"))?,
@@ -101,6 +122,10 @@ fn safe_methods_work_through_both_module_paths() {
         vec::ecs_vec_t { array: std::ptr::null_mut(), count: 7, size: 12 };
     assert_eq!(value.count(), 7);
     assert_eq!(unsafe { commands::original(&value) }, value.count());
+    assert_eq!(unsafe { commands::stack_local(value) }, value.count());
+    assert_eq!(unsafe { commands::shadowed(value) }, value.count());
+    assert_eq!(unsafe { commands::complicated(value) }, value.count());
+    assert_eq!(unsafe { commands::local_function(value) }, 44);
     value.clear();
     assert_eq!((value.count(), value.size()), (0, 12));
 }
