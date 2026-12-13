@@ -1,7 +1,9 @@
 mod bitset;
 mod stack_reads;
+mod query_terms;
 
 pub(super) use bitset::plan as plan_bitsets;
+pub(super) use query_terms::plan as plan_query_terms;
 
 use super::{c_record, simple_name, Changes};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -80,6 +82,8 @@ fn known_type_namespace(source: &str, items: &[Item]) -> bool {
                         | Some("use ::libc;")
                         | Some(REEXPORT)
                         | Some(bitset::REEXPORT)
+                        | Some(query_terms::TERM_USE)
+                        | Some(query_terms::REF_USE)
                 )
         }
         // Unexpanded items or crate aliases can change the meaning of

@@ -655,7 +655,7 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, us
 pub(super) fn add(
     candidate: &Path,
     scratch: &Path,
-) -> io::Result<(usize, usize, usize, usize, usize, usize)> {
+) -> io::Result<(usize, usize, usize, usize, usize, usize, usize)> {
     let (candidate, scratch) = prepare(candidate, scratch)?;
     let (inputs, _) = run_analysis(&candidate, &scratch, "before", false)?;
     let mut changes = Changes::new();
@@ -683,6 +683,7 @@ pub(super) fn add(
     }
     let (reexports, reads) = vector_records::plan(&candidate, &inputs, &mut changes)?;
     let bitsets = vector_records::plan_bitsets(&candidate, &inputs, &mut changes)?;
+    let query_terms = vector_records::plan_query_terms(&candidate, &inputs, &mut changes)?;
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
@@ -694,5 +695,6 @@ pub(super) fn add(
         reexports,
         reads,
         bitsets,
+        query_terms,
     ))
 }

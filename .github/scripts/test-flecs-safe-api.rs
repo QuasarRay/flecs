@@ -138,3 +138,31 @@ fn initialized_bitsets_share_the_same_rust_type() {
     assert!(from_world.data.is_null());
     assert_eq!((from_world.count, from_world.size), (0, 0));
 }
+
+#[test]
+fn shared_query_terms_support_safe_predicates_on_both_paths() {
+    use flecs_rs::src::query::{api, validator};
+    let absent = api::ecs_term_ref_t {
+        id: 0,
+        name: std::ptr::null(),
+    };
+    let first: validator::ecs_term_ref_t = api::ecs_term_ref_t {
+        id: 21,
+        name: std::ptr::null(),
+    };
+    let term: api::ecs_term_t = validator::ecs_term_t {
+        id: 0,
+        src: absent,
+        first,
+        second: absent,
+        trav: 0,
+        inout: 0,
+        oper: 0,
+        field_index: 0,
+        flags_: 0,
+    };
+    assert!(!absent.is_set());
+    assert!(first.is_set());
+    assert!(term.is_initialized());
+    assert!(!term.match_0());
+}

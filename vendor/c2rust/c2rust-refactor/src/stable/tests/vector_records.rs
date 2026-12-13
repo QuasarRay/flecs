@@ -281,3 +281,125 @@ fn default_crosses_the_module_boundary_without_a_raw_pointer() {
     );
     Ok(())
 }
+
+#[test]
+fn reexports_only_equivalent_flecs_query_term_pairs() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust query records {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src/query"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    fs::write(
+        dir.join("lib.rs"),
+        "#![allow(non_camel_case_types)]\npub mod src { pub mod query { pub mod validator; } pub mod producer; pub mod mismatch; pub mod alias; pub mod local_impl; }",
+    )?;
+    let records = r#"#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_term_ref_t {
+    pub id: Id,
+    pub name: *const ::core::ffi::c_char,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_term_t {
+    pub id: Id,
+    pub src: ecs_term_ref_t,
+    pub first: ecs_term_ref_t,
+    pub second: ecs_term_ref_t,
+    pub trav: Id,
+    pub inout: i16,
+    pub oper: i16,
+    pub field_index: i8,
+    pub flags_: u16,
+}
+"#;
+    let canonical = format!("pub type Id = u64;\n{records}");
+    let duplicate = format!("pub type Id = ActualId;\npub type ActualId = u64;\n{records}");
+    let mismatch = duplicate.replace("pub oper: i16", "pub oper: u16");
+    let alias = format!("#[cfg(not(windows))]\npub type u64 = u32;\n{duplicate}");
+    let local_impl = format!("{duplicate}\nimpl ecs_term_ref_t {{ pub fn id(&self) -> Id {{ self.id }} }}\n");
+    for (name, value) in [
+        ("query/validator", &canonical),
+        ("producer", &duplicate),
+        ("mismatch", &mismatch),
+        ("alias", &alias),
+        ("local_impl", &local_impl),
+    ] {
+        fs::write(dir.join(format!("src/{name}.rs")), value)?;
+    }
+    let apply = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    let first = apply(&scratch)?;
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let merged = fs::read_to_string(dir.join("src/producer.rs"))?;
+    assert!(merged.contains("pub use crate::src::query::validator::ecs_term_ref_t;"));
+    assert!(merged.contains("pub use crate::src::query::validator::ecs_term_t;"));
+    assert!(!merged.contains("pub struct ecs_term"));
+    for (name, expected) in [
+        ("query/validator", canonical),
+        ("mismatch", mismatch),
+        ("alias", alias),
+        ("local_impl", local_impl),
+    ] {
+        assert_eq!(fs::read_to_string(dir.join(format!("src/{name}.rs")))?, expected);
+    }
+    let after = fixture.0.join("after");
+    fs::create_dir(&after)?;
+    let again = apply(&after)?;
+    assert!(
+        again.status.success(),
+        "{}",
+        String::from_utf8_lossy(&again.stderr)
+    );
+    assert_eq!(fs::read_to_string(dir.join("src/producer.rs"))?, merged);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"#[test]
+fn query_records_cross_modules_without_casts() {
+    use fixture::src::{producer, query::validator};
+    let first: producer::ecs_term_ref_t =
+        validator::ecs_term_ref_t { id: 21, name: std::ptr::null() };
+    let term: producer::ecs_term_t = validator::ecs_term_t {
+        id: 42, src: first, first, second: first, trav: 0,
+        inout: 0, oper: 0, field_index: 0, flags_: 0,
+    };
+    let term: validator::ecs_term_t = term;
+    assert_eq!((term.id, term.first.id), (42, 21));
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    Ok(())
+}
