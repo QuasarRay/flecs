@@ -62,7 +62,7 @@ jobs:
           & llvm-config-19 --version
 
       - name: Cache Rust dependencies and the vendored translator build
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684e
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
           path: |
             ~/.cargo/registry
