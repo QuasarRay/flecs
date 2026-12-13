@@ -358,6 +358,48 @@ impl<'c> Translation<'c> {
         )
     }
 
+    /// Emit the old value or the value written by a single SeqCst
+    /// read-modify-write, with the C operation's modulo-width arithmetic.
+    pub(crate) fn convert_sync_arithmetic_stable(
+        &self,
+        ctx: ExprContext,
+        bits: u32,
+        add: bool,
+        fetch_first: bool,
+        result_ty: Box<Type>,
+        dst: Box<Expr>,
+        src: Box<Expr>,
+    ) -> TranslationResult<WithStmts<Box<Expr>>> {
+        let atomic_type = format!("AtomicU{bits}");
+        let int_type = format!("u{bits}");
+        let dst_name = self.renamer.borrow_mut().fresh();
+        let src_name = self.renamer.borrow_mut().fresh();
+        let dst = mk().cast_expr(dst, mk().mutbl().ptr_ty(mk().path_ty(vec![int_type.as_str()])));
+        let src = mk().cast_expr(src, mk().path_ty(vec![int_type.as_str()]));
+        let bind = |name: &str, value: Box<Expr>| {
+            mk().local_stmt(Box::new(mk().local(mk().ident_pat(name), None, Some(value))))
+        };
+        let from_ptr = mk().abs_path_expr(vec!["core", "sync", "atomic", atomic_type.as_str(), "from_ptr"]);
+        let atomic = mk().call_expr(from_ptr, vec![mk().ident_expr(&dst_name)]);
+        let atomic = mk().unsafe_block_expr(mk().unsafe_block(vec![mk().expr_stmt(atomic)]));
+        let order = mk().abs_path_expr(vec!["core", "sync", "atomic", "Ordering", "SeqCst"]);
+        let fetch = if add { "fetch_add" } else { "fetch_sub" };
+        let old = mk().method_call_expr(atomic, fetch, vec![mk().ident_expr(&src_name), order]);
+        let result = if fetch_first {
+            old
+        } else {
+            // Do not load again: another thread can change the object after this update.
+            let wrapping = if add { "wrapping_add" } else { "wrapping_sub" };
+            mk().method_call_expr(old, wrapping, vec![mk().ident_expr(&src_name)])
+        };
+        let result = mk().cast_expr(result, result_ty);
+        self.convert_side_effects_expr(
+            ctx,
+            WithStmts::new(vec![bind(&dst_name, dst), bind(&src_name, src)], result),
+            "Builtin is not supposed to be used",
+        )
+    }
+
     pub(crate) fn convert_atomic_op(
         &self,
         ctx: ExprContext,

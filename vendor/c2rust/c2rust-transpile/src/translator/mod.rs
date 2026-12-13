@@ -1493,9 +1493,11 @@ impl<'c> Translation<'c> {
         f(item_store)
     }
 
-    /// Called when translation makes use of a language feature that will require a feature-gate.
+    /// Record a Rust feature gate only when the generated construct still needs it.
     pub fn use_feature(&self, feature: &'static str) {
-        self.features.borrow_mut().insert(feature);
+        if !matches!(feature, "asm" | "label_break_value" | "raw_ref_op") {
+            self.features.borrow_mut().insert(feature);
+        }
     }
 
     pub fn get_pragmas(&self) -> PragmaVec {

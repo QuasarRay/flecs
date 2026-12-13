@@ -860,9 +860,47 @@ impl<'c> Translation<'c> {
                 let arg0 = self.convert_expr(ctx.used(), args[0], None)?;
                 let arg1 = self.convert_expr(ctx.used(), args[1], None)?;
                 let fetch_first = builtin_name.starts_with("__sync_fetch");
+                let target = &self.ast_context.target;
+                // The SysV x86-64 ABI naturally aligns these integer widths
+                // to the same size required by the corresponding AtomicU type.
+                // Keep the existing lowering for other targets and widths.
+                let bits = if target.starts_with("x86_64-")
+                    && target.contains("-linux")
+                    && !target.ends_with("x32")
+                {
+                    use CTypeKind::*;
+                    let bits = match self.ast_context.resolve_type(result_ty.ctype).kind {
+                        Char | SChar | UChar | Int8 | UInt8 => 8,
+                        Short | UShort | Int16 | UInt16 => 16,
+                        Int | UInt | Int32 | UInt32 => 32,
+                        Long | ULong | LongLong | ULongLong | Int64 | UInt64 => 64,
+                        _ => 0,
+                    };
+                    let builtin_bits = builtin_name
+                        .rsplit('_')
+                        .next()
+                        .and_then(|width| width.parse::<u32>().ok())
+                        .and_then(|width| width.checked_mul(8));
+                    (bits != 0 && builtin_bits == Some(bits)).then_some(bits)
+                } else {
+                    None
+                };
                 arg0.and_then(|arg0| {
                     arg1.and_then(|arg1| {
-                        self.convert_atomic_op(ctx, func_name, arg0, arg1, fetch_first)
+                        match (func_name, bits) {
+                            ("atomic_xadd_seqcst" | "atomic_xsub_seqcst", Some(bits)) => {
+                                self.convert_sync_arithmetic_stable(
+                                    ctx,
+                                    bits,
+                                    func_name == "atomic_xadd_seqcst",
+                                    fetch_first,
+                                    self.convert_type(result_ty.ctype)?,
+                                    arg0,
+                                    arg1,
+                                )
+                            }
+                            _ => self.convert_atomic_op(ctx, func_name, arg0, arg1, fetch_first),
+                        }
                     })
                 })
             }
