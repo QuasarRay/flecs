@@ -96,6 +96,13 @@ jobs:
           & ./.github/scripts/test-flecs-rust.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Install uv for the refactoring engine's AST generator
+        if: ${{ success() }}
+        uses: astral-sh/setup-uv@eac588ad8def6316056a12d4907a9d4d84ff7a3b # v7.3.0
+        with:
+          version: "0.8.24"
+          enable-cache: false
+
       - name: Build and run the vendored refactoring engine on a copy
         if: ${{ success() }}
         run: |
