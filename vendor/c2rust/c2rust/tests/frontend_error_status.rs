@@ -399,7 +399,7 @@ fn build_files_accept_source_names_starting_with_a_digit() {
 
     let rustc = env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
     let result = Command::new(rustc)
-        .env("RUSTC_BOOTSTRAP", "1")
+        .env_remove("RUSTC_BOOTSTRAP")
         .args(["--edition=2021", "--crate-type=lib", "--emit=metadata"])
         .arg(generated.join("lib.rs"))
         .arg("-o")
@@ -545,7 +545,7 @@ fn in_place_build_files_use_the_actual_paths_of_normalized_modules() {
     assert!(!dir.path().join("_842").exists());
 
     let result = Command::new(env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
-        .env("RUSTC_BOOTSTRAP", "1")
+        .env_remove("RUSTC_BOOTSTRAP")
         .args(["--edition=2021", "--crate-type=lib", "--emit=metadata"])
         .arg(dir.path().join("c2rust-lib.rs"))
         .arg("-o")
@@ -809,7 +809,7 @@ fn compare_main_with_native(source: &str, run: impl Fn(&std::path::Path) -> std:
     let target = dir.path().join("target");
     let build_rust = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .current_dir(&output)
-        .env("RUSTC_BOOTSTRAP", "1")
+        .env_remove("RUSTC_BOOTSTRAP")
         .args(["build", "--offline", "--bin", "fixture", "--target-dir"])
         .arg(&target)
         .output()

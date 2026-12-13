@@ -160,7 +160,7 @@ int main(void)
     let object = scratch.0.join("translated.o");
     checked(
         Command::new(env::var_os("RUSTC").unwrap_or_else(|| "rustc".into()))
-            .env("RUSTC_BOOTSTRAP", "1")
+            .env_remove("RUSTC_BOOTSTRAP")
             .args([
                 "--edition=2021",
                 "--crate-type=lib",

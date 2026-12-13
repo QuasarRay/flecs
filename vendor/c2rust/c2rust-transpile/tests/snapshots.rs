@@ -133,8 +133,9 @@ fn transpile(platform: Option<&str>, c_path: &Path) {
     // Don't need to worry about platform clashes here, as this is immediately deleted.
     let rlib_path = format!("lib{crate_name}.rlib");
     let status = Command::new("rustc")
+        .env_remove("RUSTC_BOOTSTRAP")
         .args([
-            "+nightly-2023-04-15",
+            "+stable",
             "--crate-type",
             "lib",
             "--edition",

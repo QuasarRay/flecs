@@ -134,7 +134,7 @@ jobs:
           $target = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target'
           cargo +stable test --locked --manifest-path $manifest -p c2rust-transpile --lib --target-dir $target
           cargo +stable test --locked --manifest-path $manifest -p c2rust-asm-casts --lib --target-dir $target
-          cargo +stable test --locked --manifest-path $manifest -p c2rust --features modern-linux-varargs-tests --target-dir $target
+          cargo +stable test --locked --no-fail-fast --manifest-path $manifest -p c2rust --features modern-linux-varargs-tests --target-dir $target
 
       - name: Preserve raw Rust and diagnostic report
         if: ${{ always() }}

@@ -160,7 +160,7 @@ impl Fixture {
         extra: &[&str],
     ) {
         let mut command = self.command(&self.rustc);
-        command.env("RUSTC_BOOTSTRAP", "1").args([
+        command.env_remove("RUSTC_BOOTSTRAP").args([
             "--edition=2021",
             "--crate-type=lib",
             "-Awarnings",
@@ -931,7 +931,7 @@ fn compare_hosted_asm_program(name: &str) {
     assert!(Regex::new(r"\basm!\s*\(").unwrap().is_match(&emitted), "{emitted}");
     fixture.checked(
         fixture.command(&fixture.rustc)
-            .env("RUSTC_BOOTSTRAP", "1")
+            .env_remove("RUSTC_BOOTSTRAP")
             .args(["--edition=2021", "-Awarnings", "-Copt-level=2"])
             .arg(&generated)
             .args(["-o", "translated"]),
@@ -978,7 +978,7 @@ fn x86_hosted_asm_call_preserves_the_fixed_stack_register() {
     assert!(!invented.is_match(&emitted), "invented storage for rsp: {emitted}");
     fixture.checked(
         fixture.command(&fixture.rustc)
-            .env("RUSTC_BOOTSTRAP", "1")
+            .env_remove("RUSTC_BOOTSTRAP")
             .args([
                 "--edition=2021", "--crate-name", "stack_call_probe", "-Awarnings", "-Copt-level=2",
                 "-Cno-redzone=yes", "-Cforce-frame-pointers=yes",
@@ -1626,7 +1626,7 @@ fn x86_clang_unroll_full_preserves_loop_execution() {
     let generated = fixture.work.path().join("generated/src/loop_hint.rs");
     fixture.checked(
         fixture.command(&fixture.rustc)
-            .env("RUSTC_BOOTSTRAP", "1")
+            .env_remove("RUSTC_BOOTSTRAP")
             .args(["--edition=2021", "-Awarnings", "-Copt-level=2"])
             .arg(&generated)
             .args(["-o", "translated"]),
@@ -1752,4 +1752,34 @@ fn x86_clear_page_alternatives_reject_unproved_stack_operand_removal() {
 #[test]
 fn x86_extern_array_preserves_separate_block_bindings() {
     Fixture::new("x86-repeated-block-extern").compare("input.c", FREESTANDING, &[]);
+}
+
+#[test]
+fn x86_sync_add_sub_lower_to_stable_atomics() {
+    let fixture = Fixture::new("sync_add_sub");
+    let source = fixture.copy_source("sync_add_sub.c");
+    fixture.checked(
+        fixture.command(&fixture.clang)
+            .args(OPTIMIZED)
+            .args(["-no-pie"])
+            .arg(&source)
+            .arg(fixture.source.join("check.c"))
+            .args(["-o", "native"]),
+    );
+    fixture.run("native");
+
+    let generated = fixture.translated_source(&source, OPTIMIZED, &[], "generated");
+    let emitted = fs::read_to_string(&generated).expect("read unchanged generated Rust");
+    assert!(
+        emitted.contains("fetch_add") && emitted.contains("fetch_sub"),
+        "C2Rust must emit stable fetch_add/fetch_sub methods, not removed atomic intrinsics"
+    );
+    fixture.checked(
+        fixture.command(&fixture.rustc)
+            .env_remove("RUSTC_BOOTSTRAP")
+            .args(["--edition=2021", "--crate-type=lib", "-Awarnings", "--emit=obj"])
+            .arg(&generated)
+            .args(["-o", "translated.o"]),
+    );
+    fixture.link_and_run("translated.o", "translated", &[]);
 }
