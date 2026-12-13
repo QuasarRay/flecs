@@ -63,9 +63,21 @@ fn scalar(ty: &Type) -> bool {
     }
 }
 
-/// No function calls, globals, coercions to pointers, scopes, dereferences,
-/// methods, macros, or explicit unsafe operations are admitted by this grammar.
-fn pure(expr: &Expr, params: &BTreeSet<String>) -> bool {
+fn ffi_integer_cast_receiver(expr: &Expr) -> bool {
+    match expr {
+        Expr::Paren(e) if e.attrs.is_empty() => ffi_integer_cast_receiver(&e.expr),
+        Expr::Cast(e) if e.attrs.is_empty() => {
+            matches!(e.ty.as_ref(), Type::Path(ty) if ty.path.leading_colon.is_some())
+                && scalar(&e.ty)
+        }
+        _ => false,
+    }
+}
+
+/// No free calls, globals, pointer coercions, scopes, dereferences, or macros.
+/// Admit only the total integer intrinsic on an explicit canonical FFI integer
+/// cast, so a trait method or locally shadowable type is not mistaken for it.
+fn pure(expr: &Expr, params: &BTreeSet<String>, aliases: &BTreeSet<String>) -> bool {
     match expr {
         Expr::Lit(e) => {
             e.attrs.is_empty() && matches!(e.lit, Lit::Bool(_) | Lit::Char(_) | Lit::Int(_))
@@ -77,13 +89,23 @@ fn pure(expr: &Expr, params: &BTreeSet<String>) -> bool {
                     .get_ident()
                     .is_some_and(|id| params.contains(&id.to_string()))
         }
-        Expr::Paren(e) => e.attrs.is_empty() && pure(&e.expr, params),
+        Expr::Paren(e) => e.attrs.is_empty() && pure(&e.expr, params, aliases),
         Expr::Unary(e) => {
             e.attrs.is_empty()
                 && matches!(e.op, UnOp::Not(_) | UnOp::Neg(_))
-                && pure(&e.expr, params)
+                && pure(&e.expr, params, aliases)
         }
-        Expr::Cast(e) => e.attrs.is_empty() && scalar(&e.ty) && pure(&e.expr, params),
+        Expr::Cast(e) => {
+            e.attrs.is_empty() && signature_scalar(&e.ty, aliases) && pure(&e.expr, params, aliases)
+        }
+        Expr::MethodCall(e) => {
+            e.attrs.is_empty()
+                && e.method == "trailing_zeros"
+                && e.turbofish.is_none()
+                && e.args.is_empty()
+                && ffi_integer_cast_receiver(&e.receiver)
+                && pure(&e.receiver, params, aliases)
+        }
         Expr::Binary(e) => {
             e.attrs.is_empty()
                 && matches!(
@@ -100,8 +122,8 @@ fn pure(expr: &Expr, params: &BTreeSet<String>) -> bool {
                         | BinOp::BitAnd(_)
                         | BinOp::BitOr(_)
                 )
-                && pure(&e.left, params)
-                && pure(&e.right, params)
+                && pure(&e.left, params, aliases)
+                && pure(&e.right, params, aliases)
         }
         _ => false,
     }
@@ -116,8 +138,15 @@ fn signature_scalar(ty: &Type, aliases: &BTreeSet<String>) -> bool {
 fn approved_qualifier(function: &ItemFn, aliases: &BTreeSet<String>) -> Option<Range<usize>> {
     let sig = &function.sig;
     let qualifier = sig.unsafety.as_ref()?;
+    // A standalone compiler inline hint does not change callable visibility,
+    // type checking or linkage. Preserve it; other attributes are not proven.
+    let supported_attrs = match function.attrs.as_slice() {
+        [] => true,
+        [attr] => matches!(&attr.meta, syn::Meta::Path(path) if path.is_ident("inline")),
+        _ => false,
+    };
     if !matches!(function.vis, Visibility::Inherited)
-        || !function.attrs.is_empty()
+        || !supported_attrs
         || sig.asyncness.is_some()
         || sig.constness.is_some()
         || sig.variadic.is_some()
@@ -156,26 +185,41 @@ fn approved_qualifier(function: &ItemFn, aliases: &BTreeSet<String>) -> Option<R
         other if semi.is_none() => other,
         _ => return None,
     };
-    pure(value, &params).then(|| qualifier.span.byte_range())
+    pure(value, &params, aliases).then(|| qualifier.span.byte_range())
 }
 
 fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
-    // Know only direct, unconditional aliases in this exact module. Do not follow
-    // imports or generic, transitive, qualified, or macro-generated aliases.
-    let aliases = items
+    // Close only over unconditional aliases in this exact module. An alias
+    // becomes eligible only if it resolves to an already known scalar; cycles,
+    // imports, qualified aliases and non-scalar endpoints are never admitted.
+    let mut pending = items
         .iter()
         .filter_map(|item| match item {
             Item::Type(alias)
                 if alias.attrs.is_empty()
                     && alias.generics.params.is_empty()
-                    && alias.generics.where_clause.is_none()
-                    && scalar(&alias.ty) =>
+                    && alias.generics.where_clause.is_none() =>
             {
-                Some(alias.ident.to_string())
+                Some(alias)
             }
             _ => None,
         })
-        .collect();
+        .collect::<Vec<_>>();
+    let mut aliases = BTreeSet::new();
+    loop {
+        let before = pending.len();
+        pending.retain(|alias| {
+            if signature_scalar(&alias.ty, &aliases) {
+                aliases.insert(alias.ident.to_string());
+                false
+            } else {
+                true
+            }
+        });
+        if pending.len() == before {
+            break;
+        }
+    }
     for item in items {
         match item {
             Item::Fn(f) => ranges.extend(approved_qualifier(f, &aliases)),

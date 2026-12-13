@@ -87,7 +87,9 @@ unsafe extern "C" fn socket_is_valid(sock: Socket) -> Status {
 #[cfg(all())]
 type Conditional = i32;
 unsafe extern "C" fn conditional(x: Conditional) -> bool { x > 0 }
-type Indirect = Socket;
+type LocalChain = Socket;
+unsafe extern "C" fn direct_chain(x: LocalChain) -> bool { x > 0 }
+type Indirect = self::Socket;
 unsafe extern "C" fn indirect(x: Indirect) -> bool { x > 0 }
 mod nested {
     type Socket = *const i32;
@@ -109,9 +111,85 @@ mod nested {
     );
     assert_eq!(
         fs::read_to_string(source)?,
+        before
+            .replacen(
+                r#"unsafe extern "C" fn socket_is_valid"#,
+                r#"extern "C" fn socket_is_valid"#,
+                1
+            )
+            .replacen(
+                r#"unsafe extern "C" fn direct_chain"#,
+                r#"extern "C" fn direct_chain"#,
+                1
+            )
+    );
+    Ok(())
+}
+
+#[test]
+fn accepts_integer_trailing_zeros_through_local_aliases() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust integer intrinsics {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"type Base = ::core::ffi::c_ulonglong;
+type Middle = Base;
+type Word = Middle;
+type Ret = i32;
+type Count = Ret;
+#[inline]
+unsafe extern "C" fn low_zero_bits(v: Word) -> Count {
+    (v as ::core::ffi::c_ulonglong).trailing_zeros() as i32 as Count
+}
+#[inline(never)]
+unsafe extern "C" fn attributed_options(v: Word) -> Count {
+    (v as ::core::ffi::c_ulonglong).trailing_zeros() as Count
+}
+unsafe extern "C" fn same_method_unproven(v: Word) -> Count {
+    v.trailing_zeros() as Count
+}
+unsafe extern "C" fn bare_cast(v: Word) -> Count {
+    (v as u64).trailing_zeros() as Count
+}
+unsafe extern "C" fn another_method(v: Word) -> Count {
+    (v as ::core::ffi::c_ulonglong).count_ones() as Count
+}
+type Pointer = *const u8;
+type WordPointer = Pointer;
+unsafe extern "C" fn derefs(p: WordPointer) -> Count {
+    ((*p) as ::core::ffi::c_ulonglong).trailing_zeros() as Count
+}
+"#;
+    fs::write(&source, before)?;
+    let output = Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+        .arg("make_pure_helpers_safe")
+        .arg(&dir)
+        .arg(&scratch)
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(source)?,
         before.replacen(
-            "unsafe extern \"C\" fn socket_is_valid",
-            "extern \"C\" fn socket_is_valid",
+            r#"unsafe extern "C" fn low_zero_bits"#,
+            r#"extern "C" fn low_zero_bits"#,
             1
         )
     );
