@@ -104,17 +104,18 @@ fn analyze(crate_dir: &Path, work: &Path, round: &str) -> io::Result<Changes> {
         for (start, end) in spans.into_iter().rev() {
             const TOKEN: &str = "unsafe";
             let token_end = start.saturating_add(TOKEN.len());
+            // Rustc may highlight just the keyword or a longer span.
             if end > source.len()
                 || token_end > last
-                || token_end >= end
+                || token_end > end
                 || source.get(start..token_end) != Some(TOKEN)
                 || !matches!(
-                    source.as_bytes()[token_end],
-                    b' ' | b'\t' | b'\r' | b'\n' | b'{' | b'/'
+                    source.as_bytes().get(token_end),
+                    Some(b' ' | b'\t' | b'\r' | b'\n' | b'{' | b'/')
                 )
             {
                 return Err(io::Error::other(format!(
-                    "unexpected compiler span in {}",
+                    "unexpected compiler span {start}..{end} in {}",
                     file.display()
                 )));
             }
@@ -219,15 +220,20 @@ mod tests {
         let leaf_path = dir.join("src/nested/leaf name.rs");
         let before = r#"// π retains byte offsets
 pub fn safe() -> u8 { unsafe /* comment */ { 4 } }
+pub static mut INITIAL: u8 = unsafe { 7 };
+pub fn ordinary() -> u8 { unsafe { 9 } }
 pub unsafe extern "C" fn read(p: *const u8) -> u8 { unsafe { *p } }
 macro_rules! example { () => { unsafe { 8 } } }
 pub fn macro_call() -> u8 { example!() }
 "#;
         fs::write(&leaf_path, before)?;
-        assert_eq!(fix_unused_unsafe(&dir, &work)?, 1);
+        assert_eq!(fix_unused_unsafe(&dir, &work)?, 3);
         assert_eq!(
             fs::read_to_string(&leaf_path)?,
-            before.replace("unsafe /* comment */", " /* comment */")
+            before
+                .replace("unsafe /* comment */", " /* comment */")
+                .replace("unsafe { 7 }", " { 7 }")
+                .replace("unsafe { 9 }", " { 9 }")
         );
         assert_eq!(fs::read_to_string(dir.join("src/lib.rs"))?, root);
         Ok(())
