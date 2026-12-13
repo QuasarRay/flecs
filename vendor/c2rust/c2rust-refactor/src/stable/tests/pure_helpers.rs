@@ -58,3 +58,62 @@ unsafe extern "C" fn reads_global() -> bool { COUNTER != 0 }
     );
     Ok(())
 }
+
+#[test]
+fn accepts_same_module_unconditional_primitive_aliases_only() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust scalar aliases {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"pub type Socket = ::core::ffi::c_int;
+type Status = bool;
+unsafe extern "C" fn socket_is_valid(sock: Socket) -> Status {
+    return sock >= 0 as ::core::ffi::c_int;
+}
+#[cfg(all())]
+type Conditional = i32;
+unsafe extern "C" fn conditional(x: Conditional) -> bool { x > 0 }
+type Indirect = Socket;
+unsafe extern "C" fn indirect(x: Indirect) -> bool { x > 0 }
+mod nested {
+    type Socket = *const i32;
+    unsafe extern "C" fn read(x: Socket) -> bool { *x > 0 }
+    use super::Status;
+    unsafe extern "C" fn imported() -> Status { true }
+}
+"#;
+    fs::write(&source, before)?;
+    let output = Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+        .arg("make_pure_helpers_safe")
+        .arg(&dir)
+        .arg(&scratch)
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        fs::read_to_string(source)?,
+        before.replacen(
+            "unsafe extern \"C\" fn socket_is_valid",
+            "extern \"C\" fn socket_is_valid",
+            1
+        )
+    );
+    Ok(())
+}

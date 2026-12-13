@@ -5,10 +5,9 @@ $PSNativeCommandUseErrorActionPreference = $true
 $Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $Raw = Join-Path $Root 'flecs-rs'
 $Candidate = Join-Path $env:RUNNER_TEMP 'flecs-refactored'
-$Build = Join-Path $env:RUNNER_TEMP 'c2rust-stable-refactor-target'
+$C2Rust = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target/release/c2rust'
 $Target = Join-Path $env:RUNNER_TEMP 'flecs-refactor-target'
 $Report = Join-Path $Root '.c2rust-run'
-$Vendor = Join-Path $Root 'vendor/c2rust'
 New-Item -ItemType Directory -Force $Report | Out-Null
 if (Test-Path -LiteralPath $Candidate) { throw 'Refactoring candidate must be a fresh copy' }
 function Get-RustManifest([string] $Directory) {
@@ -29,7 +28,7 @@ try {
         foreach ($Pass in @('make_pure_helpers_safe', 'fix_unused_unsafe', 'fix_redundant_casts')) {
             $Scratch = Join-Path $env:RUNNER_TEMP "flecs-stable-refactor-$Pass"
             New-Item -ItemType Directory -ErrorAction Stop $Scratch | Out-Null
-            cargo +stable run --locked --manifest-path "$Vendor/c2rust-refactor/src/stable/Cargo.toml" --target-dir $Build -- $Pass $Candidate $Scratch *>> "$Report/refactor-engine.log"
+            & $C2Rust refactor-stable $Pass $Candidate $Scratch *>> "$Report/refactor-engine.log"
         }
     } catch {
         if (Test-Path -LiteralPath "$Report/refactor-engine.log") {

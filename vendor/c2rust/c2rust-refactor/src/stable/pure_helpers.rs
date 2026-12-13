@@ -107,7 +107,13 @@ fn pure(expr: &Expr, params: &BTreeSet<String>) -> bool {
     }
 }
 
-fn approved_qualifier(function: &ItemFn) -> Option<Range<usize>> {
+fn signature_scalar(ty: &Type, aliases: &BTreeSet<String>) -> bool {
+    scalar(ty)
+        || matches!(ty, Type::Path(path) if path.qself.is_none()
+            && path.path.get_ident().is_some_and(|id| aliases.contains(&id.to_string())))
+}
+
+fn approved_qualifier(function: &ItemFn, aliases: &BTreeSet<String>) -> Option<Range<usize>> {
     let sig = &function.sig;
     let qualifier = sig.unsafety.as_ref()?;
     if !matches!(function.vis, Visibility::Inherited)
@@ -121,7 +127,7 @@ fn approved_qualifier(function: &ItemFn) -> Option<Range<usize>> {
     {
         return None;
     }
-    if !matches!(&sig.output, ReturnType::Type(_, ty) if scalar(ty)) {
+    if !matches!(&sig.output, ReturnType::Type(_, ty) if signature_scalar(ty, aliases)) {
         return None;
     }
     let mut params = BTreeSet::new();
@@ -132,7 +138,7 @@ fn approved_qualifier(function: &ItemFn) -> Option<Range<usize>> {
         let Pat::Ident(pat) = arg.pat.as_ref() else {
             return None;
         };
-        if !scalar(&arg.ty)
+        if !signature_scalar(&arg.ty, aliases)
             || !arg.attrs.is_empty()
             || !pat.attrs.is_empty()
             || pat.subpat.is_some()
@@ -154,9 +160,25 @@ fn approved_qualifier(function: &ItemFn) -> Option<Range<usize>> {
 }
 
 fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
+    // Know only direct, unconditional aliases in this exact module. Do not follow
+    // imports or generic, transitive, qualified, or macro-generated aliases.
+    let aliases = items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Type(alias)
+                if alias.attrs.is_empty()
+                    && alias.generics.params.is_empty()
+                    && alias.generics.where_clause.is_none()
+                    && scalar(&alias.ty) =>
+            {
+                Some(alias.ident.to_string())
+            }
+            _ => None,
+        })
+        .collect();
     for item in items {
         match item {
-            Item::Fn(f) => ranges.extend(approved_qualifier(f)),
+            Item::Fn(f) => ranges.extend(approved_qualifier(f, &aliases)),
             Item::Mod(m) if m.attrs.is_empty() => {
                 if let Some((_, nested)) = &m.content {
                     collect(nested, ranges);

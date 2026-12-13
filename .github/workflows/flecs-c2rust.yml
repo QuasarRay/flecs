@@ -105,9 +105,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $env:C2RUST_STABLE_RUSTC = (& rustup which --toolchain stable rustc).Trim()
-          cargo +stable test --locked --manifest-path ./vendor/c2rust/c2rust-refactor/src/stable/Cargo.toml --target-dir "$env:RUNNER_TEMP/c2rust-stable-refactor-target"
+          $manifest = Join-Path $PWD 'vendor/c2rust/c2rust-refactor/src/stable/Cargo.toml'
+          $target = Join-Path $env:RUNNER_TEMP 'c2rust-stable-refactor-target'
+          cargo +stable test --locked --manifest-path $manifest --target-dir $target
+          cargo +stable build --locked --manifest-path $manifest --target-dir $target --bin c2rust-refactor-stable
+          $exe = Join-Path $target 'debug/c2rust-refactor-stable'
+          $destination = Join-Path $env:RUNNER_TEMP 'c2rust-vendor-target/release/c2rust-refactor-stable'
+          Copy-Item -LiteralPath $exe -Destination $destination
 
-      - name: Run C2Rust's stable refactoring passes on a copy
+      - name: Run C2Rust's stable refactoring passes via its CLI on a copy
         if: ${{ success() && steps.stable-refactor-tests.outcome == 'success' }}
         run: |
           & ./.github/scripts/refactor-flecs-rust.ps1
