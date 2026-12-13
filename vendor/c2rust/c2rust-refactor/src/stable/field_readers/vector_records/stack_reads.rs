@@ -1,7 +1,7 @@
 use super::{integer, parse, RECORD, REEXPORT};
 use crate::field_readers::{c_reader, raw_base};
 use crate::pure_helpers::simple_name;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::ops::Range;
 use syn::{
     spanned::Spanned,
@@ -227,6 +227,9 @@ pub(super) fn rewrite(source: &str, providers: &Providers) -> Option<(String, us
         return None;
     }
     let parsed = parse(source)?;
+    if !super::known_type_namespace(source, &parsed.items) {
+        return None;
+    }
     let reexport = parsed.items.iter().any(|item| {
         matches!(item, Item::Use(it) if it.attrs.is_empty()
             && source.get(it.span().byte_range()) == Some(REEXPORT))

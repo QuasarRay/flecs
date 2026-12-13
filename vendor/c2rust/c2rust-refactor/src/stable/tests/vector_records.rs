@@ -28,7 +28,7 @@ fn reexports_only_equivalent_vector_records_with_their_safe_methods() -> io::Res
     )?;
     fs::write(
         dir.join("lib.rs"),
-        "#![allow(non_camel_case_types)]\npub mod src { pub mod datastructures { pub mod vec; } pub mod commands; pub mod different; pub mod own_impl; }",
+        "#![allow(non_camel_case_types)]\nextern crate self as libc;\npub mod src { pub mod datastructures { pub mod vec; } pub mod commands; pub mod different; pub mod own_impl; pub mod shadowed; }",
     )?;
     let canonical = r#"pub type Count = i32;
 #[derive(Copy, Clone)]
@@ -41,7 +41,8 @@ pub unsafe extern "C" fn ecs_vec_size(v: *const ecs_vec_t) -> Count { (*v).size 
 #[no_mangle]
 pub unsafe extern "C" fn ecs_vec_clear(v: *mut ecs_vec_t) { (*v).count = 0; }
 "#;
-    let duplicate = r#"pub type Counts = i32;
+    let duplicate = r#"use ::libc;
+pub type Counts = i32;
 pub type Count = Counts;
 #[derive(Copy, Clone)]
 #[repr(C)]
@@ -74,6 +75,8 @@ pub unsafe fn local_function(initial: ecs_vec_t) -> Count {
     fs::write(dir.join("src/commands.rs"), duplicate)?;
     fs::write(dir.join("src/different.rs"), &different)?;
     fs::write(dir.join("src/own_impl.rs"), &own_impl)?;
+    let shadowed = format!("use ::std::primitive::i64 as i32;\n{duplicate}");
+    fs::write(dir.join("src/shadowed.rs"), &shadowed)?;
     let pass = |scratch: &std::path::Path| {
         Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
             .arg("add_scalar_field_readers")
@@ -101,6 +104,7 @@ pub unsafe fn local_function(initial: ecs_vec_t) -> Count {
     );
     assert_eq!(fs::read_to_string(dir.join("src/different.rs"))?, different);
     assert_eq!(fs::read_to_string(dir.join("src/own_impl.rs"))?, own_impl);
+    assert_eq!(fs::read_to_string(dir.join("src/shadowed.rs"))?, shadowed);
     assert!(fs::read_to_string(dir.join("src/datastructures/vec.rs"))?.starts_with(canonical));
     let after = fixture.0.join("after");
     fs::create_dir(&after)?;
@@ -128,6 +132,110 @@ fn safe_methods_work_through_both_module_paths() {
     assert_eq!(unsafe { commands::local_function(value) }, 44);
     value.clear();
     assert_eq!((value.count(), value.size()), (0, 12));
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args([
+            "+stable",
+            "test",
+            "--offline",
+            "--locked",
+            "--test",
+            "consumer",
+        ])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    Ok(())
+}
+
+#[test]
+fn reexports_bitsets_only_when_the_owned_default_and_layout_agree() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust bitset records {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src/datastructures"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    fs::write(
+        dir.join("lib.rs"),
+        "#![allow(non_camel_case_types)]\npub mod src { pub mod datastructures { pub mod bitset; } pub mod table; pub mod different; pub mod shadowed; }",
+    )?;
+    let record = "#[derive(Copy, Clone)]\n#[repr(C)]\npub struct ecs_bitset_t { pub data: *mut Word, pub count: Count, pub size: Count }";
+    let canonical = format!(
+        "pub type Word = u64;\npub type Count = i32;\n{record}\n#[no_mangle]\npub unsafe extern \"C\" fn flecs_bitset_init(p: *mut ecs_bitset_t) {{\n    (*p).data = ::core::ptr::null_mut::<Word>();\n    (*p).count = 0;\n    (*p).size = 0;\n}}\n"
+    );
+    let extra = format!(
+        "pub type Word = W;\npub type W = u64;\npub type Count = i32;\n{record}\npub fn length(p: &ecs_bitset_t) -> Count {{ p.count }}\n"
+    );
+    let different = extra.replace("pub type W = u64;", "pub type W = u32;");
+    fs::write(dir.join("src/datastructures/bitset.rs"), &canonical)?;
+    fs::write(dir.join("src/table.rs"), &extra)?;
+    fs::write(dir.join("src/different.rs"), &different)?;
+    let shadowed = format!("use ::std::primitive::u32 as u64;\n{extra}");
+    fs::write(dir.join("src/shadowed.rs"), &shadowed)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    let first = pass(&scratch)?;
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let merged = extra.replace(
+        record,
+        "pub use crate::src::datastructures::bitset::ecs_bitset_t;",
+    );
+    assert_eq!(
+        fs::read_to_string(dir.join("src/table.rs"))?,
+        merged,
+        "reuse the canonical bitset and its generated Default only when the layouts agree"
+    );
+    assert_eq!(fs::read_to_string(dir.join("src/different.rs"))?, different);
+    assert_eq!(fs::read_to_string(dir.join("src/shadowed.rs"))?, shadowed);
+    assert!(fs::read_to_string(dir.join("src/datastructures/bitset.rs"))?.starts_with(&canonical));
+    let after = fixture.0.join("after");
+    fs::create_dir(&after)?;
+    let again = pass(&after)?;
+    assert!(
+        again.status.success(),
+        "{}",
+        String::from_utf8_lossy(&again.stderr)
+    );
+    assert_eq!(fs::read_to_string(dir.join("src/table.rs"))?, merged);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"#[test]
+fn default_crosses_the_module_boundary_without_a_raw_pointer() {
+    use fixture::src::{datastructures::bitset, table};
+    let value: table::ecs_bitset_t = bitset::ecs_bitset_t::default();
+    assert_eq!(table::length(&value), 0);
+    let same = table::ecs_bitset_t::default();
+    assert!(same.data.is_null());
 }
 "#,
     )?;

@@ -1,4 +1,7 @@
+mod bitset;
 mod stack_reads;
+
+pub(super) use bitset::plan as plan_bitsets;
 
 use super::{c_record, simple_name, Changes};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -24,15 +27,15 @@ fn public_module<'a>(items: &'a [Item], name: &str) -> Option<&'a ItemMod> {
 
 /// Verify the ordinary module declarations that determine the canonical path.
 /// Don't infer Rust module names from filenames alone.
-fn has_canonical_module(root: &syn::File) -> Option<()> {
+fn has_canonical_module(root: &syn::File, name: &str) -> Option<()> {
     let (_, src) = public_module(&root.items, "src")?.content.as_ref()?;
     let (_, ds) = public_module(src, "datastructures")?.content.as_ref()?;
-    public_module(ds, "vec")?.content.is_none().then_some(())
+    public_module(ds, name)?.content.is_none().then_some(())
 }
 
-fn record(items: &[Item]) -> Option<&ItemStruct> {
+fn record<'a>(items: &'a [Item], name: &str) -> Option<&'a ItemStruct> {
     let record = items.iter().find_map(|item| match item {
-        Item::Struct(it) if it.ident == RECORD => Some(it),
+        Item::Struct(it) if it.ident == name => Some(it),
         _ => None,
     })?;
     if !c_record(record) || record.attrs.len() != 2 {
@@ -67,29 +70,53 @@ fn qualified_core_type(ty: &Type, name: &str) -> bool {
             .all(|s| matches!(s.arguments, PathArguments::None))
 }
 
-fn integer<'a>(mut ty: &'a Type, aliases: &BTreeMap<String, &'a Type>) -> Option<&'static str> {
-    let mut seen = BTreeSet::new();
-    loop {
-        if qualified_core_type(ty, "c_int") {
-            return Some("::core::ffi::c_int");
+fn known_type_namespace(source: &str, items: &[Item]) -> bool {
+    items.iter().all(|item| match item {
+        Item::Use(it) => {
+            it.attrs.is_empty()
+                && matches!(
+                    source.get(it.span().byte_range()),
+                    Some("use ::c2rust_bitfields;")
+                        | Some("use ::libc;")
+                        | Some(REEXPORT)
+                        | Some(bitset::REEXPORT)
+                )
         }
-        let name = simple_name(ty)?;
-        if let Some(alias) = aliases.get(&name) {
-            if !seen.insert(name) {
-                return None;
-            }
-            ty = alias;
-        } else {
-            return (name == "i32").then_some("i32");
-        }
-    }
+        // Unexpanded items or crate aliases can change the meaning of
+        // primitive type names and canonical core paths.
+        Item::ExternCrate(_) | Item::Macro(_) => false,
+        Item::Struct(it) => !matches!(it.ident.to_string().as_str(), "i32" | "u64"),
+        Item::Enum(it) => !matches!(it.ident.to_string().as_str(), "i32" | "u64"),
+        Item::Union(it) => !matches!(it.ident.to_string().as_str(), "i32" | "u64"),
+        Item::Mod(it) => !matches!(it.ident.to_string().as_str(), "i32" | "u64"),
+        _ => true,
+    })
 }
 
-/// Strict subset of the legacy definition reorganization: this vector
-/// has one opaque pointer followed by two integers, and the pass
-/// admits no user-specified layout, trait, or field-type differences.
-fn vector_layout(items: &[Item], record: &ItemStruct) -> Option<[&'static str; 2]> {
-    let aliases: BTreeMap<_, _> = items
+fn resolve_alias<'a>(mut ty: &'a Type, aliases: &BTreeMap<String, &'a Type>) -> Option<&'a Type> {
+    let mut seen = BTreeSet::new();
+    while let Some(name) = simple_name(ty) {
+        let Some(alias) = aliases.get(&name) else {
+            break;
+        };
+        if !seen.insert(name) {
+            return None;
+        }
+        ty = alias;
+    }
+    Some(ty)
+}
+
+fn integer<'a>(ty: &'a Type, aliases: &BTreeMap<String, &'a Type>) -> Option<&'static str> {
+    let ty = resolve_alias(ty, aliases)?;
+    if qualified_core_type(ty, "c_int") {
+        return Some("::core::ffi::c_int");
+    }
+    (simple_name(ty).as_deref() == Some("i32")).then_some("i32")
+}
+
+fn aliases(items: &[Item]) -> BTreeMap<String, &Type> {
+    items
         .iter()
         .filter_map(|item| match item {
             Item::Type(t)
@@ -101,7 +128,31 @@ fn vector_layout(items: &[Item], record: &ItemStruct) -> Option<[&'static str; 2
             }
             _ => None,
         })
-        .collect();
+        .collect()
+}
+
+fn declaration_span(
+    items: &[Item],
+    decl: &ItemStruct,
+    source: &str,
+) -> Option<std::ops::Range<usize>> {
+    if items.iter().any(|item| {
+        matches!(item, Item::Impl(i) if matches!(i.self_ty.as_ref(), Type::Path(p)
+            if p.path.segments.last().is_some_and(|s| s.ident == decl.ident)))
+    }) {
+        return None;
+    }
+    let replace = decl.span().byte_range();
+    let previous = source.get(replace.clone())?;
+    (previous.starts_with("#[") && !previous.contains("//") && !previous.contains("/*"))
+        .then_some(replace)
+}
+
+/// Strict subset of the legacy definition reorganization: this vector
+/// has one opaque pointer followed by two integers, and the pass
+/// admits no user-specified layout, trait, or field-type differences.
+fn vector_layout(items: &[Item], record: &ItemStruct) -> Option<[&'static str; 2]> {
+    let aliases = aliases(items);
     let Fields::Named(fields) = &record.fields else {
         return None;
     };
@@ -169,7 +220,7 @@ pub(super) fn plan(
     let root_file = fs::read_to_string(&root)?;
     if parse(&root_file)
         .as_ref()
-        .and_then(has_canonical_module)
+        .and_then(|root| has_canonical_module(root, "vec"))
         .is_none()
     {
         return Ok((0, 0));
@@ -179,13 +230,16 @@ pub(super) fn plan(
         return Ok((0, 0));
     };
     let items = &canonical_file.items;
+    if !known_type_namespace(&canonical_source, items) {
+        return Ok((0, 0));
+    }
     if !["ecs_vec_count", "ecs_vec_size", "ecs_vec_clear"]
         .iter()
         .all(|name| items.iter().any(|item| is_public_c_export(item, name)))
     {
         return Ok((0, 0));
     }
-    let Some(layout) = record(items).and_then(|r| vector_layout(items, r)) else {
+    let Some(layout) = record(items, RECORD).and_then(|r| vector_layout(items, r)) else {
         return Ok((0, 0));
     };
     let providers = stack_reads::providers(&canonical_source, items, layout);
@@ -215,24 +269,18 @@ pub(super) fn plan(
         let Some(parsed) = parse(candidate) else {
             continue;
         };
-        let Some(decl) = record(&parsed.items) else {
+        if !known_type_namespace(candidate, &parsed.items) {
+            continue;
+        }
+        let Some(decl) = record(&parsed.items, RECORD) else {
             continue;
         };
         if vector_layout(&parsed.items, decl) != Some(layout) {
             continue;
         }
-        if parsed.items.iter().any(|item| {
-            matches!(item, Item::Impl(i) if matches!(i.self_ty.as_ref(), Type::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == RECORD)))
-        }) {
-            continue;
-        }
-        let replace = decl.span().byte_range();
-        let Some(previous) = candidate.get(replace.clone()) else {
+        let Some(replace) = declaration_span(&parsed.items, decl, candidate) else {
             continue;
         };
-        if !previous.starts_with("#[") || previous.contains("//") || previous.contains("/*") {
-            continue;
-        }
         let mut rewritten = candidate.to_owned();
         rewritten.replace_range(replace, REEXPORT);
         if let Some((rewrite, n)) = stack_reads::rewrite(&rewritten, &providers) {

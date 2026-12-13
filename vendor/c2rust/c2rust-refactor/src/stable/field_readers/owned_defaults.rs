@@ -47,7 +47,7 @@ fn canonical_null(expr: &Expr, pointer: &syn::TypePtr) -> bool {
 /// Convert a complete, pure initializer to an ordinary value constructor.
 /// Only the field values are equivalent: this does not promise C padding
 /// contents, allocate anything or authorize dereferences of the record.
-fn owned_default<'a>(
+pub(super) fn owned_default<'a>(
     function: &ItemFn,
     record: &ItemStruct,
     param: &syn::Ident,

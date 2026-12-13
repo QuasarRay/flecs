@@ -128,3 +128,13 @@ fn vector_methods_are_available_across_generated_modules() {
     let same_vec: world::ecs_vec_t = vec;
     assert_eq!((same_vec.count(), same_vec.size()), (0, 12));
 }
+
+#[test]
+fn initialized_bitsets_share_the_same_rust_type() {
+    use flecs_rs::src::{datastructures::bitset, storage::table, world};
+    let from_table = table::ecs_bitset_t::default();
+    let from_bitset: bitset::ecs_bitset_t = from_table;
+    let from_world: world::ecs_bitset_t = from_bitset;
+    assert!(from_world.data.is_null());
+    assert_eq!((from_world.count, from_world.size), (0, 0));
+}
