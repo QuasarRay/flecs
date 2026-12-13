@@ -2167,15 +2167,24 @@ impl<'c> Translation<'c> {
                 integral_type: None,
                 ..
             } => {
-                self.use_feature("extern_types");
                 let name = self
                     .type_converter
                     .borrow()
                     .resolve_decl_name(decl_id)
                     .unwrap();
-
-                let extern_item = mk().span(span).pub_().ty_foreign_item(name);
-                Ok(ConvertedDecl::ForeignItem(extern_item))
+                // Only the pointer ABI is defined for an incomplete C tag.
+                // Keep a distinct Rust type without exposing construction,
+                // or claiming Send, Sync or Unpin for its unknown contents.
+                let marker = mk().struct_field(
+                    "_opaque",
+                    syn::parse_quote!(::core::marker::PhantomData<(*mut u8, ::core::marker::PhantomPinned)>),
+                );
+                let opaque = mk()
+                    .span(span)
+                    .pub_()
+                    .call_attr("repr", vec!["C"])
+                    .struct_item(name, vec![marker], false);
+                Ok(ConvertedDecl::Item(opaque))
             }
 
             Struct {
@@ -2345,6 +2354,14 @@ impl<'c> Translation<'c> {
                             "Parameter is not variable declaration",
                         ));
                     }
+                }
+
+                if ret.is_some_and(|ty| self.ast_context.is_incomplete_tag_type(ty.ctype))
+                    || args.iter().any(|(_, _, ty)| self.ast_context.is_incomplete_tag_type(ty.ctype))
+                {
+                    return Err(TranslationError::generic(
+                        "incomplete C tag cannot cross the ABI by value",
+                    ));
                 }
 
                 let is_main = self.ast_context.c_main == Some(decl_id);

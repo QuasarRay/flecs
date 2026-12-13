@@ -256,13 +256,16 @@ impl TypeConverter {
         let barefn_inputs = params
             .iter()
             .map(|x| {
-                let ty = self.convert_function_param(ctxt, x.ctype).unwrap();
-                mk().bare_arg(ty, None::<Box<Ident>>)
+                self.convert_function_param(ctxt, x.ctype)
+                    .map(|ty| mk().bare_arg(ty, None::<Box<Ident>>))
             })
-            .collect::<Vec<_>>();
+            .collect::<TranslationResult<Vec<_>>>()?;
 
         let output = match ret {
             None => mk().never_ty(),
+            Some(ret) if ctxt.is_incomplete_tag_type(ret.ctype) => {
+                return Err(format_err!("incomplete C tag cannot cross the ABI by value").into());
+            }
             Some(ret) => self.convert(ctxt, ret.ctype)?,
         };
 
@@ -469,6 +472,9 @@ impl TypeConverter {
         ctxt: &TypedAstContext,
         ctype: CTypeId,
     ) -> TranslationResult<Box<Type>> {
+        if ctxt.is_incomplete_tag_type(ctype) {
+            return Err(format_err!("incomplete C tag cannot cross the ABI by value").into());
+        }
         if ctxt.is_va_list(ctype) {
             if self.modern_x86_va_list {
                 return Ok(syn::parse_quote!(*mut ::core::ffi::VaList<'_>));

@@ -1786,3 +1786,35 @@ fn x86_sync_add_sub_lower_to_stable_atomics() {
     );
     fixture.link_and_run("translated.o", "translated", &[]);
 }
+
+#[test]
+fn opaque_forward_tags_keep_the_c_pointer_abi_on_stable() {
+    let fixture = Fixture::new("opaque_forward");
+    let source = fixture.copy_source("opaque.c");
+    fixture.checked(
+        fixture.command(&fixture.clang).args(OPTIMIZED).arg("-no-pie")
+            .arg(&source).arg(fixture.source.join("check.c")).args(["-o", "native"]),
+    );
+    fixture.run("native");
+    let generated = fixture.translated_source(&source, OPTIMIZED, &[], "generated");
+    let emitted = fs::read_to_string(&generated).expect("read unchanged generated Rust");
+    assert!(!emitted.contains("feature(extern_types"), "{emitted}");
+    fixture.checked(
+        fixture.command(&fixture.rustc).env_remove("RUSTC_BOOTSTRAP")
+            .args(["--edition=2021", "--crate-type=lib", "-Awarnings",
+                "-Copt-level=2", "-Cpanic=abort", "--emit=obj"])
+            .arg(&generated).args(["-o", "translated.o"]),
+    );
+    fixture.link_and_run("translated.o", "translated", &[]);
+}
+
+#[test]
+fn opaque_forward_tags_are_not_emitted_by_value() {
+    let fixture = Fixture::new("opaque_forward");
+    let source = fixture.copy_source("by_value.c");
+    fixture.checked(fixture.command(&fixture.clang).args(["-c", "-o", "native.o"]).arg(&source));
+    let output = fixture.translate(&source, OPTIMIZED, &[], "rejected");
+    assert!(!output.status.success(), "opaque by-value function signature was accepted");
+    assert!(Fixture::details(&output).contains("incomplete C tag cannot cross the ABI by value"),
+        "{}", Fixture::details(&output));
+}

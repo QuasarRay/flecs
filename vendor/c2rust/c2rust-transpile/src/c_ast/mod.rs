@@ -723,6 +723,19 @@ impl TypedAstContext {
         self.index(resolved_typ_id)
     }
 
+    /// An incomplete C tag has no by-value layout, even if it is named.
+    pub fn is_incomplete_tag_type(&self, typ: CTypeId) -> bool {
+        match self.resolve_type(typ).kind {
+            CTypeKind::Struct(id) | CTypeKind::Union(id) | CTypeKind::Enum(id) => matches!(
+                self.index(id).kind,
+                CDeclKind::Struct { fields: None, .. }
+                    | CDeclKind::Union { fields: None, .. }
+                    | CDeclKind::Enum { integral_type: None, .. }
+            ),
+            _ => false,
+        }
+    }
+
     /// Extract decl of referenced function.
     /// Looks for ImplicitCast(FunctionToPointerDecay, DeclRef(function_decl))
     pub fn fn_declref_decl(&self, func_expr: CExprId) -> Option<&CDeclKind> {
