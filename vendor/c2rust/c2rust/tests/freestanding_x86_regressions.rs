@@ -1777,7 +1777,10 @@ fn x86_sync_add_sub_lower_to_stable_atomics() {
     fixture.checked(
         fixture.command(&fixture.rustc)
             .env_remove("RUSTC_BOOTSTRAP")
-            .args(["--edition=2021", "--crate-type=lib", "-Awarnings", "--emit=obj"])
+            .args([
+                "--edition=2021", "--crate-type=lib", "-Awarnings",
+                "-Copt-level=2", "-Cpanic=abort", "--emit=obj",
+            ])
             .arg(&generated)
             .args(["-o", "translated.o"]),
     );

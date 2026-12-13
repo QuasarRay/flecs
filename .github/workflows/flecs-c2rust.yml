@@ -106,6 +106,16 @@ jobs:
           version: "0.8.24"
           enable-cache: false
 
+      - name: Test compiler-backed source discovery for the stable refactoring port
+        if: ${{ !cancelled() }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:C2RUST_STABLE_RUSTC = (& rustup which --toolchain stable rustc).Trim()
+          $test = Join-Path $env:RUNNER_TEMP 'c2rust-refactor-source-inputs-test'
+          & rustc +stable --test --edition=2021 ./vendor/c2rust/c2rust-refactor/src/stable/module_inputs.rs -o $test
+          & $test
+
       - name: Build the vendored refactoring engine on stable Rust
         if: ${{ !cancelled() && steps.refactor-uv.outcome == 'success' }}
         run: |
