@@ -61,16 +61,15 @@ jobs:
           & clang-19 --version
           & llvm-config-19 --version
 
-      - name: Cache Rust dependencies and the vendored translator build
+      - name: Cache Rust dependency downloads only
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            ${{ runner.temp }}/c2rust-vendor-target
-          key: flecs-c2rust-vendor-v0.22.1-${{ runner.os }}-${{ hashFiles('vendor/c2rust/Cargo.lock', 'vendor/c2rust/c2rust-transpile/src/**/*.rs', 'vendor/c2rust/c2rust-ast-exporter/src/**') }}
+          key: flecs-cargo-downloads-v1-${{ runner.os }}-${{ hashFiles('vendor/c2rust/Cargo.lock') }}
           restore-keys: |
-            flecs-c2rust-vendor-v0.22.1-${{ runner.os }}-
+            flecs-cargo-downloads-v1-${{ runner.os }}-
 
       - name: Compile the locally vendored C2Rust translator (PowerShell)
         run: |
