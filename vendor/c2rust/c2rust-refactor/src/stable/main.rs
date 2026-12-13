@@ -1,0 +1,235 @@
+mod module_inputs;
+
+use serde_json::Value;
+use std::{
+    collections::{BTreeMap, BTreeSet, HashSet},
+    env, fs, io,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+type Changes = BTreeMap<PathBuf, (String, String)>;
+
+fn analyze(crate_dir: &Path, work: &Path, round: &str) -> io::Result<Changes> {
+    let dep_info = work.join(format!("{round}.d"));
+    let result = Command::new("cargo")
+        .current_dir(crate_dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .env_remove("RUSTC_WRAPPER")
+        .env_remove("RUSTC_WORKSPACE_WRAPPER")
+        .env("CARGO_TARGET_DIR", work.join("target"))
+        .args([
+            "+stable",
+            "rustc",
+            "--lib",
+            "--locked",
+            "--message-format=json",
+            "--",
+        ])
+        .arg(format!("--emit=dep-info={}", dep_info.display()))
+        .args(["-W", "unused-unsafe"])
+        .output()?;
+    if !result.status.success() {
+        let detail = String::from_utf8_lossy(&result.stdout)
+            .lines()
+            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+            .filter(|item| item["message"]["level"] == "error")
+            .filter_map(|item| item["message"]["rendered"].as_str().map(str::to_owned))
+            .take(8)
+            .collect::<Vec<_>>()
+            .join("\n");
+        return Err(io::Error::other(format!(
+            "stable Cargo validation failed ({}): {}\n{detail}",
+            result.status,
+            String::from_utf8_lossy(&result.stderr),
+        )));
+    }
+
+    let inputs: HashSet<_> =
+        module_inputs::source_inputs(&fs::read_to_string(dep_info)?, crate_dir)?
+            .into_iter()
+            .collect();
+    let mut spans: BTreeMap<PathBuf, BTreeSet<(usize, usize)>> = BTreeMap::new();
+    for line in String::from_utf8_lossy(&result.stdout).lines() {
+        let Ok(item) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        let msg = &item["message"];
+        if item["reason"] != "compiler-message"
+            || msg["code"]["code"] != "unused_unsafe"
+            || msg["message"] != "unnecessary `unsafe` block"
+        {
+            continue;
+        }
+        let Some(locations) = msg["spans"].as_array() else {
+            continue;
+        };
+        for span in locations {
+            if span["is_primary"] != true || !span["expansion"].is_null() {
+                continue;
+            }
+            let (Some(file), Some(start), Some(end)) = (
+                span["file_name"].as_str(),
+                span["byte_start"].as_u64(),
+                span["byte_end"].as_u64(),
+            ) else {
+                continue;
+            };
+            let file = crate_dir.join(file);
+            let Ok(file) = file.canonicalize() else {
+                continue;
+            };
+            if inputs.contains(&file) {
+                spans.entry(file).or_default().insert((
+                    usize::try_from(start).map_err(io::Error::other)?,
+                    usize::try_from(end).map_err(io::Error::other)?,
+                ));
+            }
+        }
+    }
+
+    let mut changes = BTreeMap::new();
+    for (file, spans) in spans {
+        let source = fs::read_to_string(&file)?;
+        if source.as_bytes().starts_with(&[0xEF, 0xBB, 0xBF])
+            || source.as_bytes().windows(2).any(|bytes| bytes == [13, 10])
+        {
+            return Err(io::Error::other(format!(
+                "unsupported source normalization in {}",
+                file.display()
+            )));
+        }
+        let mut edited = source.clone();
+        let mut last = source.len();
+        for (start, end) in spans.into_iter().rev() {
+            const TOKEN: &str = "unsafe";
+            let token_end = start.saturating_add(TOKEN.len());
+            if end > source.len()
+                || token_end > last
+                || token_end >= end
+                || source.get(start..token_end) != Some(TOKEN)
+                || !matches!(
+                    source.as_bytes()[token_end],
+                    b' ' | b'\t' | b'\r' | b'\n' | b'{' | b'/'
+                )
+            {
+                return Err(io::Error::other(format!(
+                    "unexpected compiler span in {}",
+                    file.display()
+                )));
+            }
+            edited.replace_range(start..token_end, "");
+            last = start;
+        }
+        changes.insert(file, (source, edited));
+    }
+    Ok(changes)
+}
+
+fn fix_unused_unsafe(crate_dir: &Path, scratch: &Path) -> io::Result<usize> {
+    let crate_dir = crate_dir.canonicalize()?;
+    let scratch = scratch.canonicalize()?;
+    if scratch.read_dir()?.next().is_some() {
+        return Err(io::Error::other(
+            "refactoring requires an empty scratch directory",
+        ));
+    }
+    let changes = analyze(&crate_dir, &scratch, "before")?;
+    let mut applied = Vec::new();
+    let validation = (|| {
+        for (path, (old, new)) in &changes {
+            if fs::read_to_string(path)? != *old {
+                return Err(io::Error::other(format!(
+                    "candidate changed: {}",
+                    path.display()
+                )));
+            }
+            applied.push((path, old));
+            fs::write(path, new)?;
+        }
+        if !applied.is_empty() {
+            // Validate the edited crate using the same stable compiler before returning.
+            analyze(&crate_dir, &scratch, "after")?;
+        }
+        Ok(())
+    })();
+    if let Err(failure) = validation {
+        for (path, old) in applied.into_iter().rev() {
+            if let Err(rollback) = fs::write(path, old) {
+                return Err(io::Error::other(format!(
+                    "validation failed: {failure}; rollback failed for {}: {rollback}",
+                    path.display(),
+                )));
+            }
+        }
+        return Err(failure);
+    }
+    Ok(changes
+        .values()
+        .map(|(old, new)| (old.len() - new.len()) / 6)
+        .sum())
+}
+
+fn main() -> io::Result<()> {
+    let args: Vec<_> = env::args_os().skip(1).collect();
+    let [command, candidate, scratch] = args.as_slice() else {
+        return Err(io::Error::other(
+            "usage: c2rust-refactor-stable fix_unused_unsafe CANDIDATE EMPTY_SCRATCH",
+        ));
+    };
+    if command != "fix_unused_unsafe" {
+        return Err(io::Error::other("unsupported stable refactoring command"));
+    }
+    let count = fix_unused_unsafe(Path::new(candidate), Path::new(scratch))?;
+    println!("removed {count} compiler-proven redundant unsafe blocks");
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, path::PathBuf, time::SystemTime};
+
+    struct Fixture(PathBuf);
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn removes_only_compiler_proven_unsafe_in_a_loaded_outline() -> io::Result<()> {
+        let stamp = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let base = Fixture(std::env::temp_dir().join(format!("c2rust stable pass {stamp}")));
+        let dir = base.0.join("candidate");
+        let work = base.0.join("work");
+        fs::create_dir_all(dir.join("src/nested"))?;
+        fs::create_dir_all(&work)?;
+        let manifest = "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n";
+        fs::write(dir.join("Cargo.toml"), manifest)?;
+        fs::write(
+            dir.join("Cargo.lock"),
+            "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+        )?;
+        let root = "pub mod nested { #[path = \"leaf name.rs\"] pub mod leaf; }\n";
+        fs::write(dir.join("src/lib.rs"), root)?;
+        let leaf_path = dir.join("src/nested/leaf name.rs");
+        let before = r#"// π retains byte offsets
+pub fn safe() -> u8 { unsafe /* comment */ { 4 } }
+pub unsafe extern "C" fn read(p: *const u8) -> u8 { unsafe { *p } }
+macro_rules! example { () => { unsafe { 8 } } }
+pub fn macro_call() -> u8 { example!() }
+"#;
+        fs::write(&leaf_path, before)?;
+        assert_eq!(fix_unused_unsafe(&dir, &work)?, 1);
+        assert_eq!(
+            fs::read_to_string(&leaf_path)?,
+            before.replace("unsafe /* comment */", " /* comment */")
+        );
+        assert_eq!(fs::read_to_string(dir.join("src/lib.rs"))?, root);
+        Ok(())
+    }
+}

@@ -5,7 +5,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $Raw = Join-Path $Root 'flecs-rs'
 $Candidate = Join-Path $env:RUNNER_TEMP 'flecs-refactored'
-$Build = Join-Path $env:RUNNER_TEMP 'c2rust-refactor-target'
+$Build = Join-Path $env:RUNNER_TEMP 'c2rust-stable-refactor-target'
 $Target = Join-Path $env:RUNNER_TEMP 'flecs-refactor-target'
 $Report = Join-Path $Root '.c2rust-run'
 $Vendor = Join-Path $Root 'vendor/c2rust'
@@ -25,25 +25,19 @@ $CandidateLock = Join-Path $Candidate 'Cargo.lock'
 Copy-Item -LiteralPath $ValidationLock -Destination $CandidateLock
 $LockHash = (Get-FileHash -LiteralPath $ValidationLock -Algorithm SHA256).Hash
 try {
-    $Refactor = Join-Path $Build 'debug/c2rust-refactor'
-    $Passes = @('remove_redundant_casts', ';', 'fix_unused_unsafe')
-    Push-Location -LiteralPath $Candidate
+    $Scratch = Join-Path $env:RUNNER_TEMP 'flecs-stable-refactor-scratch'
+    New-Item -ItemType Directory -ErrorAction Stop $Scratch | Out-Null
     try {
-        $env:CARGO_TARGET_DIR = "$env:RUNNER_TEMP/flecs-refactor-discovery"
-        # Run Cargo directly first: the engine's embedded Cargo suppresses compiler details.
-        cargo +stable check --locked --manifest-path "$Candidate/Cargo.toml"
-        try {
-            & $Refactor --cargo --rewrite-mode inplace @Passes *> "$Report/refactor-engine.log"
-        } catch {
-            if (Test-Path -LiteralPath "$Report/refactor-engine.log") {
-                Get-Content -LiteralPath "$Report/refactor-engine.log" -Tail 120 | Write-Host
-            }
-            throw
+        cargo +stable run --locked --manifest-path "$Vendor/c2rust-refactor/src/stable/Cargo.toml" --target-dir $Build -- fix_unused_unsafe $Candidate $Scratch *> "$Report/refactor-engine.log"
+    } catch {
+        if (Test-Path -LiteralPath "$Report/refactor-engine.log") {
+            Get-Content -LiteralPath "$Report/refactor-engine.log" -Tail 120 | Write-Host
         }
-        if ($LockHash -ne (Get-FileHash -LiteralPath $CandidateLock -Algorithm SHA256).Hash) {
-            throw 'The refactoring engine changed the locked dependency graph'
-        }
-    } finally { Pop-Location }
+        throw
+    }
+    if ($LockHash -ne (Get-FileHash -LiteralPath $CandidateLock -Algorithm SHA256).Hash) {
+        throw 'The refactoring engine changed the locked dependency graph'
+    }
     $After = Get-RustManifest $Candidate
     $After | Set-Content -LiteralPath "$Report/refactor-output.sha256"
     $Changes = @(Compare-Object $Before $After)
