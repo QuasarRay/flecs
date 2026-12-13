@@ -3139,6 +3139,50 @@ impl<'c> Translation<'c> {
             && self.ast_context.target.contains("-linux")
     }
 
+    /// Recognize a single unmodified builtin expression, not a call made
+    /// through a function pointer or a user definition with a builtin's name.
+    fn lone_builtin_argument(&self, mut expr: CExprId, expected: &str) -> Option<CExprId> {
+        loop {
+            match self.ast_context[expr].kind {
+                CExprKind::Paren(_, inner)
+                | CExprKind::ImplicitCast(_, inner, CastKind::NoOp, _, _) => expr = inner,
+                _ => break,
+            }
+        }
+        let CExprKind::Call(_, callee, ref args) = self.ast_context[expr].kind else {
+            return None;
+        };
+        let [arg] = args.as_slice() else { return None };
+        let CExprKind::ImplicitCast(_, inner, CastKind::BuiltinFnToFnPtr, _, _) =
+            self.ast_context[callee].kind else { return None };
+        let CExprKind::DeclRef(_, builtin, _) = self.ast_context[inner].kind else {
+            return None;
+        };
+        (self.ast_context[builtin].kind.get_name()?.as_str() == expected).then_some(*arg)
+    }
+
+    /// A C wrapper with no arguments, other statements or return conversion
+    /// can capture its caller at the actual ABI entry point.
+    fn leaf_returns_caller(&self, body: CStmtId) -> bool {
+        let CStmtKind::Compound(ref stmts) = self.ast_context.index(body).kind else {
+            return false;
+        };
+        let [ret] = stmts.as_slice() else { return false };
+        let CStmtKind::Return(Some(expr)) = self.ast_context.index(*ret).kind else {
+            return false;
+        };
+        let Some(address) = self.lone_builtin_argument(expr, "__builtin_extract_return_addr") else {
+            return false;
+        };
+        let Some(depth) = self.lone_builtin_argument(address, "__builtin_return_address") else {
+            return false;
+        };
+        matches!(
+            self.ast_context[self.ast_context.unwrap_cast_expr(depth)].kind,
+            CExprKind::Literal(_, CLiteral::Integer(0, _))
+        )
+    }
+
     fn convert_function(
         &self,
         ctx: ExprContext,
@@ -3162,6 +3206,42 @@ impl<'c> Translation<'c> {
                 ctx, span, name, new_name, decl, arguments, return_type, body,
                 is_global, is_inline, attrs,
             );
+        }
+        if self.tcfg.emit_no_std && !is_inline && !is_main && !is_variadic && !native_cursor
+            && arguments.is_empty()
+            && self.ast_context.target.starts_with("x86_64-")
+            && self.ast_context.target.contains("-linux-")
+            && !self.ast_context.target.ends_with("x32")
+            && attrs.len() == 1
+            && attrs.contains(&c_ast::Attribute::NoInline)
+            && body.is_some_and(|body| self.leaf_returns_caller(body))
+        {
+            if let Some(ty) = return_type.filter(|qty| self.ast_context.get_pointee_qual_type(qty.ctype)
+                .is_some_and(|pointee| matches!(self.ast_context.resolve_type(pointee.ctype).kind, CTypeKind::Void)))
+            {
+                let ret = ReturnType::Type(Default::default(), self.convert_type(ty.ctype)?);
+                let signature = mk().fn_decl(new_name, vec![], None, ret);
+                let builder = if is_global {
+                    mk_linkage(false, new_name, name).pub_()
+                } else if self.cur_file.get().is_some() {
+                    mk().pub_()
+                } else {
+                    mk()
+                };
+                // On x86-64 SysV the caller's continuation is at entry RSP.
+                // A naked function cannot introduce an unaccounted prologue;
+                // do not use this lowering for arbitrary builtin expressions.
+                let mut item = builder.span(span).extern_("C").unsafe_().fn_item(
+                    signature,
+                    syn::parse_quote!({
+                        ::core::arch::naked_asm!("mov rax, [rsp]", "ret");
+                    }),
+                );
+                if let Item::Fn(f) = item.as_mut() {
+                    f.attrs.push(syn::parse_quote!(#[unsafe(naked)]));
+                }
+                return Ok(ConvertedDecl::Item(item));
+            }
         }
         let asm_const_parameters: IndexSet<_> = body
             .map(|_| self.asm_const_parameters(decl).into_iter().map(|(_, id)| id).collect())

@@ -339,12 +339,23 @@ fn extracting_return_address_preserves_input_evaluation() {
 #[test]
 fn zero_depth_return_address_matches_the_native_call_continuation() {
     let fixture = Fixture::new("x86-freestanding-caller-address");
-    fixture.compare("caller.c", KERNEL, &[]);
+    let translated = fixture.compare("caller.c", KERNEL, &[]);
+    let generated = fs::read_to_string(translated).expect("read generated leaf return address");
+    assert!(!generated.contains("link_llvm_intrinsics"));
+    assert!(generated.contains("naked_asm"));
 
     let deeper = fixture.copy_source("deeper.c");
-    let rejected = fixture.translate(&deeper, KERNEL, &[], "rejected-depth");
-    assert!(!rejected.status.success());
-    assert!(Fixture::details(&rejected).contains("only literal depth zero"));
+    let wrapped = fixture.work.path().join("wrapped_deeper.c");
+    fs::write(
+        &wrapped,
+        "__attribute__((noinline)) void *wrapped_deeper(void) { \
+         return __builtin_extract_return_addr(__builtin_return_address(1)); }",
+    ).expect("write same-shape deeper wrapper");
+    for (source, dest) in [(&deeper, "rejected"), (&wrapped, "rejected-wrapper")] {
+        let rejected = fixture.translate(source, KERNEL, &[], dest);
+        assert!(!rejected.status.success());
+        assert!(Fixture::details(&rejected).contains("only literal depth zero"));
+    }
 }
 
 #[test]
