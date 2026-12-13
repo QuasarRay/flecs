@@ -92,6 +92,8 @@ try {
         $relative = [IO.Path]::GetRelativePath($rawDir, $file.FullName)
         $sourceHashes[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
     }
+    # Pin both validation builds to the same dependency versions as refactor discovery.
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'flecs-validation.Cargo.lock') -Destination (Join-Path $compileDir 'Cargo.lock')
     # C2Rust emits its own rust-toolchain.toml. Cargo's manifest-path argument
     # does not select that toolchain when the current directory is elsewhere.
     $toolchainFile = Join-Path $rawDir 'rust-toolchain.toml'
@@ -107,7 +109,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Required Rust toolchain $toolchain could not be installed ($LASTEXITCODE)" }
 
     $report.compilation = 'running'
-    & cargo "+$toolchain" build --manifest-path (Join-Path $compileDir 'Cargo.toml') --target-dir $targetDir
+    & cargo "+$toolchain" build --locked --manifest-path (Join-Path $compileDir 'Cargo.toml') --target-dir $targetDir
     $compileExitCode = $LASTEXITCODE
 
     $altered = @()
