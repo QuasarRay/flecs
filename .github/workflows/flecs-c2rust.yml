@@ -9,6 +9,7 @@ on:
       - .github/scripts/flecs-validation.Cargo.lock
       - .github/scripts/flecs-c2rust.ps1
       - .github/scripts/refactor-flecs-rust.ps1
+      - .github/scripts/test-flecs-safe-api.rs
       - .github/scripts/vendor-c2rust.ps1
       - .github/scripts/test-flecs-rust.ps1
       - .github/cmake/flecs-rust-validation/**

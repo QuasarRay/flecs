@@ -1,0 +1,75 @@
+// External Rust consumer of the C2Rust-produced Flecs library.
+// This source is never copied into or used to change the generated crate.
+use flecs_rs::src::{
+    datastructures::vec::{ecs_vec_count, ecs_vec_size, ecs_vec_t},
+    query::validator::{
+        ecs_term_is_initialized, ecs_term_match_0, ecs_term_ref_is_set, ecs_term_ref_t, ecs_term_t,
+        EcsIsEntity,
+    },
+    storage::table::ecs_table_t,
+};
+
+#[test]
+fn vector_readers_are_safe_and_preserve_values() {
+    let v = ecs_vec_t {
+        array: std::ptr::null_mut(),
+        count: 4,
+        size: 12,
+    };
+    assert_eq!((v.count(), v.size()), (4, 12));
+    // SAFETY: v is an initialized record and alive for both C ABI calls.
+    assert_eq!(
+        unsafe { (ecs_vec_count(&v), ecs_vec_size(&v)) },
+        (v.count(), v.size())
+    );
+}
+
+#[test]
+fn nested_query_predicates_agree_with_the_c_abi() {
+    let empty = ecs_term_ref_t {
+        id: 0,
+        name: std::ptr::null(),
+    };
+    let named = ecs_term_ref_t {
+        id: 0,
+        name: c"name".as_ptr(),
+    };
+    let entity = ecs_term_ref_t {
+        id: EcsIsEntity,
+        name: std::ptr::null(),
+    };
+    for (first, initialized) in [(empty, false), (named, true), (entity, true)] {
+        let term = ecs_term_t {
+            id: 0,
+            src: first,
+            first,
+            second: empty,
+            trav: 0,
+            inout: 0,
+            oper: 0,
+            field_index: 0,
+            flags_: 0,
+        };
+        assert_eq!(term.first.is_set(), initialized);
+        assert_eq!(term.is_initialized(), initialized);
+        // SAFETY: Both records are initialized and all name pointers are null
+        // or point at a live C string for the duration of these calls.
+        let original = unsafe {
+            (
+                ecs_term_ref_is_set(&term.first),
+                ecs_term_is_initialized(&term),
+                ecs_term_match_0(&term),
+            )
+        };
+        assert_eq!(
+            (term.first.is_set(), term.is_initialized(), term.match_0()),
+            original
+        );
+    }
+}
+
+#[test]
+fn table_column_reader_has_a_safe_shared_reference_signature() {
+    // Constructing and owning a table is not part of this safe API yet.
+    let _: fn(&ecs_table_t) -> i32 = ecs_table_t::column_count;
+}
