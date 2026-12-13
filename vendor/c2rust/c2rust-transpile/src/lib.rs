@@ -9,7 +9,9 @@ mod compile_cmds;
 pub mod convert_type;
 pub mod renamer;
 pub mod rust_ast;
-pub mod translator;
+pub #[cfg(test)]
+mod stable_varargs;
+mod translator;
 pub mod with_stmts;
 
 use std::collections::{HashMap, HashSet};
