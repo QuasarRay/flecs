@@ -381,6 +381,24 @@ fn mk_linkage(in_extern_block: bool, new_name: &str, old_name: &str) -> Builder 
     }
 }
 
+/// Only ordinary C identifiers can be inserted as ELF assembly symbols.
+fn ordinary_c_symbol(symbol: &str) -> bool {
+    let mut bytes = symbol.bytes();
+    bytes.next().is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Let the ELF assembler provide the public weak name. The Rust backing
+/// item can retain private, collision-free Rust mangling.
+fn elf_weak_alias(symbol: &str, backing: &str) -> Box<Item> {
+    debug_assert!(ordinary_c_symbol(symbol));
+    let assembly = format!(".weak {symbol}\n.set {symbol}, {{}}");
+    let backing = mk().ident(backing);
+    Box::new(syn::parse_quote! {
+        ::core::arch::global_asm!(#assembly, sym #backing);
+    })
+}
+
 pub fn signed_int_expr(value: i64) -> Box<Expr> {
     if value < 0 {
         mk().unary_expr(
@@ -2700,11 +2718,14 @@ impl<'c> Translation<'c> {
                     && self.ast_context.target.starts_with("x86_64-")
                     && self.ast_context.target.contains("-linux")
                     && attrs.contains(&c_ast::Attribute::Weak);
-                // Rust's immutable static binding can fold reads to its initializer.
-                // C code can observe a different initializer through a strong ELF
-                // override. Keep the read-only weak definition, but make C uses
-                // go through a foreign (link-time-resolved) binding to that name.
-                let storage_name = if (read_only_table && weak_data) || address_relocation.is_some() {
+                let stable_weak_data = weak_data && !initialized_at_runtime
+                    && ordinary_c_symbol(ident)
+                    && !attrs.iter().any(|a| matches!(a, c_ast::Attribute::Alias(_)));
+                // Link-time overrides must also affect reads and writes made by
+                // generated Rust in the same translation unit.
+                let storage_name = if stable_weak_data || (read_only_table && weak_data)
+                    || address_relocation.is_some()
+                {
                     let foreign = mk_linkage(true, new_name, ident)
                         .span(span)
                         .pub_()
@@ -2715,7 +2736,10 @@ impl<'c> Translation<'c> {
                 } else {
                     new_name.clone()
                 };
-                let static_def = if is_externally_visible {
+                let static_def = if stable_weak_data {
+                    extra_items.push(elf_weak_alias(ident, &storage_name));
+                    mk()
+                } else if is_externally_visible {
                     mk_linkage(false, &storage_name, ident).pub_().extern_("C")
                 } else if self.cur_file.get().is_some() {
                     mk().pub_()
@@ -2734,7 +2758,7 @@ impl<'c> Translation<'c> {
                 for attr in attrs {
                     static_def = match attr {
                         c_ast::Attribute::Used => static_def.single_attr("used"),
-                        c_ast::Attribute::Weak if weak_data => {
+                        c_ast::Attribute::Weak if weak_data && !stable_weak_data => {
                             self.use_feature("linkage");
                             static_def.str_attr("linkage", "weak")
                         }
@@ -3272,7 +3296,8 @@ impl<'c> Translation<'c> {
                 ReturnType::Type(Default::default(), ret)
             };
 
-            let decl = mk().fn_decl(new_name, args, variadic, ret);
+            let source_decl = decl;
+            let mut decl = mk().fn_decl(new_name, args, variadic, ret);
 
             if let Some(body) = body {
                 // Translating an actual function
@@ -3341,8 +3366,31 @@ impl<'c> Translation<'c> {
                 let is_extern_inline =
                     is_inline && is_extern && !attrs.contains(&c_ast::Attribute::GnuInline);
 
+                let weak_function = self.tcfg.emit_no_std && is_global && !is_inline && !is_main
+                    && self.ast_context.target.starts_with("x86_64-")
+                    && self.ast_context.target.contains("-linux")
+                    && attrs.contains(&c_ast::Attribute::Weak);
+                let stable_weak_function = weak_function && !is_variadic && asm_generics.is_empty()
+                    && ordinary_c_symbol(name)
+                    && !attrs.iter().any(|a| matches!(a, c_ast::Attribute::Alias(_)));
+
                 // Only add linkage attributes if the function is `extern`
-                let mut mk_ = if is_main {
+                let mut mk_ = if stable_weak_function {
+                    let mut visible_decl = decl.clone();
+                    for arg in &mut visible_decl.1 {
+                        if let FnArg::Typed(arg) = arg {
+                            if let syn::Pat::Ident(ident) = arg.pat.as_mut() {
+                                ident.mutability = None;
+                            }
+                        }
+                    }
+                    let foreign = mk_linkage(true, new_name, name)
+                        .span(span).pub_().fn_foreign_item(visible_decl);
+                    self.insert_foreign_item(*foreign, self.ast_context.get_decl(&source_decl)
+                        .expect("weak function declaration"));
+                    decl.0 = mk().ident(self.renamer.borrow_mut().fresh());
+                    mk().extern_("C")
+                } else if is_main {
                     // Cross-check this function as if it was called `main`
                     // FIXME: pass in a vector of NestedMetaItem elements,
                     // but strings have to do for now
@@ -3360,11 +3408,7 @@ impl<'c> Translation<'c> {
                         c_ast::Attribute::AlwaysInline => mk_.call_attr("inline", vec!["always"]),
                         c_ast::Attribute::Cold => mk_.single_attr("cold"),
                         c_ast::Attribute::NoInline => mk_.call_attr("inline", vec!["never"]),
-                        c_ast::Attribute::Weak
-                            if self.tcfg.emit_no_std && is_global && !is_inline && !is_main
-                                && self.ast_context.target.starts_with("x86_64-")
-                                && self.ast_context.target.contains("-linux") =>
-                        {
+                        c_ast::Attribute::Weak if weak_function && !stable_weak_function => {
                             self.use_feature("linkage");
                             mk_.str_attr("linkage", "weak")
                         }
@@ -3404,9 +3448,13 @@ impl<'c> Translation<'c> {
                 for param in asm_generics {
                     mk_ = mk_.generic_over(param);
                 }
-                Ok(ConvertedDecl::Item(
-                    mk_.span(span).unsafe_().fn_item(decl, block),
-                ))
+                let alias = stable_weak_function.then(|| elf_weak_alias(name, &decl.0.to_string()));
+                let implementation = mk_.span(span).unsafe_().fn_item(decl, block);
+                if let Some(alias) = alias {
+                    Ok(ConvertedDecl::Items(vec![alias, implementation]))
+                } else {
+                    Ok(ConvertedDecl::Item(implementation))
+                }
             } else {
                 // Translating an extern function declaration
                 let mut mk_ = mk_linkage(true, new_name, name).span(span);
