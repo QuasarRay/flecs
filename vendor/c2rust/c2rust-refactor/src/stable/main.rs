@@ -1,5 +1,6 @@
 mod casts;
 mod module_inputs;
+mod pure_helpers;
 
 use serde_json::Value;
 use std::{
@@ -204,7 +205,7 @@ fn main() -> io::Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let [command, candidate, scratch] = args.as_slice() else {
         return Err(io::Error::other(
-            "usage: c2rust-refactor-stable {fix_unused_unsafe|fix_redundant_casts} CANDIDATE EMPTY_SCRATCH",
+            "usage: c2rust-refactor-stable {fix_unused_unsafe|fix_redundant_casts|make_pure_helpers_safe} CANDIDATE EMPTY_SCRATCH",
         ));
     };
     let (candidate, scratch) = (Path::new(candidate), Path::new(scratch));
@@ -216,6 +217,10 @@ fn main() -> io::Result<()> {
         Some("fix_redundant_casts") => {
             let count = casts::fix_redundant_casts(candidate, scratch)?;
             println!("rewrote {count} compiler-proven redundant casts");
+        }
+        Some("make_pure_helpers_safe") => {
+            let count = pure_helpers::make_safe(candidate, scratch)?;
+            println!("rewrote {count} private scalar helper signatures as safe");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

@@ -1,0 +1,213 @@
+use super::{apply_changes, prepare, run_analysis, Changes};
+use std::{collections::BTreeSet, fs, io, ops::Range, path::Path};
+use syn::{
+    BinOp, Expr, FnArg, Item, ItemFn, Lit, Pat, PathArguments, ReturnType, Stmt, Type, UnOp,
+    Visibility,
+};
+
+/// Whitelist primitive scalar paths, not typedefs or user-defined types.
+fn scalar(ty: &Type) -> bool {
+    let Type::Path(ty) = ty else {
+        return false;
+    };
+    if ty.qself.is_some()
+        || !ty
+            .path
+            .segments
+            .iter()
+            .all(|seg| matches!(seg.arguments, PathArguments::None))
+    {
+        return false;
+    }
+    let names = ty
+        .path
+        .segments
+        .iter()
+        .map(|seg| seg.ident.to_string())
+        .collect::<Vec<_>>();
+    match names.as_slice() {
+        [one] if ty.path.leading_colon.is_none() => matches!(
+            one.as_str(),
+            "bool"
+                | "char"
+                | "i8"
+                | "i16"
+                | "i32"
+                | "i64"
+                | "i128"
+                | "isize"
+                | "u8"
+                | "u16"
+                | "u32"
+                | "u64"
+                | "u128"
+                | "usize"
+        ),
+        [core, ffi, name] if ty.path.leading_colon.is_some() && core == "core" && ffi == "ffi" => {
+            matches!(
+                name.as_str(),
+                "c_char"
+                    | "c_schar"
+                    | "c_uchar"
+                    | "c_short"
+                    | "c_ushort"
+                    | "c_int"
+                    | "c_uint"
+                    | "c_long"
+                    | "c_ulong"
+                    | "c_longlong"
+                    | "c_ulonglong"
+            )
+        }
+        _ => false,
+    }
+}
+
+/// No function calls, globals, coercions to pointers, scopes, dereferences,
+/// methods, macros, or explicit unsafe operations are admitted by this grammar.
+fn pure(expr: &Expr, params: &BTreeSet<String>) -> bool {
+    match expr {
+        Expr::Lit(e) => {
+            e.attrs.is_empty() && matches!(e.lit, Lit::Bool(_) | Lit::Char(_) | Lit::Int(_))
+        }
+        Expr::Path(e) => {
+            e.attrs.is_empty()
+                && e.qself.is_none()
+                && e.path
+                    .get_ident()
+                    .is_some_and(|id| params.contains(&id.to_string()))
+        }
+        Expr::Paren(e) => e.attrs.is_empty() && pure(&e.expr, params),
+        Expr::Unary(e) => {
+            e.attrs.is_empty()
+                && matches!(e.op, UnOp::Not(_) | UnOp::Neg(_))
+                && pure(&e.expr, params)
+        }
+        Expr::Cast(e) => e.attrs.is_empty() && scalar(&e.ty) && pure(&e.expr, params),
+        Expr::Binary(e) => {
+            e.attrs.is_empty()
+                && matches!(
+                    e.op,
+                    BinOp::Eq(_)
+                        | BinOp::Ne(_)
+                        | BinOp::Lt(_)
+                        | BinOp::Le(_)
+                        | BinOp::Gt(_)
+                        | BinOp::Ge(_)
+                        | BinOp::And(_)
+                        | BinOp::Or(_)
+                        | BinOp::BitXor(_)
+                        | BinOp::BitAnd(_)
+                        | BinOp::BitOr(_)
+                )
+                && pure(&e.left, params)
+                && pure(&e.right, params)
+        }
+        _ => false,
+    }
+}
+
+fn approved_qualifier(function: &ItemFn) -> Option<Range<usize>> {
+    let sig = &function.sig;
+    let qualifier = sig.unsafety.as_ref()?;
+    if !matches!(function.vis, Visibility::Inherited)
+        || !function.attrs.is_empty()
+        || sig.asyncness.is_some()
+        || sig.constness.is_some()
+        || sig.variadic.is_some()
+        || !sig.generics.params.is_empty()
+        || sig.generics.where_clause.is_some()
+        || sig.abi.as_ref()?.name.as_ref()?.value() != "C"
+    {
+        return None;
+    }
+    if !matches!(&sig.output, ReturnType::Type(_, ty) if scalar(ty)) {
+        return None;
+    }
+    let mut params = BTreeSet::new();
+    for arg in &sig.inputs {
+        let FnArg::Typed(arg) = arg else {
+            return None;
+        };
+        let Pat::Ident(pat) = arg.pat.as_ref() else {
+            return None;
+        };
+        if !scalar(&arg.ty)
+            || !arg.attrs.is_empty()
+            || !pat.attrs.is_empty()
+            || pat.subpat.is_some()
+            || pat.by_ref.is_some()
+            || !params.insert(pat.ident.to_string())
+        {
+            return None;
+        }
+    }
+    let [Stmt::Expr(expr, semi)] = function.block.stmts.as_slice() else {
+        return None;
+    };
+    let value = match expr {
+        Expr::Return(r) if r.attrs.is_empty() => r.expr.as_deref()?,
+        other if semi.is_none() => other,
+        _ => return None,
+    };
+    pure(value, &params).then(|| qualifier.span.byte_range())
+}
+
+fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
+    for item in items {
+        match item {
+            Item::Fn(f) => ranges.extend(approved_qualifier(f)),
+            Item::Mod(m) if m.attrs.is_empty() => {
+                if let Some((_, nested)) = &m.content {
+                    collect(nested, ranges);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+pub(super) fn make_safe(crate_dir: &Path, scratch: &Path) -> io::Result<usize> {
+    let (crate_dir, scratch) = prepare(crate_dir, scratch)?;
+    let (inputs, _) = run_analysis(&crate_dir, &scratch, "before", false)?;
+    let mut changes = Changes::new();
+    let mut count = 0;
+    for file in inputs {
+        let original = fs::read_to_string(&file)?;
+        // proc-macro2 normalizes these inputs; don't use its offsets here.
+        if original.starts_with('\u{feff}')
+            || original.contains("\r\n")
+            || original.starts_with("#!") && !original.starts_with("#![")
+        {
+            continue;
+        }
+        let parsed = syn::parse_file(&original)
+            .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+        let mut ranges = Vec::new();
+        collect(&parsed.items, &mut ranges);
+        if ranges.is_empty() {
+            continue;
+        }
+        ranges.sort_unstable_by_key(|range| range.start);
+        let mut rewritten = original.clone();
+        let mut cursor = original.len();
+        for range in ranges.into_iter().rev() {
+            if range.end > cursor || original.get(range.clone()) != Some("unsafe") {
+                return Err(io::Error::other(format!(
+                    "unexpected qualifier range in {}",
+                    file.display()
+                )));
+            }
+            cursor = range.start;
+            let separator = usize::from(original.as_bytes().get(range.end) == Some(&b' '));
+            rewritten.replace_range(range.start..range.end + separator, "");
+            count += 1;
+        }
+        changes.insert(file, (original, rewritten));
+    }
+    apply_changes(&changes, || {
+        run_analysis(&crate_dir, &scratch, "after", false)?;
+        Ok(())
+    })?;
+    Ok(count)
+}

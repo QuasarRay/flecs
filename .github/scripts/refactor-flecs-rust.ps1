@@ -26,7 +26,7 @@ Copy-Item -LiteralPath $ValidationLock -Destination $CandidateLock
 $LockHash = (Get-FileHash -LiteralPath $ValidationLock -Algorithm SHA256).Hash
 try {
     try {
-        foreach ($Pass in @('fix_unused_unsafe', 'fix_redundant_casts')) {
+        foreach ($Pass in @('make_pure_helpers_safe', 'fix_unused_unsafe', 'fix_redundant_casts')) {
             $Scratch = Join-Path $env:RUNNER_TEMP "flecs-stable-refactor-$Pass"
             New-Item -ItemType Directory -ErrorAction Stop $Scratch | Out-Null
             cargo +stable run --locked --manifest-path "$Vendor/c2rust-refactor/src/stable/Cargo.toml" --target-dir $Build -- $Pass $Candidate $Scratch *>> "$Report/refactor-engine.log"

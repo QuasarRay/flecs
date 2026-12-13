@@ -1,0 +1,60 @@
+use std::{fs, io, path::PathBuf, process::Command, time::SystemTime};
+
+struct Fixture(PathBuf);
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn makes_only_private_scalar_helpers_safe_without_changing_c_abi() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust pure helpers {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"/* π on the same line */ unsafe extern "C" fn pure(c: ::core::ffi::c_char) -> bool {
+    return c as i32 == '<' as i32 || c as i32 == '>' as i32;
+}
+pub const AS_C_CALLBACK: unsafe extern "C" fn(::core::ffi::c_char) -> bool = pure;
+pub unsafe extern "C" fn exported(c: i32) -> bool { c != 0 }
+#[no_mangle]
+unsafe extern "C" fn attributed(c: i32) -> bool { c != 0 }
+unsafe extern "C" fn pointer(p: *const u8) -> bool { *p != 0 }
+unsafe extern "C" fn calls(c: i32) -> bool { exported(c) }
+static mut COUNTER: i32 = 0;
+unsafe extern "C" fn reads_global() -> bool { COUNTER != 0 }
+"#;
+    fs::write(&source, before)?;
+    let output = Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+        .arg("make_pure_helpers_safe")
+        .arg(&dir)
+        .arg(&scratch)
+        .output()?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout)
+        .contains("rewrote 1 private scalar helper signatures as safe"));
+    assert_eq!(
+        fs::read_to_string(source)?,
+        before.replacen("*/ unsafe extern", "*/ extern", 1)
+    );
+    Ok(())
+}
