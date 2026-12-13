@@ -94,3 +94,23 @@ fn vector_clear_is_safe_and_only_resets_count() {
         (c.array, c.count(), c.size())
     );
 }
+
+#[test]
+fn bitset_has_a_safe_owned_initial_value() {
+    use flecs_rs::src::datastructures::bitset::{ecs_bitset_t, flecs_bitset_init};
+    let owned = ecs_bitset_t::default();
+    let mut slot = std::mem::MaybeUninit::uninit();
+    let original = unsafe {
+        // The original C initializer writes all fields before any read.
+        flecs_bitset_init(slot.as_mut_ptr());
+        slot.assume_init()
+    };
+    assert_eq!(
+        (owned.data, owned.count, owned.size),
+        (std::ptr::null_mut(), 0, 0)
+    );
+    assert_eq!(
+        (owned.data, owned.count, owned.size),
+        (original.data, original.count, original.size)
+    );
+}

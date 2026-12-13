@@ -1,3 +1,5 @@
+mod owned_defaults;
+
 use super::{
     apply_changes, prepare,
     pure_helpers::{scalar_aliases, signature_scalar, simple_name},
@@ -34,7 +36,7 @@ fn c_record(item: &ItemStruct) -> bool {
 }
 
 /// One raw record pointer in an unadorned C ABI entrypoint.
-fn c_receiver(function: &ItemFn, exclusive: bool) -> Option<(String, String, &syn::Ident)> {
+fn c_receiver(function: &ItemFn, exclusive: bool) -> Option<(String, &syn::Ident)> {
     let sig = &function.sig;
     let [attr] = function.attrs.as_slice() else {
         return None;
@@ -70,20 +72,24 @@ fn c_receiver(function: &ItemFn, exclusive: bool) -> Option<(String, String, &sy
     {
         return None;
     }
-    let record = simple_name(&ptr.elem)?;
-    let function = sig.ident.to_string();
-    let method = function
+    Some((simple_name(&ptr.elem)?, &param.ident))
+}
+
+fn c_method_name(function: &ItemFn, record: &str) -> Option<String> {
+    let name = function.sig.ident.to_string();
+    let method = name
         .strip_prefix(record.strip_suffix("_t")?)?
         .strip_prefix('_')?
         .to_owned();
     syn::parse_str::<syn::Ident>(&method).ok()?;
-    Some((record, method, &param.ident))
+    Some(method)
 }
 
 /// One raw shared-pointer input and one value expression. The original C
 /// entrypoint will remain byte-for-byte unchanged.
 fn c_reader(function: &ItemFn) -> Option<(String, String, &Type, &Expr, &syn::Ident)> {
-    let (record, method, param) = c_receiver(function, false)?;
+    let (record, param) = c_receiver(function, false)?;
+    let method = c_method_name(function, &record)?;
     let ReturnType::Type(_, output) = &function.sig.output else {
         return None;
     };
@@ -508,7 +514,7 @@ fn count_reset(
     render(source, expr, vec![(base, "self".to_owned())])
 }
 
-fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize)> {
+fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, usize)> {
     let aliases = scalar_aliases(items);
     let records: BTreeMap<_, _> = items
         .iter()
@@ -599,7 +605,10 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize)> {
     let mut resets = BTreeMap::new();
     for item in items {
         let Item::Fn(f) = item else { continue };
-        let Some((record, method, param)) = c_receiver(f, true) else {
+        let Some((record, param)) = c_receiver(f, true) else {
+            continue;
+        };
+        let Some(method) = c_method_name(f, &record) else {
             continue;
         };
         if method != "clear"
@@ -638,15 +647,17 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize)> {
             "\nimpl {record} {{\n    pub fn clear(&mut self) {{\n        {rendered};\n    }}\n}}\n"
         ));
     }
-    Ok((out, count, resets_count))
+    let defaults_count = owned_defaults::append(&mut out, items, &records, &aliases, source);
+    Ok((out, count, resets_count, defaults_count))
 }
 
-pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize)> {
+pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize, usize)> {
     let (candidate, scratch) = prepare(candidate, scratch)?;
     let (inputs, _) = run_analysis(&candidate, &scratch, "before", false)?;
     let mut changes = Changes::new();
     let mut count = 0;
     let mut resets_count = 0;
+    let mut defaults_count = 0;
     for file in inputs {
         let source = fs::read_to_string(&file)?;
         // syn spans refer to normalized text for these inputs.
@@ -658,16 +669,17 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<(usize, usize)
         }
         let parsed = syn::parse_file(&source)
             .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
-        let (rewritten, n, resets) = rewrite(&source, &parsed.items)?;
-        if n != 0 || resets != 0 {
+        let (rewritten, n, resets, defaults) = rewrite(&source, &parsed.items)?;
+        if n != 0 || resets != 0 || defaults != 0 {
             changes.insert(file, (source, rewritten));
             count += n;
             resets_count += resets;
+            defaults_count += defaults;
         }
     }
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
     })?;
-    Ok((count, resets_count))
+    Ok((count, resets_count, defaults_count))
 }

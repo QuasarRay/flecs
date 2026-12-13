@@ -224,9 +224,10 @@ fn main() -> io::Result<()> {
             println!("rewrote {count} private scalar helper signatures as safe");
         }
         Some("add_scalar_field_readers") => {
-            let (count, resets) = field_readers::add(candidate, scratch)?;
+            let (count, resets, defaults) = field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
             println!("generated {resets} safe scalar count resets");
+            println!("generated {defaults} safe owned defaults");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

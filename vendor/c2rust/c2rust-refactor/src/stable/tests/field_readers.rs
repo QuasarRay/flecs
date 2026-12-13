@@ -370,3 +370,135 @@ fn same_reset_through_the_safe_path() {
     );
     Ok(())
 }
+
+#[test]
+fn generates_owned_defaults_only_for_complete_pure_record_initializers() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust full initializer {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"pub type Count = i32;
+#[repr(C)]
+pub struct ecs_bitset_t { pub data: *mut u64, pub count: Count, pub size: Count }
+#[no_mangle]
+pub unsafe extern "C" fn flecs_bitset_init(mut bs: *mut ecs_bitset_t) {
+    (*bs).size = 0 as ::core::ffi::c_int as Count;
+    (*bs).count = 0 as Count;
+    (*bs).data = ::core::ptr::null_mut::<u64>();
+}
+#[repr(C)]
+pub struct private_t { a: Count }
+#[no_mangle]
+pub unsafe extern "C" fn private_init(v: *mut private_t) { (*v).a = 0; }
+#[repr(C)]
+pub struct partial_t { pub a: Count, pub b: Count }
+#[no_mangle]
+pub unsafe extern "C" fn partial_init(v: *mut partial_t) { (*v).a = 0; }
+#[repr(C)]
+pub struct duplicate_t { pub a: Count }
+#[no_mangle]
+pub unsafe extern "C" fn duplicate_init(v: *mut duplicate_t) { (*v).a = 0; (*v).a = 0; }
+#[repr(C)]
+pub struct side_effect_t { pub a: *mut u64 }
+fn alloc() -> *mut u64 { Box::into_raw(Box::new(0)) }
+#[no_mangle]
+pub unsafe extern "C" fn side_effect_init(v: *mut side_effect_t) { (*v).a = alloc(); }
+#[repr(C, packed)]
+pub struct packed_t { pub a: Count }
+#[no_mangle]
+pub unsafe extern "C" fn packed_init(v: *mut packed_t) { (*v).a = 0; }
+#[derive(Default)]
+#[repr(C)]
+pub struct existing_t { pub a: Count }
+#[no_mangle]
+pub unsafe extern "C" fn existing_init(v: *mut existing_t) { (*v).a = 0; }
+#[repr(C)]
+pub struct explicit_t { pub a: Count }
+impl ::std::default::Default for explicit_t {
+    fn default() -> Self { Self { a: 12 } }
+}
+#[no_mangle]
+pub unsafe extern "C" fn explicit_init(v: *mut explicit_t) { (*v).a = 0; }
+"#;
+    fs::write(&source, before)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    let first = pass(&scratch)?;
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let expected = format!("{before}\nimpl ::core::default::Default for ecs_bitset_t {{\n    fn default() -> Self {{\n        Self {{\n            count: 0 as Count,\n            data: ::core::ptr::null_mut::<u64>(),\n            size: 0 as ::core::ffi::c_int as Count,\n        }}\n    }}\n}}\n");
+    assert_eq!(
+        fs::read_to_string(&source)?,
+        expected,
+        "generate only the proven owned default"
+    );
+
+    let second_scratch = fixture.0.join("second");
+    fs::create_dir(&second_scratch)?;
+    let second = pass(&second_scratch)?;
+    assert!(
+        second.status.success(),
+        "{}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    assert_eq!(fs::read_to_string(&source)?, expected);
+
+    let tests = dir.join("tests");
+    fs::create_dir(&tests)?;
+    fs::write(
+        tests.join("consumer.rs"),
+        r#"#[test]
+fn owned_default_matches_the_original_initializer() {
+    let safe = fixture::ecs_bitset_t::default();
+    let mut slot = std::mem::MaybeUninit::uninit();
+    let c = unsafe {
+        // The raw initializer writes every field without reading the destination.
+        fixture::flecs_bitset_init(slot.as_mut_ptr());
+        slot.assume_init()
+    };
+    assert_eq!((safe.data, safe.count, safe.size), (std::ptr::null_mut(), 0, 0));
+    assert_eq!((safe.data, safe.count, safe.size), (c.data, c.count, c.size));
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args([
+            "+stable",
+            "test",
+            "--offline",
+            "--locked",
+            "--test",
+            "consumer",
+        ])
+        .output()?;
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    Ok(())
+}
