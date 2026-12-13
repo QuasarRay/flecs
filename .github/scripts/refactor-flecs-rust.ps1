@@ -25,7 +25,7 @@ Copy-Item -LiteralPath $ValidationLock -Destination $CandidateLock
 $LockHash = (Get-FileHash -LiteralPath $ValidationLock -Algorithm SHA256).Hash
 try {
     try {
-        foreach ($Pass in @('make_pure_helpers_safe', 'fix_unused_unsafe', 'fix_redundant_casts')) {
+        foreach ($Pass in @('make_pure_helpers_safe', 'fix_unused_unsafe', 'fix_redundant_casts', 'add_scalar_field_readers')) {
             $Scratch = Join-Path $env:RUNNER_TEMP "flecs-stable-refactor-$Pass"
             New-Item -ItemType Directory -ErrorAction Stop $Scratch | Out-Null
             & $C2Rust refactor-stable $Pass $Candidate $Scratch *>> "$Report/refactor-engine.log"

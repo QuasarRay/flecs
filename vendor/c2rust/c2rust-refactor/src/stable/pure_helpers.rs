@@ -69,7 +69,7 @@ struct TypeProof {
     integer: BTreeSet<String>,
 }
 
-fn simple_name(ty: &Type) -> Option<String> {
+pub(super) fn simple_name(ty: &Type) -> Option<String> {
     let Type::Path(path) = ty else { return None };
     if path.qself.is_some() {
         return None;
@@ -270,7 +270,7 @@ fn pure(expr: &Expr, params: &BTreeSet<String>, types: &TypeProof) -> bool {
     }
 }
 
-fn signature_scalar(ty: &Type, aliases: &BTreeSet<String>) -> bool {
+pub(super) fn signature_scalar(ty: &Type, aliases: &BTreeSet<String>) -> bool {
     scalar(ty)
         || matches!(ty, Type::Path(path) if path.qself.is_none()
             && path.path.get_ident().is_some_and(|id| aliases.contains(&id.to_string())))
@@ -325,7 +325,7 @@ fn approved_qualifier(
     pure_block(&function.block, &params, types).then(|| qualifier.span.byte_range())
 }
 
-fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
+fn type_proof(items: &[Item]) -> TypeProof {
     // Close only over unconditional aliases in this exact module. An alias
     // becomes eligible only if it resolves to an already known scalar; cycles,
     // imports, qualified aliases and non-scalar endpoints are never admitted.
@@ -360,6 +360,15 @@ fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
             break;
         }
     }
+    types
+}
+
+pub(super) fn scalar_aliases(items: &[Item]) -> BTreeSet<String> {
+    type_proof(items).scalar
+}
+
+fn collect(items: &[Item], ranges: &mut Vec<Range<usize>>) {
+    let types = type_proof(items);
     // A selected constant has a scalar type and a self-contained literal
     // initializer. Never follow imports, macros, cfgs, statics or const chains.
     let constants = items

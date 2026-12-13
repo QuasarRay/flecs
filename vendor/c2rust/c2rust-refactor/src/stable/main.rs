@@ -1,4 +1,5 @@
 mod casts;
+mod field_readers;
 mod module_inputs;
 mod pure_helpers;
 
@@ -205,7 +206,7 @@ fn main() -> io::Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let [command, candidate, scratch] = args.as_slice() else {
         return Err(io::Error::other(
-            "usage: c2rust-refactor-stable {fix_unused_unsafe|fix_redundant_casts|make_pure_helpers_safe} CANDIDATE EMPTY_SCRATCH",
+            "usage: c2rust-refactor-stable {fix_unused_unsafe|fix_redundant_casts|make_pure_helpers_safe|add_scalar_field_readers} CANDIDATE EMPTY_SCRATCH",
         ));
     };
     let (candidate, scratch) = (Path::new(candidate), Path::new(scratch));
@@ -221,6 +222,10 @@ fn main() -> io::Result<()> {
         Some("make_pure_helpers_safe") => {
             let count = pure_helpers::make_safe(candidate, scratch)?;
             println!("rewrote {count} private scalar helper signatures as safe");
+        }
+        Some("add_scalar_field_readers") => {
+            let count = field_readers::add(candidate, scratch)?;
+            println!("generated {count} safe scalar field readers");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }
