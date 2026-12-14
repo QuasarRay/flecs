@@ -517,7 +517,10 @@ fn count_reset(
     render(source, expr, vec![(base, "self".to_owned())])
 }
 
-fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, usize, usize, usize)> {
+fn rewrite(
+    source: &str,
+    items: &[Item],
+) -> io::Result<(String, usize, usize, usize, usize, usize)> {
     let aliases = scalar_aliases(items);
     let records: BTreeMap<_, _> = items
         .iter()
@@ -656,10 +659,22 @@ fn rewrite(source: &str, items: &[Item]) -> io::Result<(String, usize, usize, us
     Ok((out, count, resets_count, defaults_count, borrows, counts))
 }
 
-pub(super) fn add(
-    candidate: &Path,
-    scratch: &Path,
-) -> io::Result<(usize, usize, usize, usize, usize, usize, usize, usize, usize, usize, usize)> {
+pub(super) struct RefactorReport {
+    pub count: usize,
+    pub resets_count: usize,
+    pub defaults_count: usize,
+    pub reexports: usize,
+    pub reads: usize,
+    pub bitsets: usize,
+    pub query_terms: usize,
+    pub borrows_count: usize,
+    pub allocators: usize,
+    pub block_allocators: usize,
+    pub checked_counts: usize,
+    pub table_types: usize,
+}
+
+pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport> {
     let (candidate, scratch) = prepare(candidate, scratch)?;
     let (inputs, _) = run_analysis(&candidate, &scratch, "before", false)?;
     let mut changes = Changes::new();
@@ -692,12 +707,14 @@ pub(super) fn add(
     let (reexports, reads) = vector_records::plan(&candidate, &inputs, &mut changes)?;
     let bitsets = vector_records::plan_bitsets(&candidate, &inputs, &mut changes)?;
     let query_terms = vector_records::plan_query_terms(&candidate, &inputs, &mut changes)?;
-    let (allocators, block_allocators) = vector_records::plan_allocators(&candidate, &inputs, &mut changes)?;
+    let (allocators, block_allocators) =
+        vector_records::plan_allocators(&candidate, &inputs, &mut changes)?;
+    let table_types = vector_records::plan_table_types(&candidate, &inputs, &mut changes)?;
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
     })?;
-    Ok((
+    Ok(RefactorReport {
         count,
         resets_count,
         defaults_count,
@@ -709,5 +726,6 @@ pub(super) fn add(
         allocators,
         block_allocators,
         checked_counts,
-    ))
+        table_types,
+    })
 }

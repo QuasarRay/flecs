@@ -224,19 +224,20 @@ fn main() -> io::Result<()> {
             println!("rewrote {count} private scalar helper signatures as safe");
         }
         Some("add_scalar_field_readers") => {
-            let (
+            let field_readers::RefactorReport {
                 count,
-                resets,
-                defaults,
+                resets_count: resets,
+                defaults_count: defaults,
                 reexports,
                 reads,
                 bitsets,
                 query_terms,
-                borrows,
+                borrows_count: borrows,
                 allocators,
                 block_allocators,
                 checked_counts,
-            ) = field_readers::add(candidate, scratch)?;
+                table_types,
+            } = field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
             println!("generated {resets} safe scalar count resets");
             println!("generated {defaults} safe owned defaults");
@@ -248,6 +249,7 @@ fn main() -> io::Result<()> {
             println!("re-exported {allocators} equivalent allocator record groups");
             println!("re-exported {block_allocators} closed block allocator subgroups");
             println!("generated {checked_counts} checked sparse lengths");
+            println!("re-exported {table_types} equivalent table type records");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

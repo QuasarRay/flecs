@@ -562,3 +562,85 @@ fn recursive_edges_are_nominally_identical_without_casts() {
     );
     Ok(())
 }
+
+#[test]
+fn shares_the_borrowed_table_type_only_with_matching_c_layouts() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust borrowed table records {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src/storage"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    fs::write(
+        dir.join("lib.rs"),
+        "#![allow(non_camel_case_types)]\npub mod src { pub mod storage { pub mod table; } pub mod producer; pub mod mismatch; pub mod conditional; }",
+    )?;
+    let record = r#"pub type Id = u64;
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_type_t {
+    pub array: *mut Id,
+    pub count: i32,
+}
+"#;
+    let provider = format!(
+        "{record}#[repr(C)]\npub struct ecs_table_t {{ pub type_0: ecs_type_t }}\n#[no_mangle]\npub unsafe extern \"C\" fn ecs_table_get_type(table: *const ecs_table_t) -> *const ecs_type_t {{\n    if !table.is_null() {{\n        return &raw const (*table).type_0;\n    }} else {{\n        return ::core::ptr::null::<ecs_type_t>();\n    }};\n}}\n"
+    );
+    let mismatch = record.replace("*mut Id", "*const Id");
+    let conditional = format!("#[cfg(not(windows))]\npub type u64 = u32;\n{record}");
+    fs::write(dir.join("src/storage/table.rs"), &provider)?;
+    fs::write(dir.join("src/producer.rs"), record)?;
+    fs::write(dir.join("src/mismatch.rs"), &mismatch)?;
+    fs::write(dir.join("src/conditional.rs"), &conditional)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    let first = pass(&scratch)?;
+    assert!(first.status.success(), "{}", String::from_utf8_lossy(&first.stderr));
+    let merged = fs::read_to_string(dir.join("src/producer.rs"))?;
+    assert_eq!(merged, "pub type Id = u64;\npub use crate::src::storage::table::ecs_type_t;\n");
+    assert_eq!(fs::read_to_string(dir.join("src/mismatch.rs"))?, mismatch);
+    assert_eq!(fs::read_to_string(dir.join("src/conditional.rs"))?, conditional);
+    assert!(fs::read_to_string(dir.join("src/storage/table.rs"))?.starts_with(&provider));
+    let after = fixture.0.join("after");
+    fs::create_dir(&after)?;
+    let again = pass(&after)?;
+    assert!(again.status.success(), "{}", String::from_utf8_lossy(&again.stderr));
+    assert_eq!(fs::read_to_string(dir.join("src/producer.rs"))?, merged);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"#[test]
+fn the_borrowed_table_type_is_usable_from_either_public_path() {
+    use fixture::src::{producer, storage::table};
+    let value = producer::ecs_type_t { count: 8, array: std::ptr::null_mut() };
+    let owner = table::ecs_table_t { type_0: value };
+    let borrowed: &producer::ecs_type_t = owner.table_type();
+    assert_eq!(borrowed.count, 8);
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"])
+        .output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    Ok(())
+}

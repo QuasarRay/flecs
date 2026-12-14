@@ -2,10 +2,12 @@ mod allocator_group;
 mod bitset;
 mod query_terms;
 mod stack_reads;
+mod table_type;
 
 pub(super) use allocator_group::plan as plan_allocators;
 pub(super) use bitset::plan as plan_bitsets;
 pub(super) use query_terms::plan as plan_query_terms;
+pub(super) use table_type::plan as plan_table_types;
 
 use super::{c_record, simple_name, Changes};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -86,6 +88,7 @@ pub(super) fn known_type_namespace(source: &str, items: &[Item]) -> bool {
                         | Some(bitset::REEXPORT)
                         | Some(query_terms::TERM_USE)
                         | Some(query_terms::REF_USE)
+                        | Some(table_type::REEXPORT)
                 ) || source
                     .get(it.span().byte_range())
                     .is_some_and(|s| allocator_group::REEXPORTS.contains(&s)))

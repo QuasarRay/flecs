@@ -216,3 +216,10 @@ fn shared_sparse_records_expose_a_checked_length() {
     assert_eq!(record(i32::MIN).checked_len(), None);
     assert_eq!(unsafe { flecs_sparse_count(std::ptr::null()) }, 0);
 }
+
+#[test]
+fn table_type_borrow_is_usable_across_generated_modules() {
+    use flecs_rs::src::{entity, query::api};
+    let _: for<'a> fn(&'a ecs_table_t) -> &'a entity::ecs_type_t = ecs_table_t::table_type;
+    let _: fn(&entity::ecs_type_t) -> &api::ecs_type_t = |t| t;
+}

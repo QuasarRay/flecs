@@ -13,7 +13,7 @@ fn returned_value(stmts: &[Stmt]) -> Option<&Expr> {
 /// table's embedded type. A safe shared receiver makes the null arm
 /// unreachable; the returned borrow must be tied to that receiver.
 /// Leave the exported C function intact, including its null behavior.
-fn table_type(function: &ItemFn, records: &Records<'_>) -> Option<()> {
+pub(super) fn table_type(function: &ItemFn, records: &Records<'_>) -> Option<()> {
     let (receiver, param) = c_receiver(function, false)?;
     if receiver != "ecs_table_t" || function.sig.ident != "ecs_table_get_type" {
         return None;
