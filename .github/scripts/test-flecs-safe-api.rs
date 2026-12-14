@@ -291,3 +291,15 @@ fn shared_entity_descriptor_defaults_to_c_initializer_values() {
     assert!(!d.use_low_id);
     assert!([d.name, d.sep, d.root_sep, d.symbol].iter().all(|p| p.is_null()));
 }
+
+#[test]
+fn timestamp_exports_are_safe_to_call_without_changing_c_function_types() {
+    use flecs_rs::src::misc::{ecs_time_sub, ecs_time_t, ecs_time_to_double};
+    let convert: extern "C" fn(ecs_time_t) -> f64 = ecs_time_to_double;
+    let subtract: extern "C" fn(ecs_time_t, ecs_time_t) -> ecs_time_t = ecs_time_sub;
+    let t = ecs_time_t { sec: 22, nanosec: 125_000_000 };
+    let other = ecs_time_t { sec: 24, nanosec: 250_000_000 };
+    assert_eq!(convert(t).to_bits(), 22.125_f64.to_bits());
+    let result = subtract(t, other);
+    assert_eq!((result.sec, result.nanosec), (u32::MAX - 2, 875_000_000));
+}

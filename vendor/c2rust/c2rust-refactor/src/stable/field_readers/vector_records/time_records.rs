@@ -114,12 +114,14 @@ fn exported<'a>(f: &'a ItemFn, name: &str, params: &[&str]) -> Option<&'a syn::T
     Some(output)
 }
 
-/// Match token spelling and grouping, ignoring only whitespace and comments.
+/// Match token spelling and grouping, ignoring whitespace but retaining
+/// source bodies that contain comments.
 fn exact_body(f: &ItemFn, source: &str, expected: &str) -> Option<()> {
-    let actual = source
-        .get(f.block.span().byte_range())?
-        .parse::<TokenStream>()
-        .ok()?;
+    let body = source.get(f.block.span().byte_range())?;
+    if body.contains("//") || body.contains("/*") {
+        return None;
+    }
+    let actual = body.parse::<TokenStream>().ok()?;
     let expected = expected.parse::<TokenStream>().ok()?;
     (actual.to_string() == expected.to_string()).then_some(())
 }
@@ -169,65 +171,107 @@ fn subtractor(f: &ItemFn, source: &str, items: &[Item]) -> Option<()> {
     )
 }
 
+/// Keep the exported name, ABI, arguments and return type. Only the
+/// two complete arithmetic proofs above permit safe Rust entrypoints.
+fn safe_export_edits<'a>(
+    f: &ItemFn,
+    source: &str,
+    body: &'a str,
+    edits: &mut Vec<(std::ops::Range<usize>, &'a str)>,
+) {
+    let remove_keyword = |mut span: std::ops::Range<usize>| {
+        if source.as_bytes().get(span.end) == Some(&b' ') {
+            span.end += 1;
+        }
+        span
+    };
+    if let Some(unsafe_kw) = f.sig.unsafety {
+        edits.push((remove_keyword(unsafe_kw.span.byte_range()), ""));
+    }
+    for arg in &f.sig.inputs {
+        if let FnArg::Typed(arg) = arg {
+            if let Pat::Ident(pat) = arg.pat.as_ref() {
+                if let Some(mutability) = pat.mutability {
+                    edits.push((remove_keyword(mutability.span.byte_range()), ""));
+                }
+            }
+        }
+    }
+    edits.push((f.block.span().byte_range(), body));
+}
+
 pub(in crate::field_readers) fn plan(
     crate_dir: &Path,
     inputs: &HashSet<PathBuf>,
     changes: &mut Changes,
-) -> io::Result<(usize, usize)> {
+) -> io::Result<(usize, usize, usize)> {
     let root = crate_dir.join("lib.rs");
     let canonical = crate_dir.join(CANONICAL);
     if !inputs.contains(&root) || !inputs.contains(&canonical) {
-        return Ok((0, 0));
+        return Ok((0, 0, 0));
     }
     let Some(root_ast) = parse(&fs::read_to_string(&root)?) else {
-        return Ok((0, 0));
+        return Ok((0, 0, 0));
     };
     let correct_module = || {
         let (_, src) = public_module(&root_ast.items, "src")?.content.as_ref()?;
         public_module(src, "misc")?.content.is_none().then_some(())
     };
     if correct_module().is_none() {
-        return Ok((0, 0));
+        return Ok((0, 0, 0));
     }
     let source = fs::read_to_string(&canonical)?;
     let candidate = changes
         .get(&canonical)
         .map_or(source.as_str(), |(_, current)| current.as_str());
     let Some(ast) = parse(candidate) else {
-        return Ok((0, 0));
+        return Ok((0, 0, 0));
     };
-    if layout(candidate, &ast).is_none()
-        || !ast
-            .items
-            .iter()
-            .any(|item| matches!(item, Item::Fn(f) if converter(f, candidate).is_some()))
-    {
-        return Ok((0, 0));
+    if layout(candidate, &ast).is_none() {
+        return Ok((0, 0, 0));
     }
+    let Some(converter) = ast.items.iter().find_map(|item| match item {
+        Item::Fn(f) if converter(f, candidate).is_some() => Some(f),
+        _ => None,
+    }) else {
+        return Ok((0, 0, 0));
+    };
+    let subtractor = ast.items.iter().find_map(|item| match item {
+        Item::Fn(f) if subtractor(f, candidate, &ast.items).is_some() => Some(f),
+        _ => None,
+    });
     let mut method_count = 0;
     let (prior, already_has_subtract) = candidate
         .strip_suffix(SUBTRACT_METHOD)
         .map_or((candidate, false), |prefix| (prefix, true));
     let already_has_converter = prior.ends_with(METHOD);
     if !already_has_converter && ast.items.iter().any(|item| matches!(item, Item::Impl(_))) {
-        return Ok((0, 0));
+        return Ok((0, 0, 0));
     }
-    let proof_supports_subtract = ast
-        .items
-        .iter()
-        .any(|item| matches!(item, Item::Fn(f) if subtractor(f, candidate, &ast.items).is_some()));
+    let mut edits = Vec::new();
+    safe_export_edits(
+        converter,
+        candidate,
+        "{\n    t.as_secs_f64()\n}",
+        &mut edits,
+    );
+    if let Some(f) = subtractor {
+        safe_export_edits(f, candidate, "{\n    t1.wrapping_sub(t2)\n}", &mut edits);
+    }
+    edits.sort_unstable_by_key(|(span, _)| std::cmp::Reverse(span.start));
     let mut rewritten = candidate.to_owned();
+    for (span, edit) in edits {
+        rewritten.replace_range(span, edit);
+    }
     if !already_has_converter {
         rewritten.push_str(METHOD);
         method_count += 1;
     }
-    if !already_has_subtract && proof_supports_subtract {
+    if !already_has_subtract && subtractor.is_some() {
         rewritten.push_str(SUBTRACT_METHOD);
         method_count += 1;
     }
-    if method_count != 0 {
-        changes.insert(canonical.clone(), (source, rewritten));
-    }
+    changes.insert(canonical.clone(), (source, rewritten));
 
     let mut reexports = 0;
     for file in inputs {
@@ -260,5 +304,9 @@ pub(in crate::field_readers) fn plan(
         changes.insert(file.clone(), (source, rewritten));
         reexports += 1;
     }
-    Ok((method_count, reexports))
+    Ok((
+        method_count,
+        reexports,
+        1 + usize::from(subtractor.is_some()),
+    ))
 }

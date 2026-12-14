@@ -709,7 +709,10 @@ pub unsafe extern "C" fn ecs_time_sub(mut t1: ecs_time_t, mut t2: ecs_time_t) ->
     let first = pass(&scratch)?;
     assert!(first.status.success(), "{}", String::from_utf8_lossy(&first.stderr));
     let after = fs::read_to_string(dir.join("src/misc.rs"))?;
-    assert!(after.starts_with(&canonical));
+    assert!(after.contains("pub extern \"C\" fn ecs_time_to_double(t: ecs_time_t)"));
+    assert!(after.contains("pub extern \"C\" fn ecs_time_sub(t1: ecs_time_t, t2: ecs_time_t)"));
+    assert!(after.contains("{\n    t.as_secs_f64()\n}"));
+    assert!(after.contains("{\n    t1.wrapping_sub(t2)\n}"));
     assert!(after.contains("pub fn as_secs_f64(&self) -> f64"));
     assert!(after.contains("pub fn wrapping_sub(self, earlier: Self) -> Self"));
     let merged = fs::read_to_string(dir.join("src/timer.rs"))?;
@@ -727,9 +730,12 @@ pub unsafe extern "C" fn ecs_time_sub(mut t1: ecs_time_t, mut t2: ecs_time_t) ->
         r#"#[test]
 fn conversion_agrees_bit_for_bit_with_c_at_integer_boundaries() {
     use fixture::src::{misc, timer};
+    let convert: extern "C" fn(timer::ecs_time_t) -> f64 = misc::ecs_time_to_double;
+    let subtract: extern "C" fn(timer::ecs_time_t, timer::ecs_time_t) -> timer::ecs_time_t =
+        misc::ecs_time_sub;
     for (sec, nanosec) in [(0, 0), (3, 500_000_000), (0, 1), (u32::MAX, u32::MAX)] {
         let t = timer::ecs_time_t { sec, nanosec };
-        assert_eq!(t.as_secs_f64().to_bits(), unsafe { misc::ecs_time_to_double(t) }.to_bits());
+        assert_eq!(t.as_secs_f64().to_bits(), convert(t).to_bits());
     }
     for (a, b, expected) in [
         ((4, 100), (1, 200), (2, 999_999_900)),
@@ -740,7 +746,7 @@ fn conversion_agrees_bit_for_bit_with_c_at_integer_boundaries() {
         let t1 = timer::ecs_time_t { sec: a.0, nanosec: a.1 };
         let t2 = timer::ecs_time_t { sec: b.0, nanosec: b.1 };
         let actual = t1.wrapping_sub(t2);
-        let c = unsafe { misc::ecs_time_sub(t1, t2) };
+        let c = subtract(t1, t2);
         assert_eq!((actual.sec, actual.nanosec), expected);
         assert_eq!((c.sec, c.nanosec), expected);
     }
@@ -764,7 +770,8 @@ fn conversion_agrees_bit_for_bit_with_c_at_integer_boundaries() {
         fs::create_dir(&scratch)?;
         assert!(pass(&scratch)?.status.success());
         let generated = fs::read_to_string(dir.join("src/misc.rs"))?;
-        assert!(generated.starts_with(&code));
+        let original_sub = code.split("pub type uint32_t = u32;").nth(1).unwrap();
+        assert!(generated.contains(original_sub));
         assert!(generated.contains("pub fn as_secs_f64"));
         assert!(!generated.contains("pub fn wrapping_sub"));
     }

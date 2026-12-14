@@ -239,6 +239,7 @@ fn main() -> io::Result<()> {
                 table_types,
                 time_methods,
                 time_reexports,
+                time_entrypoints,
                 poly_headers,
                 entity_defaults,
                 entity_descriptors,
@@ -257,6 +258,7 @@ fn main() -> io::Result<()> {
             println!("re-exported {table_types} equivalent table type records");
             println!("generated {time_methods} safe timestamp methods");
             println!("re-exported {time_reexports} equivalent time records");
+            println!("rewrote {time_entrypoints} proven C timestamp exports as safe Rust entrypoints");
             println!("re-exported {poly_headers} equivalent polymorphic header pairs");
             println!("generated {entity_defaults} zero-initialized entity defaults");
             println!("re-exported {entity_descriptors} equivalent entity descriptors");

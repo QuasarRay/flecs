@@ -713,6 +713,7 @@ pub(super) struct RefactorReport {
     pub table_types: usize,
     pub time_methods: usize,
     pub time_reexports: usize,
+    pub time_entrypoints: usize,
     pub poly_headers: usize,
     pub entity_defaults: usize,
     pub entity_descriptors: usize,
@@ -754,7 +755,7 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport
     let (allocators, block_allocators) =
         vector_records::plan_allocators(&candidate, &inputs, &mut changes)?;
     let table_types = vector_records::plan_table_types(&candidate, &inputs, &mut changes)?;
-    let (time_methods, time_reexports) =
+    let (time_methods, time_reexports, time_entrypoints) =
         vector_records::plan_time_records(&candidate, &inputs, &mut changes)?;
     let poly_headers = vector_records::plan_poly_headers(&candidate, &inputs, &mut changes)?;
     let (entity_defaults, entity_descriptors) = vector_records::plan_entity_desc(&candidate, &inputs, &mut changes)?;
@@ -777,6 +778,7 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport
         table_types,
         time_methods,
         time_reexports,
+        time_entrypoints,
         poly_headers,
         entity_defaults,
         entity_descriptors,
