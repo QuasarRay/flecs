@@ -705,3 +705,115 @@ fn safe_length_preserves_valid_inputs_and_checks_invalid_counts() {
     }
     Ok(())
 }
+
+#[test]
+fn generates_table_count_and_capacity_after_proving_null_only_guards() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust nonnull table {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    let source = dir.join("src/lib.rs");
+    let before = r#"#![allow(non_camel_case_types)]
+#[repr(C)]
+pub struct ecs_data_t {
+    pub count: i32,
+    pub size: i32,
+}
+#[repr(C)]
+pub struct ecs_table_t { pub data: ecs_data_t }
+#[no_mangle]
+pub unsafe extern "C" fn ecs_table_count(t: *const ecs_table_t) -> i32 {
+    if t.is_null() {
+        return -10;
+    }
+    'guard: {
+        if !t.is_null() {
+        } else {
+            return -20;
+        }
+    };
+    return (*t).data.count;
+}
+#[no_mangle]
+pub unsafe extern "C" fn ecs_table_size(t: *const ecs_table_t) -> i32 {
+    if !t.is_null() {
+    } else {
+        return -30;
+    }
+    (*t).data.size
+}
+"#;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    fs::write(&source, before)?;
+    let result = pass(&scratch)?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let after = fs::read_to_string(&source)?;
+    assert!(after.starts_with(before));
+    assert!(after.contains("pub fn count(&self) -> i32"));
+    assert!(after.contains("pub fn size(&self) -> i32"));
+    assert!(after.contains("self.data.count"));
+    assert!(after.contains("self.data.size"));
+    let again_dir = fixture.0.join("again");
+    fs::create_dir(&again_dir)?;
+    assert!(pass(&again_dir)?.status.success());
+    assert_eq!(fs::read_to_string(&source)?, after);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"use fixture::*;
+#[test]
+fn safe_nonnull_readers_match_original() {
+    let t = ecs_table_t { data: ecs_data_t { count: 8, size: 15 } };
+    assert_eq!((t.count(), t.size()), (8, 15));
+    assert_eq!((t.count(), t.size()), unsafe { (ecs_table_count(&t), ecs_table_size(&t)) });
+    assert_eq!(unsafe { ecs_table_count(std::ptr::null()) }, -10);
+    assert_eq!(unsafe { ecs_table_size(std::ptr::null()) }, -30);
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"])
+        .output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    fs::remove_dir_all(dir.join("tests"))?;
+    for (i, code) in [
+        before.replace("if t.is_null() {", "if !t.is_null() {"),
+        before.replace("return (*t).data.count;", "return (*t).data.size;"),
+        before.replace("return (*t).data.count;", "return (*t).data.count + 1;"),
+        before.replace("    return (*t).data.count;", "    println!(\"reachable\");\n    return (*t).data.count;"),
+        before.replace("        if !t.is_null() {\n        }", "        if !t.is_null() { println!(\"reachable\");\n        }"),
+    ].into_iter().enumerate() {
+        fs::write(&source, &code)?;
+        let scratch = fixture.0.join(format!("negative-{i}"));
+        fs::create_dir(&scratch)?;
+        let result = pass(&scratch)?;
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+        let out = fs::read_to_string(&source)?;
+        assert!(out.starts_with(&code));
+        assert!(!out.contains("pub fn count(&self)"));
+        assert!(out.contains("pub fn size(&self)"));
+    }
+    Ok(())
+}

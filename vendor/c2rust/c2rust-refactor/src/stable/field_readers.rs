@@ -88,6 +88,51 @@ fn c_method_name(function: &ItemFn, record: &str) -> Option<String> {
     Some(method)
 }
 
+// Rust's raw pointer inherent predicate. Check the same bare parameter,
+// with no type arguments, argument evaluation, or custom call.
+fn is_null(expr: &Expr, param: &syn::Ident) -> bool {
+    let Expr::MethodCall(check) = expr else {
+        return false;
+    };
+    check.attrs.is_empty()
+        && check.method == "is_null"
+        && check.args.is_empty()
+        && check.turbofish.is_none()
+        && matches!(check.receiver.as_ref(), Expr::Path(p)
+            if p.attrs.is_empty() && p.qself.is_none() && p.path.get_ident() == Some(param))
+}
+
+fn null_only_statement(stmt: &Stmt, param: &syn::Ident) -> bool {
+    let select = match stmt {
+        Stmt::Expr(Expr::If(select), _) => select,
+        Stmt::Expr(Expr::Block(block), _) if block.attrs.is_empty() => {
+            let [Stmt::Expr(Expr::If(select), _)] = block.block.stmts.as_slice() else {
+                return false;
+            };
+            select
+        }
+        _ => return false,
+    };
+    if !select.attrs.is_empty() {
+        return false;
+    }
+    if is_null(&select.cond, param) {
+        return select.else_branch.is_none();
+    }
+    // C2Rust may produce a labeled, inverted assertion block. On a
+    // non-null input its then block must be empty, with all side effects
+    // restricted to the discarded else arm.
+    let Expr::Unary(test) = select.cond.as_ref() else {
+        return false;
+    };
+    test.attrs.is_empty()
+        && matches!(test.op, UnOp::Not(_))
+        && is_null(&test.expr, param)
+        && select.then_branch.stmts.is_empty()
+        && select.else_branch.as_ref().is_some_and(|(_, arm)|
+            matches!(arm.as_ref(), Expr::Block(b) if b.attrs.is_empty() && b.label.is_none()))
+}
+
 /// One raw shared-pointer input and one value expression. The original C
 /// entrypoint will remain byte-for-byte unchanged.
 fn c_reader(function: &ItemFn) -> Option<(String, String, &Type, &Expr, &syn::Ident)> {
@@ -96,9 +141,17 @@ fn c_reader(function: &ItemFn) -> Option<(String, String, &Type, &Expr, &syn::Id
     let ReturnType::Type(_, output) = &function.sig.output else {
         return None;
     };
-    let [Stmt::Expr(expr, semi)] = function.block.stmts.as_slice() else {
+    let (Stmt::Expr(expr, semi), prefix) = function.block.stmts.split_last()? else {
         return None;
     };
+    if !prefix.is_empty()
+        && (record != "ecs_table_t"
+            || !matches!(method.as_str(), "count" | "size")
+            || prefix.len() > 2
+            || !prefix.iter().all(|stmt| null_only_statement(stmt, param)))
+    {
+        return None;
+    }
     let value = match expr {
         Expr::Return(r) if r.attrs.is_empty() => r.expr.as_deref()?,
         other if semi.is_none() => other,
@@ -402,42 +455,28 @@ impl BorrowProof<'_> {
         method: &str,
         source: &str,
     ) -> Option<Range<usize>> {
-        let field = match expr {
-            Expr::Field(f)
-                if source.get(self.field_type(f)?.span().byte_range())?
-                    == source.get(output.span().byte_range())? =>
-            {
-                f
-            }
-            Expr::Cast(c)
-                if c.attrs.is_empty()
-                    && source.get(c.ty.span().byte_range())?
-                        == source.get(output.span().byte_range())? =>
-            {
+        let (field, cast) = match expr {
+            Expr::Field(f) => (f, None),
+            Expr::Cast(c) if c.attrs.is_empty() => {
                 let Expr::Field(f) = c.expr.as_ref() else {
                     return None;
                 };
-                f
+                (f, Some(c.ty.as_ref()))
             }
             _ => return None,
         };
         let Member::Named(name) = &field.member else {
             return None;
         };
-        if !field.attrs.is_empty()
-            || name != method
-            || !signature_scalar(self.field_type(field)?, self.aliases)
+        let (ty, base) = projection(field, self.record, self.records, self.param)?;
+        if name != method
+            || !signature_scalar(ty, self.aliases)
+            || source.get(cast.unwrap_or(ty).span().byte_range())?
+                != source.get(output.span().byte_range())?
         {
             return None;
         }
-        raw_base(&field.base, self.param)
-    }
-
-    fn field_type(&self, field: &syn::ExprField) -> Option<&Type> {
-        let Member::Named(name) = &field.member else {
-            return None;
-        };
-        member(self.record, name)
+        Some(base)
     }
 }
 

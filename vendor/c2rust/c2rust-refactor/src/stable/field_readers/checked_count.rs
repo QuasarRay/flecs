@@ -1,5 +1,5 @@
 use super::{
-    c_receiver, member, raw_base, simple_name,
+    c_receiver, is_null, member, raw_base, simple_name,
     vector_records::{aliases, known_type_namespace, resolve_alias},
     Records,
 };
@@ -28,18 +28,6 @@ fn count_field(expr: &Expr, param: &syn::Ident) -> bool {
         if f.attrs.is_empty()
         && matches!(&f.member, Member::Named(name) if name == "count")
         && raw_base(&f.base, param).is_some())
-}
-
-fn is_null(expr: &Expr, param: &syn::Ident) -> bool {
-    let Expr::MethodCall(check) = expr else {
-        return false;
-    };
-    check.attrs.is_empty()
-        && check.method == "is_null"
-        && check.args.is_empty()
-        && check.turbofish.is_none()
-        && matches!(check.receiver.as_ref(), Expr::Path(p)
-            if p.attrs.is_empty() && p.qself.is_none() && p.path.get_ident() == Some(param))
 }
 
 fn checked_count(

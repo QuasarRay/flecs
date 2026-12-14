@@ -223,3 +223,9 @@ fn table_type_borrow_is_usable_across_generated_modules() {
     let _: for<'a> fn(&'a ecs_table_t) -> &'a entity::ecs_type_t = ecs_table_t::table_type;
     let _: fn(&entity::ecs_type_t) -> &api::ecs_type_t = |t| t;
 }
+
+#[test]
+fn table_count_and_capacity_have_safe_scalar_signatures() {
+    let _: fn(&ecs_table_t) -> i32 = ecs_table_t::count;
+    let _: fn(&ecs_table_t) -> i32 = ecs_table_t::size;
+}
