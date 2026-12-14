@@ -1,5 +1,6 @@
 mod allocator_group;
 mod bitset;
+mod poly_headers;
 mod query_terms;
 mod stack_reads;
 mod table_type;
@@ -7,6 +8,7 @@ mod time_records;
 
 pub(super) use allocator_group::plan as plan_allocators;
 pub(super) use bitset::plan as plan_bitsets;
+pub(super) use poly_headers::plan as plan_poly_headers;
 pub(super) use query_terms::plan as plan_query_terms;
 pub(super) use table_type::plan as plan_table_types;
 pub(super) use time_records::plan as plan_time_records;
@@ -92,6 +94,8 @@ pub(super) fn known_type_namespace(source: &str, items: &[Item]) -> bool {
                         | Some(query_terms::REF_USE)
                         | Some(table_type::REEXPORT)
                         | Some(time_records::REEXPORT)
+                        | Some(poly_headers::HEADER_USE)
+                        | Some(poly_headers::MIXINS_USE)
                 ) || source
                     .get(it.span().byte_range())
                     .is_some_and(|s| allocator_group::REEXPORTS.contains(&s)))

@@ -239,6 +239,7 @@ fn main() -> io::Result<()> {
                 table_types,
                 time_methods,
                 time_reexports,
+                poly_headers,
             } = field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
             println!("generated {resets} safe scalar count resets");
@@ -254,6 +255,7 @@ fn main() -> io::Result<()> {
             println!("re-exported {table_types} equivalent table type records");
             println!("generated {time_methods} safe timestamp methods");
             println!("re-exported {time_reexports} equivalent time records");
+            println!("re-exported {poly_headers} equivalent polymorphic header pairs");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

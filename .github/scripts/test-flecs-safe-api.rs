@@ -263,3 +263,21 @@ fn shared_flecs_time_subtraction_preserves_borrow_and_wrapping() {
         assert_eq!((actual.sec, actual.nanosec), expected);
     }
 }
+
+#[test]
+fn shared_polymorphic_header_and_mixin_types_need_no_pointer_cast() {
+    use flecs_rs::src::{poly, stage, world};
+    let mut m = poly::ecs_mixins_t {
+        type_name: std::ptr::null(),
+        elems: [1, 2, 3, 4],
+    };
+    let h = world::ecs_header_t {
+        type_0: 1,
+        refcount: 2,
+        mixins: &mut m,
+    };
+    let _: &poly::ecs_header_t = &h;
+    let _: *mut stage::ecs_mixins_t = h.mixins;
+    let _: fn(&world::ecs_world_t) -> &stage::ecs_header_t = |w| &w.hdr;
+    assert_eq!(h.refcount, 2);
+}

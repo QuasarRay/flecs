@@ -784,3 +784,72 @@ fn conversion_agrees_bit_for_bit_with_c_at_integer_boundaries() {
     }
     Ok(())
 }
+
+#[test]
+fn shares_header_and_mixin_records_only_as_a_proven_pair() -> io::Result<()> {
+    let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust poly records {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n",
+    )?;
+    fs::write(dir.join("Cargo.lock"), "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n")?;
+    fs::write(dir.join("lib.rs"), "#![allow(non_camel_case_types)]\npub mod src { pub mod poly; pub mod other; pub mod wrong_size; pub mod wrong_pointer; pub mod local_impl; }")?;
+    let records = r#"#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_header_t {
+    pub type_0: i32,
+    pub refcount: i32,
+    pub mixins: *mut ecs_mixins_t,
+}
+#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_mixins_t {
+    pub type_name: *const ::core::ffi::c_char,
+    pub elems: [i32; 4],
+}
+"#;
+    let other = format!("pub type Word = i32;\n{}", records.replace("i32", "Word"));
+    let wrong_size = records.replace("[i32; 4]", "[i32; 5]");
+    let wrong_pointer = records.replace("*mut ecs_mixins_t", "*const ecs_mixins_t");
+    let local_impl = format!("{records}impl ecs_mixins_t {{ pub fn local() {{}} }}\n");
+    fs::write(dir.join("src/poly.rs"), records)?;
+    fs::write(dir.join("src/other.rs"), &other)?;
+    fs::write(dir.join("src/wrong_size.rs"), &wrong_size)?;
+    fs::write(dir.join("src/wrong_pointer.rs"), &wrong_pointer)?;
+    fs::write(dir.join("src/local_impl.rs"), &local_impl)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers").arg(&dir).arg(scratch).output()
+    };
+    let result = pass(&scratch)?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let merged = fs::read_to_string(dir.join("src/other.rs"))?;
+    assert_eq!(merged, "pub type Word = i32;\npub use crate::src::poly::ecs_header_t;\npub use crate::src::poly::ecs_mixins_t;\n");
+    assert_eq!(fs::read_to_string(dir.join("src/poly.rs"))?, records);
+    assert_eq!(fs::read_to_string(dir.join("src/wrong_size.rs"))?, wrong_size);
+    assert_eq!(fs::read_to_string(dir.join("src/wrong_pointer.rs"))?, wrong_pointer);
+    assert_eq!(fs::read_to_string(dir.join("src/local_impl.rs"))?, local_impl);
+    let next = fixture.0.join("next");
+    fs::create_dir(&next)?;
+    assert!(pass(&next)?.status.success());
+    assert_eq!(fs::read_to_string(dir.join("src/other.rs"))?, merged);
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(dir.join("tests/consumer.rs"), r#"#[test]
+fn header_sees_the_same_mixin_type_on_both_paths() {
+    use fixture::src::{other, poly};
+    let mut m = poly::ecs_mixins_t { type_name: std::ptr::null(), elems: [1, 2, 3, 4] };
+    let h = other::ecs_header_t { type_0: 1, refcount: 2, mixins: &mut m };
+    let _: &poly::ecs_header_t = &h;
+    let _: *mut other::ecs_mixins_t = h.mixins;
+}
+"#)?;
+    let result = Command::new("cargo").current_dir(&dir).env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"]).output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    Ok(())
+}
