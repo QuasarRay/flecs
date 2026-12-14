@@ -11,12 +11,50 @@ use std::{
 use syn::{spanned::Spanned, Attribute, Fields, Item, ItemStruct, Type, Visibility};
 
 const CANONICAL: &str = "src/entity.rs";
-const NAME: &str = "ecs_entity_desc_t";
 const BASE_DERIVE: &str = "#[derive(Copy, Clone)]";
 const ZERO_DEFAULT: &str = "#[derive(Copy, Clone, Default)]";
 pub(super) const REEXPORT: &str = "pub use crate::src::entity::ecs_entity_desc_t;";
 
-fn prove<'a>(source: &str, file: &'a syn::File) -> Option<(&'a ItemStruct, &'a Attribute, bool)> {
+pub(super) const VALUE_REEXPORT: &str = "pub use crate::src::entity::ecs_value_t;";
+
+enum FieldType {
+    Primitive(&'static str),
+    ConstChar,
+    MutVoid,
+}
+use FieldType::{ConstChar, MutVoid, Primitive};
+
+struct RecordSpec {
+    name: &'static str,
+    reexport: &'static str,
+    fields: &'static [(&'static str, FieldType)],
+}
+
+const DESCRIPTOR: RecordSpec = RecordSpec {
+    name: "ecs_entity_desc_t",
+    reexport: REEXPORT,
+    fields: &[
+        ("_canary", Primitive("i32")),
+        ("id", Primitive("u64")),
+        ("parent", Primitive("u64")),
+        ("name", ConstChar),
+        ("sep", ConstChar),
+        ("root_sep", ConstChar),
+        ("symbol", ConstChar),
+        ("use_low_id", Primitive("bool")),
+    ],
+};
+const VALUE: RecordSpec = RecordSpec {
+    name: "ecs_value_t",
+    reexport: VALUE_REEXPORT,
+    fields: &[("type_0", Primitive("u64")), ("ptr", MutVoid)],
+};
+
+fn prove<'a>(
+    source: &str,
+    file: &'a syn::File,
+    spec: &RecordSpec,
+) -> Option<(&'a ItemStruct, &'a Attribute, bool)> {
     let shadowed = |name: &syn::Ident| matches!(name.to_string().as_str(), "i32" | "u64" | "bool");
     let items = &file.items;
     if !file.attrs.is_empty()
@@ -36,7 +74,7 @@ fn prove<'a>(source: &str, file: &'a syn::File) -> Option<(&'a ItemStruct, &'a A
     }
     let decl = items.iter().find_map(|item| {
         if let Item::Struct(t) = item {
-            (t.ident == NAME).then_some(t)
+            (t.ident == spec.name).then_some(t)
         } else {
             None
         }
@@ -53,42 +91,34 @@ fn prove<'a>(source: &str, file: &'a syn::File) -> Option<(&'a ItemStruct, &'a A
     let Fields::Named(fields) = &decl.fields else {
         return None;
     };
-    let expected = [
-        ("_canary", "i32"),
-        ("id", "u64"),
-        ("parent", "u64"),
-        ("name", "const char pointer"),
-        ("sep", "const char pointer"),
-        ("root_sep", "const char pointer"),
-        ("symbol", "const char pointer"),
-        ("use_low_id", "bool"),
-    ];
     let types = aliases(items);
-    (fields.named.len() == expected.len()
-        && fields.named.iter().zip(expected).all(|(f, (name, ty))| {
+    (fields.named.len() == spec.fields.len()
+        && fields.named.iter().zip(spec.fields).all(|(f, (name, ty))| {
             if !f.attrs.is_empty()
                 || !matches!(f.vis, Visibility::Public(_))
-                || !f.ident.as_ref().is_some_and(|id| id == name)
+                || !f.ident.as_ref().is_some_and(|id| id == *name)
             {
                 return false;
             }
             let Some(actual) = resolve_alias(&f.ty, &types) else {
                 return false;
             };
-            if ty == "const char pointer" {
-                matches!(actual, Type::Ptr(p) if p.const_token.is_some()
-                && p.mutability.is_none() && qualified_core_type(&p.elem, "c_char"))
-            } else {
-                simple_name(actual).as_deref() == Some(ty)
+            match ty {
+                Primitive(ty) => simple_name(actual).as_deref() == Some(*ty),
+                ConstChar => matches!(actual, Type::Ptr(p) if p.const_token.is_some()
+                    && p.mutability.is_none() && qualified_core_type(&p.elem, "c_char")),
+                MutVoid => matches!(actual, Type::Ptr(p) if p.const_token.is_none()
+                    && p.mutability.is_some() && qualified_core_type(&p.elem, "c_void")),
             }
         }))
     .then_some((decl, derive, has_default))
 }
 
-/// Flecs requires its descriptor to begin with the C {0} field values.
+/// Matches Flecs uses of the C {0} initializer for these records.
 /// Rust's derived Default matches each scalar and thin pointer here; it
 /// does not inspect padding or promise that any later FFI call is safe.
-pub(in crate::field_readers) fn plan(
+fn plan_for(
+    spec: &RecordSpec,
     crate_dir: &Path,
     inputs: &HashSet<PathBuf>,
     changes: &mut Changes,
@@ -118,7 +148,7 @@ pub(in crate::field_readers) fn plan(
     let Some(ast) = parse(candidate) else {
         return Ok((0, 0));
     };
-    let Some((_, derive, has_default)) = prove(candidate, &ast) else {
+    let Some((_, derive, has_default)) = prove(candidate, &ast, spec) else {
         return Ok((0, 0));
     };
     if !has_default {
@@ -128,12 +158,13 @@ pub(in crate::field_readers) fn plan(
     }
 
     let mut reexports = 0;
+    let declaration = format!("struct {}", spec.name);
     for file in inputs {
         if file == &root || file == &canonical {
             continue;
         }
         let source = fs::read_to_string(file)?;
-        if !source.contains("struct ecs_entity_desc_t") {
+        if !source.contains(&declaration) {
             continue;
         }
         let candidate = changes
@@ -142,16 +173,26 @@ pub(in crate::field_readers) fn plan(
         let Some(ast) = parse(candidate) else {
             continue;
         };
-        let Some((record, _, false)) = prove(candidate, &ast) else {
+        let Some((record, _, false)) = prove(candidate, &ast, spec) else {
             continue;
         };
         let Some(span) = declaration_span(&ast.items, record, candidate) else {
             continue;
         };
         let mut rewritten = candidate.to_owned();
-        rewritten.replace_range(span, REEXPORT);
+        rewritten.replace_range(span, spec.reexport);
         changes.insert(file.clone(), (source, rewritten));
         reexports += 1;
     }
     Ok((usize::from(!has_default), reexports))
+}
+
+pub(in crate::field_readers) fn plan(
+    crate_dir: &Path,
+    inputs: &HashSet<PathBuf>,
+    changes: &mut Changes,
+) -> io::Result<((usize, usize), (usize, usize))> {
+    let descriptor = plan_for(&DESCRIPTOR, crate_dir, inputs, changes)?;
+    let value = plan_for(&VALUE, crate_dir, inputs, changes)?;
+    Ok((descriptor, value))
 }

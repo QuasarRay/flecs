@@ -303,3 +303,12 @@ fn timestamp_exports_are_safe_to_call_without_changing_c_function_types() {
     let result = subtract(t, other);
     assert_eq!((result.sec, result.nanosec), (u32::MAX - 2, 875_000_000));
 }
+
+#[test]
+fn shared_dynamic_value_defaults_are_empty_and_require_no_pointer_cast() {
+    use flecs_rs::src::{addons::{meta::value, script::expr::visit_eval}, entity};
+    let v: value::ecs_value_t = entity::ecs_value_t::default();
+    let _: &visit_eval::ecs_value_t = &v;
+    assert_eq!(v.type_0, 0);
+    assert!(v.ptr.is_null());
+}

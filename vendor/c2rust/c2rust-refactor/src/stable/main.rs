@@ -243,6 +243,8 @@ fn main() -> io::Result<()> {
                 poly_headers,
                 entity_defaults,
                 entity_descriptors,
+                value_defaults,
+                value_records,
             } = field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
             println!("generated {resets} safe scalar count resets");
@@ -262,6 +264,8 @@ fn main() -> io::Result<()> {
             println!("re-exported {poly_headers} equivalent polymorphic header pairs");
             println!("generated {entity_defaults} zero-initialized entity defaults");
             println!("re-exported {entity_descriptors} equivalent entity descriptors");
+            println!("generated {value_defaults} empty dynamic value defaults");
+            println!("re-exported {value_records} equivalent dynamic value records");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

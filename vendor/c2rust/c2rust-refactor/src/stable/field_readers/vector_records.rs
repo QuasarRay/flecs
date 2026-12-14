@@ -99,6 +99,7 @@ pub(super) fn known_type_namespace(source: &str, items: &[Item]) -> bool {
                         | Some(poly_headers::HEADER_USE)
                         | Some(poly_headers::MIXINS_USE)
                         | Some(entity_desc::REEXPORT)
+                        | Some(entity_desc::VALUE_REEXPORT)
                 ) || source
                     .get(it.span().byte_range())
                     .is_some_and(|s| allocator_group::REEXPORTS.contains(&s)))

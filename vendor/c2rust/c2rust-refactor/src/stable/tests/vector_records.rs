@@ -927,3 +927,52 @@ fn default_has_the_c_initializer_values() {
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
     Ok(())
 }
+
+#[test]
+fn shares_opaque_flecs_values_without_reading_the_pointer() -> io::Result<()> {
+    let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust dynamic value {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(dir.join("Cargo.toml"), "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n")?;
+    fs::write(dir.join("Cargo.lock"), "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n")?;
+    fs::write(dir.join("lib.rs"), "#![allow(non_camel_case_types)]\npub mod src { pub mod entity; pub mod meta; pub mod constptr; pub mod nonvoid; }")?;
+    let record = "#[derive(Copy, Clone)]\n#[repr(C)]\npub struct ecs_value_t { pub type_0: u64, pub ptr: *mut ::core::ffi::c_void }\n";
+    let common = format!("pub type EntityId = u64;\n{}", record.replace("u64", "EntityId"));
+    let constptr = record.replace("*mut", "*const");
+    let nonvoid = record.replace("c_void", "c_char");
+    fs::write(dir.join("src/entity.rs"), record)?;
+    fs::write(dir.join("src/meta.rs"), &common)?;
+    fs::write(dir.join("src/constptr.rs"), &constptr)?;
+    fs::write(dir.join("src/nonvoid.rs"), &nonvoid)?;
+    let pass = |scratch: &std::path::Path| Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+        .arg("add_scalar_field_readers").arg(&dir).arg(scratch).output();
+    let result = pass(&scratch)?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let canonical = fs::read_to_string(dir.join("src/entity.rs"))?;
+    assert_eq!(canonical, record.replace("derive(Copy, Clone)", "derive(Copy, Clone, Default)"));
+    let merged = fs::read_to_string(dir.join("src/meta.rs"))?;
+    assert_eq!(merged, "pub type EntityId = u64;\npub use crate::src::entity::ecs_value_t;\n");
+    assert_eq!(fs::read_to_string(dir.join("src/constptr.rs"))?, constptr);
+    assert_eq!(fs::read_to_string(dir.join("src/nonvoid.rs"))?, nonvoid);
+    let next = fixture.0.join("next");
+    fs::create_dir(&next)?;
+    assert!(pass(&next)?.status.success());
+    assert_eq!(fs::read_to_string(dir.join("src/entity.rs"))?, canonical);
+    assert_eq!(fs::read_to_string(dir.join("src/meta.rs"))?, merged);
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(dir.join("tests/consumer.rs"), r#"#[test]
+fn the_shared_default_is_empty() {
+    use fixture::src::{entity, meta};
+    let value: meta::ecs_value_t = entity::ecs_value_t::default();
+    assert_eq!(value.type_0, 0);
+    assert!(value.ptr.is_null());
+}
+"#)?;
+    let result = Command::new("cargo").current_dir(&dir).env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"]).output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    Ok(())
+}
