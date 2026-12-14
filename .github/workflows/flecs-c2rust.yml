@@ -54,9 +54,20 @@ jobs:
       - name: Install native build prerequisites (PowerShell)
         run: |
           $ErrorActionPreference = 'Stop'
-          & sudo apt-get update
+          # These packages come from Ubuntu. Keep unrelated runner feeds
+          # from blocking source index updates or supplying dependencies.
+          $ubuntuSources = '/etc/apt/sources.list.d/ubuntu.sources'
+          if (!(Test-Path -LiteralPath $ubuntuSources -PathType Leaf)) {
+            throw "Expected the Ubuntu 24.04 APT source file at $ubuntuSources"
+          }
+          $aptOptions = @(
+            '-o', "Dir::Etc::sourcelist=$ubuntuSources",
+            '-o', 'Dir::Etc::sourceparts=-',
+            '-o', 'Acquire::Retries=3'
+          )
+          & sudo apt-get @aptOptions -o 'APT::Update::Error-Mode=any' update
           if ($LASTEXITCODE -ne 0) { throw "apt-get update failed ($LASTEXITCODE)" }
-          & sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config libssl-dev zlib1g-dev clang-19 llvm-19-dev libclang-19-dev libclang-cpp19-dev
+          & sudo apt-get @aptOptions install -y --no-install-recommends build-essential cmake ninja-build pkg-config libssl-dev zlib1g-dev clang-19 llvm-19-dev libclang-19-dev libclang-cpp19-dev
           if ($LASTEXITCODE -ne 0) { throw "apt-get install failed ($LASTEXITCODE)" }
           & rustup toolchain install stable --profile minimal --component rust-src --component rustfmt --component clippy
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
