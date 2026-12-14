@@ -853,3 +853,70 @@ fn header_sees_the_same_mixin_type_on_both_paths() {
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
     Ok(())
 }
+
+#[test]
+fn shares_entity_descriptors_with_the_c_zero_initializer_only_for_exact_layouts() -> io::Result<()> {
+    let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust entity descriptor {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(dir.join("Cargo.toml"), "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n")?;
+    fs::write(dir.join("Cargo.lock"), "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n")?;
+    fs::write(dir.join("lib.rs"), "#![allow(non_camel_case_types)]\npub mod src { pub mod entity; pub mod other; pub mod wrong_type; pub mod wrong_order; pub mod local_impl; }")?;
+    let record = r#"#[derive(Copy, Clone)]
+#[repr(C)]
+pub struct ecs_entity_desc_t {
+    pub _canary: i32,
+    pub id: u64,
+    pub parent: u64,
+    pub name: *const ::core::ffi::c_char,
+    pub sep: *const ::core::ffi::c_char,
+    pub root_sep: *const ::core::ffi::c_char,
+    pub symbol: *const ::core::ffi::c_char,
+    pub use_low_id: bool,
+}
+"#;
+    let other = format!("pub type EntityId = u64;\n{}", record.replace("u64", "EntityId"));
+    let wrong_type = record.replace("pub parent: u64", "pub parent: i64");
+    let wrong_order = record.replace("    pub id: u64,\n    pub parent: u64,", "    pub parent: u64,\n    pub id: u64,");
+    let local_impl = format!("{record}impl ecs_entity_desc_t {{ pub fn custom() {{}} }}\n");
+    fs::write(dir.join("src/entity.rs"), record)?;
+    fs::write(dir.join("src/other.rs"), &other)?;
+    fs::write(dir.join("src/wrong_type.rs"), &wrong_type)?;
+    fs::write(dir.join("src/wrong_order.rs"), &wrong_order)?;
+    fs::write(dir.join("src/local_impl.rs"), &local_impl)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers").arg(&dir).arg(scratch).output()
+    };
+    let result = pass(&scratch)?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let canonical = fs::read_to_string(dir.join("src/entity.rs"))?;
+    assert_eq!(canonical, record.replace("derive(Copy, Clone)", "derive(Copy, Clone, Default)"));
+    let merged = fs::read_to_string(dir.join("src/other.rs"))?;
+    assert_eq!(merged, "pub type EntityId = u64;\npub use crate::src::entity::ecs_entity_desc_t;\n");
+    assert_eq!(fs::read_to_string(dir.join("src/wrong_type.rs"))?, wrong_type);
+    assert_eq!(fs::read_to_string(dir.join("src/wrong_order.rs"))?, wrong_order);
+    assert_eq!(fs::read_to_string(dir.join("src/local_impl.rs"))?, local_impl);
+    let next = fixture.0.join("next");
+    fs::create_dir(&next)?;
+    assert!(pass(&next)?.status.success());
+    assert_eq!(fs::read_to_string(dir.join("src/entity.rs"))?, canonical);
+    assert_eq!(fs::read_to_string(dir.join("src/other.rs"))?, merged);
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(dir.join("tests/consumer.rs"), r#"#[test]
+fn default_has_the_c_initializer_values() {
+    use fixture::src::{entity, other};
+    let d: other::ecs_entity_desc_t = entity::ecs_entity_desc_t::default();
+    assert_eq!((d._canary, d.id, d.parent), (0, 0, 0));
+    assert!(!d.use_low_id);
+    assert!([d.name, d.sep, d.root_sep, d.symbol].iter().all(|p| p.is_null()));
+}
+"#)?;
+    let result = Command::new("cargo").current_dir(&dir).env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"]).output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    Ok(())
+}

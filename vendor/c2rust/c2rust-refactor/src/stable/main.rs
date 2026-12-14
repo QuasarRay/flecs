@@ -240,6 +240,8 @@ fn main() -> io::Result<()> {
                 time_methods,
                 time_reexports,
                 poly_headers,
+                entity_defaults,
+                entity_descriptors,
             } = field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
             println!("generated {resets} safe scalar count resets");
@@ -256,6 +258,8 @@ fn main() -> io::Result<()> {
             println!("generated {time_methods} safe timestamp methods");
             println!("re-exported {time_reexports} equivalent time records");
             println!("re-exported {poly_headers} equivalent polymorphic header pairs");
+            println!("generated {entity_defaults} zero-initialized entity defaults");
+            println!("re-exported {entity_descriptors} equivalent entity descriptors");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
     }

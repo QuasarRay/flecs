@@ -281,3 +281,13 @@ fn shared_polymorphic_header_and_mixin_types_need_no_pointer_cast() {
     let _: fn(&world::ecs_world_t) -> &stage::ecs_header_t = |w| &w.hdr;
     assert_eq!(h.refcount, 2);
 }
+
+#[test]
+fn shared_entity_descriptor_defaults_to_c_initializer_values() {
+    use flecs_rs::src::{entity, entity_name, observer};
+    let d: observer::ecs_entity_desc_t = entity::ecs_entity_desc_t::default();
+    let _: &entity_name::ecs_entity_desc_t = &d;
+    assert_eq!((d._canary, d.id, d.parent), (0, 0, 0));
+    assert!(!d.use_low_id);
+    assert!([d.name, d.sep, d.root_sep, d.symbol].iter().all(|p| p.is_null()));
+}

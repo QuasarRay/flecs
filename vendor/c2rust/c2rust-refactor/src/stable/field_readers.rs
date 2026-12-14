@@ -714,6 +714,8 @@ pub(super) struct RefactorReport {
     pub time_methods: usize,
     pub time_reexports: usize,
     pub poly_headers: usize,
+    pub entity_defaults: usize,
+    pub entity_descriptors: usize,
 }
 
 pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport> {
@@ -755,6 +757,7 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport
     let (time_methods, time_reexports) =
         vector_records::plan_time_records(&candidate, &inputs, &mut changes)?;
     let poly_headers = vector_records::plan_poly_headers(&candidate, &inputs, &mut changes)?;
+    let (entity_defaults, entity_descriptors) = vector_records::plan_entity_desc(&candidate, &inputs, &mut changes)?;
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
@@ -775,5 +778,7 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport
         time_methods,
         time_reexports,
         poly_headers,
+        entity_defaults,
+        entity_descriptors,
     })
 }
