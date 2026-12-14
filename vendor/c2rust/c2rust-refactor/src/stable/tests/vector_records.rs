@@ -678,7 +678,21 @@ pub unsafe extern "C" fn ecs_time_to_double(mut t: ecs_time_t) -> ::core::ffi::c
             / 1000000000 as ::core::ffi::c_int as ::core::ffi::c_double;
 }
 "#;
-    let canonical = format!("{record}{converter}");
+    let difference = r#"pub type uint32_t = u32;
+#[no_mangle]
+pub unsafe extern "C" fn ecs_time_sub(mut t1: ecs_time_t, mut t2: ecs_time_t) -> ecs_time_t {
+    let mut result: ecs_time_t = ecs_time_t { sec: 0, nanosec: 0 };
+    if t1.nanosec >= t2.nanosec {
+        result.nanosec = t1.nanosec.wrapping_sub(t2.nanosec);
+        result.sec = t1.sec.wrapping_sub(t2.sec);
+    } else {
+        result.nanosec = t1.nanosec.wrapping_sub(t2.nanosec).wrapping_add(1000000000 as uint32_t);
+        result.sec = t1.sec.wrapping_sub(t2.sec).wrapping_sub(1 as uint32_t);
+    }
+    return result;
+}
+"#;
+    let canonical = format!("{record}{converter}{difference}");
     let other = record.replace("u32", "Word");
     let other = format!("pub type Word = u32;\n{other}");
     let mismatch = other.replace("pub type Word = u32;", "pub type Word = i32;");
@@ -697,6 +711,7 @@ pub unsafe extern "C" fn ecs_time_to_double(mut t: ecs_time_t) -> ::core::ffi::c
     let after = fs::read_to_string(dir.join("src/misc.rs"))?;
     assert!(after.starts_with(&canonical));
     assert!(after.contains("pub fn as_secs_f64(&self) -> f64"));
+    assert!(after.contains("pub fn wrapping_sub(self, earlier: Self) -> Self"));
     let merged = fs::read_to_string(dir.join("src/timer.rs"))?;
     assert_eq!(merged, "pub type Word = u32;\npub use crate::src::misc::ecs_time_t;\n");
     assert_eq!(fs::read_to_string(dir.join("src/mismatch.rs"))?, mismatch);
@@ -716,6 +731,19 @@ fn conversion_agrees_bit_for_bit_with_c_at_integer_boundaries() {
         let t = timer::ecs_time_t { sec, nanosec };
         assert_eq!(t.as_secs_f64().to_bits(), unsafe { misc::ecs_time_to_double(t) }.to_bits());
     }
+    for (a, b, expected) in [
+        ((4, 100), (1, 200), (2, 999_999_900)),
+        ((1, 3), (2, 2), (u32::MAX, 1)),
+        ((0, 0), (0, u32::MAX), (u32::MAX, 1_000_000_001)),
+        ((3, 5), (3, 5), (0, 0)),
+    ] {
+        let t1 = timer::ecs_time_t { sec: a.0, nanosec: a.1 };
+        let t2 = timer::ecs_time_t { sec: b.0, nanosec: b.1 };
+        let actual = t1.wrapping_sub(t2);
+        let c = unsafe { misc::ecs_time_sub(t1, t2) };
+        assert_eq!((actual.sec, actual.nanosec), expected);
+        assert_eq!((c.sec, c.nanosec), expected);
+    }
 }
 "#,
     )?;
@@ -726,6 +754,20 @@ fn conversion_agrees_bit_for_bit_with_c_at_integer_boundaries() {
         .output()?;
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
     fs::remove_dir_all(dir.join("tests"))?;
+    for (i, code) in [
+        canonical.replace("1000000000 as uint32_t", "1000 as uint32_t"),
+        canonical.replace("t1.nanosec >= t2.nanosec", "t1.nanosec > t2.nanosec"),
+        canonical.replace("    return result;\n}", "    println!(\"side effect\");\n    return result;\n}"),
+    ].into_iter().enumerate() {
+        fs::write(dir.join("src/misc.rs"), &code)?;
+        let scratch = fixture.0.join(format!("subtraction-negative-{i}"));
+        fs::create_dir(&scratch)?;
+        assert!(pass(&scratch)?.status.success());
+        let generated = fs::read_to_string(dir.join("src/misc.rs"))?;
+        assert!(generated.starts_with(&code));
+        assert!(generated.contains("pub fn as_secs_f64"));
+        assert!(!generated.contains("pub fn wrapping_sub"));
+    }
     for (i, code) in [
         canonical.replace("1000000000", "1000"),
         canonical.replace("result = t.sec", "result = t.nanosec"),

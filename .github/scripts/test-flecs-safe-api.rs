@@ -245,3 +245,21 @@ fn shared_flecs_time_conversion_agrees_bit_for_bit_with_c() {
         assert_eq!(t.as_secs_f64().to_bits(), expected.to_bits());
     }
 }
+
+#[test]
+fn shared_flecs_time_subtraction_preserves_borrow_and_wrapping() {
+    use flecs_rs::src::{misc, os_api};
+    let make = |(sec, nanosec)| os_api::ecs_time_t { sec, nanosec };
+    for (a, b, expected) in [
+        ((4, 100), (1, 200), (2, 999_999_900)),
+        ((1, 3), (2, 2), (u32::MAX, 1)),
+        ((0, 0), (0, u32::MAX), (u32::MAX, 1_000_000_001)),
+        ((3, 5), (3, 5), (0, 0)),
+    ] {
+        let actual = make(a).wrapping_sub(make(b));
+        // The unchanged C entrypoint only performs by-value unsigned arithmetic.
+        let original = unsafe { misc::ecs_time_sub(make(a), make(b)) };
+        assert_eq!((original.sec, original.nanosec), expected);
+        assert_eq!((actual.sec, actual.nanosec), expected);
+    }
+}

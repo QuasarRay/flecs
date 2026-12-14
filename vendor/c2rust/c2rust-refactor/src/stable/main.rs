@@ -237,7 +237,7 @@ fn main() -> io::Result<()> {
                 block_allocators,
                 checked_counts,
                 table_types,
-                time_conversions,
+                time_methods,
                 time_reexports,
             } = field_readers::add(candidate, scratch)?;
             println!("generated {count} safe scalar field readers");
@@ -252,7 +252,7 @@ fn main() -> io::Result<()> {
             println!("re-exported {block_allocators} closed block allocator subgroups");
             println!("generated {checked_counts} checked sparse lengths");
             println!("re-exported {table_types} equivalent table type records");
-            println!("generated {time_conversions} safe time conversions");
+            println!("generated {time_methods} safe timestamp methods");
             println!("re-exported {time_reexports} equivalent time records");
         }
         _ => return Err(io::Error::other("unsupported stable refactoring command")),
