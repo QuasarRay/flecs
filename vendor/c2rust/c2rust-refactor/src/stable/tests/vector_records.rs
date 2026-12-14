@@ -644,3 +644,101 @@ fn the_borrowed_table_type_is_usable_from_either_public_path() {
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
     Ok(())
 }
+
+#[test]
+fn shares_flecs_time_and_generates_a_pure_seconds_conversion() -> io::Result<()> {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let fixture = Fixture(std::env::temp_dir().join(format!("c2rust time records {stamp}")));
+    let dir = fixture.0.join("candidate");
+    let scratch = fixture.0.join("scratch");
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(&scratch)?;
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname=\"fixture\"\nversion=\"0.1.0\"\nedition=\"2021\"\n[lib]\npath=\"lib.rs\"\n",
+    )?;
+    fs::write(
+        dir.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
+    )?;
+    fs::write(
+        dir.join("lib.rs"),
+        "#![allow(non_camel_case_types)]\npub mod src { pub mod misc; pub mod timer; pub mod mismatch; }",
+    )?;
+    let record = "#[derive(Copy, Clone)]\n#[repr(C)]\npub struct ecs_time_t { pub sec: u32, pub nanosec: u32 }\n";
+    let converter = r#"#[no_mangle]
+pub unsafe extern "C" fn ecs_time_to_double(mut t: ecs_time_t) -> ::core::ffi::c_double {
+    let mut result: ::core::ffi::c_double = 0.;
+    result = t.sec as ::core::ffi::c_double;
+    return result
+        + t.nanosec as ::core::ffi::c_double
+            / 1000000000 as ::core::ffi::c_int as ::core::ffi::c_double;
+}
+"#;
+    let canonical = format!("{record}{converter}");
+    let other = record.replace("u32", "Word");
+    let other = format!("pub type Word = u32;\n{other}");
+    let mismatch = other.replace("pub type Word = u32;", "pub type Word = i32;");
+    fs::write(dir.join("src/misc.rs"), &canonical)?;
+    fs::write(dir.join("src/timer.rs"), &other)?;
+    fs::write(dir.join("src/mismatch.rs"), &mismatch)?;
+    let pass = |scratch: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_c2rust-refactor-stable"))
+            .arg("add_scalar_field_readers")
+            .arg(&dir)
+            .arg(scratch)
+            .output()
+    };
+    let first = pass(&scratch)?;
+    assert!(first.status.success(), "{}", String::from_utf8_lossy(&first.stderr));
+    let after = fs::read_to_string(dir.join("src/misc.rs"))?;
+    assert!(after.starts_with(&canonical));
+    assert!(after.contains("pub fn as_secs_f64(&self) -> f64"));
+    let merged = fs::read_to_string(dir.join("src/timer.rs"))?;
+    assert_eq!(merged, "pub type Word = u32;\npub use crate::src::misc::ecs_time_t;\n");
+    assert_eq!(fs::read_to_string(dir.join("src/mismatch.rs"))?, mismatch);
+    let next = fixture.0.join("next");
+    fs::create_dir(&next)?;
+    assert!(pass(&next)?.status.success());
+    assert_eq!(fs::read_to_string(dir.join("src/misc.rs"))?, after);
+    assert_eq!(fs::read_to_string(dir.join("src/timer.rs"))?, merged);
+
+    fs::create_dir(dir.join("tests"))?;
+    fs::write(
+        dir.join("tests/consumer.rs"),
+        r#"#[test]
+fn conversion_agrees_bit_for_bit_with_c_at_integer_boundaries() {
+    use fixture::src::{misc, timer};
+    for (sec, nanosec) in [(0, 0), (3, 500_000_000), (0, 1), (u32::MAX, u32::MAX)] {
+        let t = timer::ecs_time_t { sec, nanosec };
+        assert_eq!(t.as_secs_f64().to_bits(), unsafe { misc::ecs_time_to_double(t) }.to_bits());
+    }
+}
+"#,
+    )?;
+    let result = Command::new("cargo")
+        .current_dir(&dir)
+        .env_remove("RUSTC_BOOTSTRAP")
+        .args(["+stable", "test", "--offline", "--locked", "--test", "consumer"])
+        .output()?;
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    fs::remove_dir_all(dir.join("tests"))?;
+    for (i, code) in [
+        canonical.replace("1000000000", "1000"),
+        canonical.replace("result = t.sec", "result = t.nanosec"),
+        canonical.replace("    return result", "    println!(\"side effect\");\n    return result"),
+    ].into_iter().enumerate() {
+        fs::write(dir.join("src/misc.rs"), &code)?;
+        fs::write(dir.join("src/timer.rs"), &other)?;
+        let scratch = fixture.0.join(format!("negative-{i}"));
+        fs::create_dir(&scratch)?;
+        let result = pass(&scratch)?;
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+        assert_eq!(fs::read_to_string(dir.join("src/misc.rs"))?, code);
+        assert_eq!(fs::read_to_string(dir.join("src/timer.rs"))?, other);
+    }
+    Ok(())
+}

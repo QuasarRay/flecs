@@ -711,6 +711,8 @@ pub(super) struct RefactorReport {
     pub block_allocators: usize,
     pub checked_counts: usize,
     pub table_types: usize,
+    pub time_conversions: usize,
+    pub time_reexports: usize,
 }
 
 pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport> {
@@ -749,6 +751,8 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport
     let (allocators, block_allocators) =
         vector_records::plan_allocators(&candidate, &inputs, &mut changes)?;
     let table_types = vector_records::plan_table_types(&candidate, &inputs, &mut changes)?;
+    let (time_conversions, time_reexports) =
+        vector_records::plan_time_records(&candidate, &inputs, &mut changes)?;
     apply_changes(&changes, || {
         run_analysis(&candidate, &scratch, "after", false)?;
         Ok(())
@@ -766,5 +770,7 @@ pub(super) fn add(candidate: &Path, scratch: &Path) -> io::Result<RefactorReport
         block_allocators,
         checked_counts,
         table_types,
+        time_conversions,
+        time_reexports,
     })
 }

@@ -229,3 +229,19 @@ fn table_count_and_capacity_have_safe_scalar_signatures() {
     let _: fn(&ecs_table_t) -> i32 = ecs_table_t::count;
     let _: fn(&ecs_table_t) -> i32 = ecs_table_t::size;
 }
+
+#[test]
+fn shared_flecs_time_conversion_agrees_bit_for_bit_with_c() {
+    use flecs_rs::src::{misc, os_api};
+    for (sec, nanosec) in [
+        (0, 0),
+        (0, 1),
+        (22, 250_000_000),
+        (u32::MAX, u32::MAX),
+    ] {
+        let t = os_api::ecs_time_t { sec, nanosec };
+        // This pure by-value C operation reads no external state.
+        let expected = unsafe { misc::ecs_time_to_double(t) };
+        assert_eq!(t.as_secs_f64().to_bits(), expected.to_bits());
+    }
+}
